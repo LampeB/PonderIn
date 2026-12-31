@@ -133,7 +133,7 @@ Future<void> _journey(
   await addFlowWord(tester, 'pomme', '사과');
   await addFlowWord(tester, 'poire', '배');
   await onScreen(tester);
-  await tapFlow(tester, find.text('Pratique libre'));
+  await tapFlow(tester, byFlowKey(WidgetKeys.listStudy));
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.cartesCard));
   await onScreen(tester);
   await answerFlashcards(tester);

@@ -21,7 +21,7 @@ import 'package:ponderin/presentation/providers/lists/vocabulary_provider.dart';
 import '../helpers/fake_remote.dart';
 import '../helpers/local_owner.dart';
 
-const _shippedVersions = [1, 2, 10, 11, 12, 13, 14, 15, 16];
+const _shippedVersions = [1, 2, 10, 11, 12, 13, 14, 15, 16, 17];
 const _user = 'u1';
 
 // Unix seconds, as Drift stores DateTime columns.
@@ -47,7 +47,7 @@ class _AtVersion implements QueryExecutorUser {
 }
 
 /// An older build (schema 16) opening the file: Drift runs the same
-/// migration with `from` 17 and `to` 16, where no step applies.
+/// migration with `from` 18 and `to` 16, where no step applies.
 class _OlderBuild extends AppDatabase {
   _OlderBuild(super.e) : super.forTesting();
 
@@ -680,7 +680,7 @@ void main() {
       );
       // The state the kill must leave: the upgrade itself is committed.
       final killedState = await _snapshot(file);
-      expect(killedState['user_version'], 17);
+      expect(killedState['user_version'], killed.schemaVersion);
       expect(
         (killedState['schema']! as List).any(
           (sql) => '$sql'.contains('"imported_from_share_token"'),
@@ -770,10 +770,11 @@ void main() {
     );
   }
 
-  // V1-03: the local profile table (schema 17) is additive. An older build
-  // that opens a version 17 file keeps every row, the profile included, and
-  // the next V1 launch finds the same profile again.
-  test('a version 17 file opened by an older build keeps every row, and the '
+  // V1-03: the local profile table (schema 17) is additive, like the place of
+  // the words (schema 18). An older build that opens a current file keeps every
+  // row, the profile and the order of the words included, and the next V1
+  // launch finds them again.
+  test('a current file opened by an older build keeps every row, and the '
       'next V1 launch keeps its profile', () async {
     final (file, before) = await _oldDatabase(16);
     final upgraded = await _openUpgraded(file);
@@ -783,17 +784,20 @@ void main() {
       now: DateTime(2026, 12, 18),
     );
     expect((profile.id, profile.source), (_user, 'taken_over'));
+    await upgraded.customStatement(
+      "UPDATE concepts SET position = 3 WHERE id = 'concept-rice'",
+    );
     await upgraded.close();
-    final atVersion17 = await _snapshot(file);
+    final current = await _snapshot(file);
 
     final older = _OlderBuild(NativeDatabase(file));
     await older.customSelect('SELECT 1').get();
     expect(await _userVersion(older), 16);
     await older.close();
     final downgraded = await _snapshot(file);
-    expect(downgraded['schema'], atVersion17['schema']);
-    for (final key in atVersion17.keys.where((k) => k.startsWith('rows '))) {
-      expect(downgraded[key], atVersion17[key], reason: key);
+    expect(downgraded['schema'], current['schema']);
+    for (final key in current.keys.where((k) => k.startsWith('rows '))) {
+      expect(downgraded[key], current[key], reason: key);
     }
 
     final again = await _openUpgraded(file);
@@ -806,6 +810,7 @@ void main() {
       now: DateTime(2027),
     );
     expect(kept, profile);
+    expect((await _row(again, 'concepts', 'concept-rice'))!['position'], 3);
     for (final table in before.keys) {
       await _expectRowsKept(again, before[table]!, table);
     }

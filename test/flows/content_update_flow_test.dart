@@ -121,14 +121,13 @@ const _added = 'bienvenue';
 Future<FlowApp> _learnerChangesGreetings(WidgetTester tester) async {
   final app = await launchFlowApp(tester, databaseFile: flowDatabaseFile());
   await _openGreetings(tester);
-  await tapFlow(tester, byFlowKey(WidgetKeys.listDetailMenu));
-  await tapFlow(tester, byFlowKey(WidgetKeys.listDetailEditItem));
-  await tapFlow(tester, byFlowKey(WidgetKeys.conceptEditIcon(_rewritten)));
+  await tapFlow(tester, byFlowKey(WidgetKeys.listDetailEdit));
+  await tapInWordMenu(tester, _rewritten, WidgetKeys.conceptEditIcon);
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.editWordFr));
   await tester.enterText(byFlowKey(WidgetKeys.editWordFr), _learnerForm);
   await tapFlow(tester, byFlowKey(WidgetKeys.editWordConfirm));
   await pumpUntilFound(tester, find.text(_learnerForm));
-  await tapFlow(tester, byFlowKey(WidgetKeys.conceptDeleteIcon(_deleted)));
+  await tapInWordMenu(tester, _deleted, WidgetKeys.conceptDeleteIcon);
   await tapFlow(tester, byFlowKey(WidgetKeys.deleteWordConfirm));
   await settleFlow(tester);
   expect(find.text(_deleted), findsNothing);
@@ -139,7 +138,7 @@ Future<FlowApp> _learnerChangesGreetings(WidgetTester tester) async {
 Future<void> _openGreetings(WidgetTester tester) async {
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
   await tapFlow(tester, byFlowKey(WidgetKeys.navTab('lists')));
-  await pumpUntilFound(tester, find.text(_greetings));
+  await scrollListsTo(tester, find.text(_greetings));
   await settleFlow(tester);
   await tapUncovered(tester, find.text(_greetings));
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenListDetail));

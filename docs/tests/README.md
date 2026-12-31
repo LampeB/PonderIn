@@ -692,7 +692,7 @@ app starts); device voice and the OS reminder scheduler are recording fakes.
 - `own_list_flow_test.dart`: a new list gets two typed words and is studied
   at once
 - `import_list_flow_test.dart`: an exported list file is imported from the
-  lists menu; a damaged file is refused with a translated message and adds
+  lists screen; a damaged file is refused with a translated message and adds
   nothing
 - `export_import_flow_test.dart`: an English → Korean list exported from
   its page reaches the share sheet as one JSON file, and importing that file
@@ -821,7 +821,7 @@ app starts); device voice and the OS reminder scheduler are recording fakes.
 - `v1_scope_flow_test.dart`: a first launch without an account opens on the
   home screen with a new local profile; since V1-06 no screen outside V1: the
   settings have no account, subscription or sign-out section; the profile,
-  the add-word dialog, a list's menu and the lists screen offer no sign-out,
+  the add-word dialog and a list's menu offer no sign-out,
   Premium, AI or share link; `/social`, `/paywall` and `/import` show the
   not-found page; a fourth own list is created (the word cap is checked in
   `test/integration/paywall_gate_test.dart`); since V1-05 the app makes no call to the link plugin (no `ponderin://` link listened for)
@@ -838,8 +838,8 @@ journey is a `group` of six tests (`small`, `phone`, `tablet` × `light`,
 
 - `lists_golden_test.dart`: a first launch (Today, Prepare a session and what to
   study, starter lists,
-  the lists menu with import), then a list the learner makes (empty, the add
-  dialog, its words, its menu with export, the session set-up)
+  the lists screen with its import link), then a list the learner makes (its
+  form, empty, the add dialog, its words, its edit mode, its menu with export, the session set-up)
 - `session_golden_test.dart`: a card session (question, answer, summary),
   then the home screen with its streak and the progress tab; a written
   session (question, right and wrong answer); a voice question; a hands-free
@@ -859,13 +859,13 @@ journey is a `group` of six tests (`small`, `phone`, `tablet` × `light`,
 | 3. Startup and offline | `03-home-first-launch` |
 | 4. Today | `04-prepare-first-session`, `04-what-to-study` |
 | 5. Lists | `05-lists`, `05-new-list` |
-| 6. Words | `06-add-word`, `06-list-words` |
-| 7. Import and export | `07-lists-menu`, `07-list-menu` |
+| 6. Words | `06-add-word`, `06-list-words`, `06-edit-list` |
+| 7. Import and export | `07-list-menu` |
 | 8. Preparing a session | `08-prepare-session` |
 | 9. Session | `09-summary` |
 | 10. Cards | `10-card-question`, `10-card-answer` |
 | 11. Write | `11-write-question`, `11-write-right`, `11-write-wrong` |
-| 12. Voice | `12-voice-question` |
+| 12. Voice | `12-voice-question`, `12-voice-answer` |
 | 13. Hands-free | `13-hands-free-paused` |
 | 14. Spaced review | `14-home-cards-due`, `14-prepare-review` |
 | 15. Streak | `15-home-streak` |

@@ -2,6 +2,9 @@ import '../entities/variant_progress.dart'; // also exports kMasteryThresholdDay
 import '../../core/errors/failure.dart';
 
 abstract interface class ProgressRepository {
+  /// The cards of one list: due, then new, then scheduled ones if asked for.
+  /// With [toStudyOnly], the words already known are left out, unless no
+  /// other card can be asked.
   Future<Result<List<VariantProgress>>> getDueCards({
     required String userId,
     required String listId,
@@ -10,6 +13,7 @@ abstract interface class ProgressRepository {
     String? langB,
     int limit = 20,
     bool includeScheduled = false,
+    bool toStudyOnly = false,
   });
 
   /// Cross-list due cards — the "À réviser maintenant" smart list. Only

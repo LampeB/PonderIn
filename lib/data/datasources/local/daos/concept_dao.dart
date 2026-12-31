@@ -23,6 +23,8 @@ class ConceptDao extends DatabaseAccessor<AppDatabase> with _$ConceptDaoMixin {
   }) {
     final query = select(conceptsTable)
       ..orderBy([
+        (t) => OrderingTerm.asc(t.position.isNull()),
+        (t) => OrderingTerm.asc(t.position),
         (t) => OrderingTerm.asc(t.createdAt),
         (t) => OrderingTerm.asc(t.rowId),
       ]);
@@ -93,6 +95,8 @@ class ConceptDao extends DatabaseAccessor<AppDatabase> with _$ConceptDaoMixin {
             _belongsToLiveList(concepts.listId, listId, ownerId),
       )
       ..orderBy([
+        OrderingTerm.asc(concepts.position.isNull()),
+        OrderingTerm.asc(concepts.position),
         OrderingTerm.asc(concepts.createdAt),
         OrderingTerm.asc(concepts.rowId),
         OrderingTerm.asc(variants.position),
@@ -155,6 +159,20 @@ class ConceptDao extends DatabaseAccessor<AppDatabase> with _$ConceptDaoMixin {
         );
     return query.map((row) => row.readTable(variants)).get();
   }
+
+  /// Gives the words of [listId] the order of [conceptIds]. A word that is not
+  /// named keeps its place among the others, or stays last. The order is not
+  /// sent to the account server: the rows do not become pending.
+  Future<void> reorder(String listId, List<String> conceptIds) =>
+      batch((batch) {
+        for (final (place, id) in conceptIds.indexed) {
+          batch.update(
+            conceptsTable,
+            ConceptsTableCompanion(position: Value(place)),
+            where: (t) => t.id.equals(id) & t.listId.equals(listId),
+          );
+        }
+      });
 
   Future<int> upsert(ConceptsTableCompanion companion) =>
       into(conceptsTable).insertOnConflictUpdate(companion);

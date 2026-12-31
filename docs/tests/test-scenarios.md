@@ -267,11 +267,11 @@ V1 has no account: these scenarios wait for V2 and fail until then.
 | 4.2.2 | Add word via dialog → visible in List Detail | ✅ §4.9 |
 | 4.2.3 | Word count reflected in list view | 🆕 (`then.seesText('2 mots')` — easy add) |
 | 4.2.4 | Edit a word (enter edit mode → pre-populated dialog → save) | ✅ §4.9 |
-| 4.2.5 | Delete a word (edit mode → trash + confirm) | ✅ §4.9 |
+| 4.2.5 | Delete a word (edit mode → menu of the word + confirm) | ✅ §4.9 |
 | 4.2.6 | Cancel delete leaves the word | 🆕 (add `when.cancelsWordDelete()` — key the dialog Cancel) |
-| 4.2.7 | **Rename list** via per-list menu → new name shown | 🔧 `when.renamesList(old,new)` + keys on list-card menu (`listNameField/Confirm` already exist for the dialog) |
+| 4.2.7 | **Rename list** in the edit mode of the list → new name shown | ✅ `lists_pond_test.dart` (host) |
 | 4.2.8 | **Add a second word** (multi-concept, not just one-word) | ✅ §4.9 (journey adds two words) |
-| 4.2.9 | **Export list** → share/export sheet appears | 🔧 `when.exportsList()`, key on export action |
+| 4.2.9 | **Export list** → share/export sheet appears | 🔧 `when.exportsList()`, key `listDetailExport` |
 
 ### 4.3 Quiz modes — `quiz_test.dart` (the main event)
 Happy/sad paths per mode are covered. Gaps are: the **KO→FR direction**, **mixed
@@ -352,13 +352,13 @@ the way a learner actually uses the app. All selectors are widget keys.
 
 | # | Flow | Status |
 |---|------|--------|
-| 4.9.1 | **Headline journey**: open the app → create a list (FAB + dialog) → add two words → edit one (enter edit mode → dialog) → delete the other (trash + confirm) → leave the list → prepare a vocabulary session: list, mode, direction, count → answer → 100% | ✅ |
+| 4.9.1 | **Headline journey**: open the app → create a list (FAB + dialog) → add two words → edit one (enter edit mode → dialog) → delete the other (menu of the word + confirm) → leave the list → prepare a vocabulary session: list, mode, direction, count → answer → 100% | ✅ |
 | 4.9.2 | **Build-then-study**: open the app → create a list → add a word → start a flashcard session → grade "known" → 100% (UI-built data flows straight into study) | ✅ |
 
 > Infra added: keys on the create/rename dialog (`listsFab`, `listNameField/Confirm`),
-> the List-Detail add bar / ⋮ menu / edit-mode item / back, the add & edit word
-> dialogs (`addWord*` / `editWord*`), per-word edit/delete icons keyed by French
-> word (`conceptEditIcon`/`conceptDeleteIcon`), and the delete-confirm.
+> the List-Detail add link / Edit link / ⋮ menu / back, the add & edit word
+> dialogs (`addWord*` / `editWord*`), the menu of a word and its edit/delete items, keyed
+> by French word (`conceptMenu`, `conceptEditIcon`/`conceptDeleteIcon`), and the delete-confirm.
 > Steps: `given.aCleanSlate` (deletes **all** lists via the data layer so the
 > free-plan quota is empty before a UI create) / `given.noListNamed`;
 > `when.createsList` / `addsWord` / `entersEditMode` / `editsWord` / `deletesWord`
@@ -409,7 +409,7 @@ is a `WidgetKeys` constant wired into the widget on both sides.
 - `when.choosesCardCount(int n)` — key `startCount` already exists (4.3.14).
 - `when.switchesToKeyboardInVoice()` / `when.typesCurrentAnswer(word)` — keys `voiceKeyboard`, `ecrireInput` exist (4.3.12).
 - `when.skipsHandsFreeCard()` / `when.repeatsHandsFreeCard()` — keys `hfSkip`, `hfRepeat` exist (4.3.13).
-- `when.renamesList(old, new)` / `when.exportsList()` — need rename/export menu keys (4.2.7/4.2.9).
+- `when.renamesList(old, new)` / `when.exportsList()` — keys `listDetailRename`, `listDetailExport` exist (4.2.7/4.2.9).
 - `when.signsOut()` — outside V1, in `patrol_test/accounts/helpers/account.dart` (4.1.6).
 - `when.submitsSignUp({email, username, password})` — keys on auth fields (4.1.5).
 - `when.opensSettings()` / `when.choosesTheme()` / `when.opensNotificationSettings()` (4.5).
@@ -421,7 +421,7 @@ is a `WidgetKeys` constant wired into the widget on both sides.
 - `then.listExists(name)` (4.8); `then.statsShowRecentSession(mode, percent)` (4.6); `then.themeIs(...)` (4.5).
 
 **New `WidgetKeys` constants needed:**
-`paywallRoot`, profile `signOut`, list-menu `rename`/`export`, auth `emailField`/`usernameField`/`passwordField`/`submit`, settings `themeOption(...)`/`localeOption(...)`, notification `dailyToggle`/`streakToggle`, stats `sessionRow`/summary chips, social `tabFriends`/`tabLeaderboard`/`periodTab(...)`.
+`paywallRoot`, profile `signOut`, auth `emailField`/`usernameField`/`passwordField`/`submit`, settings `themeOption(...)`/`localeOption(...)`, notification `dailyToggle`/`streakToggle`, stats `sessionRow`/summary chips, social `tabFriends`/`tabLeaderboard`/`periodTab(...)`.
 
 **Build defines already available** (how-to §2.5): `TEST_EMAIL`, `TEST_PASSWORD`,
 `SIMULATE_SPEECH`, `TEST_LOCALE=fr`, `TEST_MODE`, `TEST_CARD_LIMIT`. A freemium

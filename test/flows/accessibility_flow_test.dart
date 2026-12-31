@@ -187,6 +187,7 @@ void main() {
       // The same list in the cards mode: a card, turned, then graded.
       await tapFlow(tester, byFlowKey(WidgetKeys.navTab('lists')));
       await measure('lists with a list of ones own');
+      await scrollListsTo(tester, find.text('Au marché'));
       await tapUncovered(tester, find.text('Au marché'));
       await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenListDetail));
       await tapFlow(tester, byFlowKey(WidgetKeys.listDetailMenu));
@@ -226,6 +227,7 @@ void main() {
       addTearDown(() => SttSimulator.mode = '');
       Future<void> start(QuizMode mode) async {
         await tapFlow(tester, byFlowKey(WidgetKeys.navTab('lists')));
+        await scrollListsTo(tester, find.text('Au marché'));
         await tapUncovered(tester, find.text('Au marché'));
         await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenListDetail));
         await tapFlow(tester, byFlowKey(WidgetKeys.listDetailMenu));

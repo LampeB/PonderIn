@@ -20,6 +20,7 @@ class GetDueCardsUseCase {
     String? langB,
     int limit = 20,
     bool includeScheduled = false,
+    bool toStudyOnly = false,
   }) => switch (source) {
     QuizSource.grammar => throw StateError(
       'grammar cards are generated, not fetched',
@@ -32,6 +33,7 @@ class GetDueCardsUseCase {
       langB: langB,
       limit: limit,
       includeScheduled: includeScheduled,
+      toStudyOnly: toStudyOnly,
     ),
     QuizSource.allDue => _repo.getAllDueCards(
       userId: userId,

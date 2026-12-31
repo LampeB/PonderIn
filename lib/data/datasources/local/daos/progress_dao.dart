@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'package:drift/drift.dart';
-import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/foundation.dart' show listEquals, mapEquals, setEquals;
 import '../../../../core/utils/due_day.dart';
 import '../../../../domain/entities/variant_progress.dart';
 import '../app_database.dart';
@@ -26,6 +26,8 @@ const _quizWhitespace =
     '\u0009\u000A\u000B\u000C\u000D\u0020\u0085\u00A0'
     '\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009'
     '\u200A\u2028\u2029\u202F\u205F\u3000\uFEFF';
+
+typedef ListProgress = ({int known, int total, bool started});
 
 typedef GrammarDrillRow = ({
   String word,
@@ -426,6 +428,7 @@ class ProgressDao extends DatabaseAccessor<AppDatabase>
   }
 
   /// Fill only the requested places, in one content and progression snapshot.
+  /// With [toStudyOnly], the known words of the list are left out.
   Future<List<ListQuizCardRow>> getListQuizCards({
     required String userId,
     required String listId,
@@ -435,6 +438,7 @@ class ProgressDao extends DatabaseAccessor<AppDatabase>
     required DateTime now,
     required int limit,
     required bool includeScheduled,
+    bool toStudyOnly = false,
   }) => transaction(() async {
     if (limit < 0) throw ArgumentError.value(limit, 'limit');
     if (limit == 0) return const [];
@@ -459,6 +463,8 @@ class ProgressDao extends DatabaseAccessor<AppDatabase>
         _ListQuizPool.newCards => (
           progress.id.isNull(),
           [
+            OrderingTerm.asc(db.conceptsTable.position.isNull()),
+            OrderingTerm.asc(db.conceptsTable.position),
             OrderingTerm.asc(db.conceptsTable.rowId),
             OrderingTerm.asc(variant.rowId),
           ],
@@ -482,7 +488,7 @@ class ProgressDao extends DatabaseAccessor<AppDatabase>
                   ? leftOuterJoin(progress, match, useColumns: false)
                   : innerJoin(progress, match, useColumns: true),
             )
-            ..where(predicate)
+            ..where(toStudyOnly ? predicate & _isKnown.not() : predicate)
             ..orderBy(orderBy)
             ..limit(remaining)
             ..addColumns([variant.id]);
@@ -903,9 +909,27 @@ class ProgressDao extends DatabaseAccessor<AppDatabase>
         },
       ).map((row) => row.read<int>('n'));
 
-  /// The live words of one language pair, and those already known: one of
-  /// their cards left the learning phase, the bar that also opens the lessons
-  /// (`list_mastery.dart`). A word known both ways counts once.
+  /// A word `c` of a list `l` is known: one of its cards left the learning
+  /// phase, the bar that also opens the lessons (`list_mastery.dart`). A word
+  /// known both ways counts once.
+  static const _knownWord = '''
+      EXISTS (
+        SELECT 1 FROM word_variants v
+        -- CROSS keeps this order: from the word to its own cards, never
+        -- through every card studied.
+        CROSS JOIN variant_progress p ON p.variant_id = v.id
+        WHERE v.concept_id = c.id AND v.is_deleted = 0
+          AND p.user_id = l.owner_id AND p.state IN ('review', 'relearning')
+      )''';
+
+  /// The same rule, for the words that a session reads.
+  Expression<bool> get _isKnown => CustomExpression<bool>(
+    _knownWord
+        .replaceAll('c.id', 'concepts.id')
+        .replaceAll('l.owner_id', 'vocabulary_lists.owner_id'),
+  );
+
+  /// The live words of one language pair, and those already known.
   Stream<({int known, int total})> watchKnownWords(
     String userId,
     String langA,
@@ -913,15 +937,7 @@ class ProgressDao extends DatabaseAccessor<AppDatabase>
   ) =>
       customSelect(
             '''
-    SELECT COUNT(*) AS total,
-      COUNT(CASE WHEN EXISTS (
-        SELECT 1 FROM word_variants v
-        -- CROSS keeps this order: from the word to its own cards, never
-        -- through every card studied.
-        CROSS JOIN variant_progress p ON p.variant_id = v.id
-        WHERE v.concept_id = c.id AND v.is_deleted = 0
-          AND p.user_id = l.owner_id AND p.state IN ('review', 'relearning')
-      ) THEN 1 END) AS known
+    SELECT COUNT(*) AS total, COUNT(CASE WHEN $_knownWord THEN 1 END) AS known
     FROM concepts c
     JOIN vocabulary_lists l ON l.id = c.list_id
     WHERE c.is_deleted = 0 AND l.is_deleted = 0
@@ -936,6 +952,56 @@ class ProgressDao extends DatabaseAccessor<AppDatabase>
                 (known: row.read<int>('known'), total: row.read<int>('total')),
           )
           .distinct();
+
+  /// The live lists of [userId], by id, with their words and those already
+  /// known. A list is started once one of its cards was graded.
+  Stream<Map<String, ListProgress>> watchListProgress(String userId) =>
+      customSelect(
+            '''
+    SELECT l.id, COUNT(c.id) AS total,
+      COUNT(CASE WHEN $_knownWord THEN 1 END) AS known,
+      COUNT(CASE WHEN EXISTS (
+        SELECT 1 FROM word_variants v
+        CROSS JOIN variant_progress p ON p.variant_id = v.id
+        WHERE v.concept_id = c.id AND v.is_deleted = 0
+          AND p.user_id = l.owner_id
+      ) THEN 1 END) AS started
+    FROM vocabulary_lists l
+    LEFT JOIN concepts c ON c.list_id = l.id AND c.is_deleted = 0
+    WHERE l.is_deleted = 0 AND l.owner_id = ?
+    GROUP BY l.id
+    ''',
+            variables: [Variable(userId)],
+            readsFrom: _grammarTables,
+          )
+          .watch()
+          .map(
+            (rows) => {
+              for (final row in rows)
+                row.read<String>('id'): (
+                  known: row.read<int>('known'),
+                  total: row.read<int>('total'),
+                  started: row.read<int>('started') > 0,
+                ),
+            },
+          )
+          .distinct(mapEquals);
+
+  /// The ids of the known words of one list.
+  Stream<Set<String>> watchKnownConcepts(String userId, String listId) =>
+      customSelect(
+            '''
+    SELECT c.id FROM concepts c
+    JOIN vocabulary_lists l ON l.id = c.list_id
+    WHERE c.is_deleted = 0 AND l.is_deleted = 0
+      AND l.owner_id = ? AND l.id = ? AND $_knownWord
+    ''',
+            variables: [Variable(userId), Variable(listId)],
+            readsFrom: _grammarTables,
+          )
+          .watch()
+          .map((rows) => {for (final row in rows) row.read<String>('id')})
+          .distinct(setEquals);
 
   Future<int> markProgressSynced(List<String> ids) =>
       (update(variantProgressTable)..where((t) => t.id.isIn(ids))).write(

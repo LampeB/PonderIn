@@ -121,7 +121,7 @@ void main() {
     app = await relaunchFlowApp(tester, app);
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
     await tapFlow(tester, byFlowKey(WidgetKeys.navTab('lists')));
-    await pumpUntilFound(tester, find.text('Au marché'));
+    await scrollListsTo(tester, find.text('Au marché'));
     await tapUncovered(tester, find.text('Au marché'));
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenListDetail));
     await _practiceOpenList(tester);
@@ -136,7 +136,7 @@ Future<void> _practiceOpenList(
   WidgetTester tester, {
   bool Function(int shown)? miss,
 }) async {
-  await tapFlow(tester, find.text('Pratique libre'));
+  await tapFlow(tester, byFlowKey(WidgetKeys.listStudy));
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.cartesCard));
   await answerFlashcards(tester, miss: miss);
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.summary));
@@ -148,9 +148,10 @@ Future<void> _practiceOpenList(
 Future<void> _studyGreetings(WidgetTester tester) async {
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
   await tapFlow(tester, byFlowKey(WidgetKeys.navTab('lists')));
+  await scrollListsTo(tester, find.text('Salutations & politesse'));
   await tapFlow(tester, find.text('Salutations & politesse'));
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenListDetail));
-  await tapFlow(tester, find.text('Pratique libre'));
+  await tapFlow(tester, byFlowKey(WidgetKeys.listStudy));
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.cartesCard));
   await answerFlashcards(tester);
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.summary));

@@ -25,7 +25,7 @@ void main() {
         '22-starter-list',
         ready: find.text('Salutations & politesse'),
       );
-      await tapFlow(tester, find.text('Pratique libre'));
+      await tapFlow(tester, byFlowKey(WidgetKeys.listStudy));
       await pumpUntilFound(tester, byFlowKey(WidgetKeys.cartesCard));
       await answerFlashcards(tester);
       await pumpUntilFound(tester, byFlowKey(WidgetKeys.summary));
@@ -43,20 +43,20 @@ void main() {
       await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
       await camera.shot(
         '14-home-cards-due',
-        ready: find.textContaining('10 cartes'),
+        ready: find.textContaining('20 cartes'),
       );
 
       await tapFlow(tester, byFlowKey(WidgetKeys.todayChange));
       await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenStartSession));
       await camera.shot(
         '14-prepare-review',
-        ready: find.text('Commencer · 10 cartes'),
+        ready: find.text('Commencer · 20 cartes'),
       );
 
       app = await camera.relaunch(app);
       await camera.shot(
         '02-home-after-relaunch',
-        ready: find.textContaining('10 cartes'),
+        ready: find.textContaining('20 cartes'),
       );
     });
   });

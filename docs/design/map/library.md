@@ -3,6 +3,10 @@
 > **30 December 2026, pond charter PR 5.** The Lessons tab is replaced by the
 > **Path** (see the [pond charter](../charte-etang.md)).
 
+> **31 December 2026, pond charter PR 9.** The lists screen and the list detail
+> follow the [pond charter](../charte-etang.md): the current list is a large card,
+> the others are rows, and renaming, deleting and ordering are in the list.
+
 **Status: 🟢 two separate tabs decided · 🟠 details**
 
 ## Decided (user, 2026-08-06/07)
@@ -41,6 +45,9 @@
 - Implemented in the playground — to validate by clicking
 
 ## Decided (user, 2026-08-13) — visible CRUD on lists
+> Since 31 December 2026 (PR 9), renaming and deleting are in the list itself,
+> behind "Edit", with "Add a word" above its words; no longer on each card.
+
 - CRUD buttons explicitly requested: each card + the header of the
   list detail (S8) carries a "⋯" button opening Rename /
   Add words / Delete; "+ New list" really creates

@@ -349,6 +349,13 @@ class VocabularyRepositoryImpl implements VocabularyRepository {
   });
 
   @override
+  Future<Result<void>> reorderWords(String listId, List<String> conceptIds) =>
+      _write(() async {
+        final list = await _requireList(listId);
+        await _conceptDao.reorder(list.id, conceptIds);
+      });
+
+  @override
   Future<Result<List<WordVariant>>> getVariants(String conceptId) async {
     try {
       final rows = await _conceptDao.getVariantsByConcept(

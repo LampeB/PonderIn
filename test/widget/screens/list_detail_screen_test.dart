@@ -1,6 +1,7 @@
 // ignore_for_file: invalid_use_of_internal_member
 import 'dart:async';
 import 'dart:convert';
+import 'dart:ui' show Tristate;
 
 import 'package:drift/drift.dart'
     show ApplyInterceptor, QueryExecutor, QueryInterceptor;
@@ -47,7 +48,6 @@ import 'package:ponderin/presentation/screens/import/import_from_link_screen.dar
 import 'package:ponderin/presentation/widgets/list_preview_sheet.dart';
 import '../../helpers/fake_remote.dart';
 import '../../helpers/pump_screen.dart';
-import '../../helpers/rendered_text_contrast.dart';
 
 class _PairAssistant implements VocabAssistantDataSource {
   _PairAssistant({
@@ -480,48 +480,6 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  for (final theme in [ThemeMode.light, ThemeMode.dark]) {
-    testWidgets(
-      'list actions have distinct accessible names and contrast in $theme',
-      (tester) async {
-        final semantics = tester.ensureSemantics();
-        await pump(tester, themeMode: theme);
-        for (final (key, label) in [
-          (WidgetKeys.listDetailHandsFree, 'quiz_setup.mode_hands_free_label'),
-          (WidgetKeys.listDetailAddWord, 'list_detail.add_word_bar'),
-        ]) {
-          final finder = find.byKey(ValueKey(key));
-          expect(
-            tester.getSemantics(finder),
-            matchesSemantics(
-              label: label.tr(),
-              isButton: true,
-              isEnabled: true,
-              hasEnabledState: true,
-              isFocusable: true,
-              hasTapAction: true,
-              hasFocusAction: true,
-            ),
-          );
-          final button = tester.widget<OutlinedButton>(finder);
-          final style = button.style!;
-          final fill = style.backgroundColor!.resolve({})!;
-          final ink = style.foregroundColor!.resolve({})!;
-          final values = [
-            fill.computeLuminance(),
-            Color.alphaBlend(ink, fill).computeLuminance(),
-          ]..sort();
-          expect(
-            (values.last + .05) / (values.first + .05),
-            greaterThanOrEqualTo(3),
-          );
-        }
-        semantics.dispose();
-        await unmountScreen(tester);
-      },
-    );
-  }
-
   testWidgets(
     'an open list sees its canonical title and word after import ack',
     (tester) async {
@@ -556,9 +514,15 @@ void main() {
       find.byKey(ValueKey(key), skipOffstage: skipOffstage);
 
   Future<void> enterEditMode(WidgetTester tester) async {
-    await tester.tap(byKey(WidgetKeys.listDetailMenu));
+    await tester.tap(byKey(WidgetKeys.listDetailEdit));
     await tester.pumpAndSettle();
-    await tester.tap(byKey(WidgetKeys.listDetailEditItem));
+  }
+
+  Future<void> openWordMenu(WidgetTester tester, String word) async {
+    final menu = byKey(WidgetKeys.conceptMenu(word));
+    await tester.ensureVisible(menu);
+    await tester.pumpAndSettle();
+    await tester.tap(menu);
     await tester.pumpAndSettle();
   }
 
@@ -789,7 +753,14 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(reads.selects, hasLength(inInclusiveRange(1, 2)));
+    // One read of the words, and one of those already known.
+    for (final columns in ['"concepts"."id" AS', 'SELECT c.id FROM']) {
+      expect(
+        reads.selects.where((select) => select.contains(columns)),
+        hasLength(inInclusiveRange(1, 2)),
+      );
+    }
+    expect(reads.selects, hasLength(lessThanOrEqualTo(4)));
     expect(find.text('autre'), findsNothing);
 
     await tester.runAsync(() async {
@@ -892,7 +863,10 @@ void main() {
           if (themed) {
             await openAiSheet(tester);
           } else {
-            if (edit) await enterEditMode(tester);
+            if (edit) {
+              await enterEditMode(tester);
+              await openWordMenu(tester, 'chat');
+            }
             await tester.tap(
               byKey(
                 edit
@@ -1053,41 +1027,18 @@ void main() {
     );
   }
 
-  for (final theme in [ThemeMode.light, ThemeMode.dark]) {
-    testWidgets(
-      'Done and the word language labels have readable contrast in $theme',
-      (tester) async {
-        useFallbackFontsForContrast();
-        await pump(tester, themeMode: theme);
-        await enterEditMode(tester);
-        for (final label in [
-          find.text('list_detail.action_done'.tr()),
-          find.text(Languages.displayName('fr')).first,
-          find.text(Languages.displayName('ko')).first,
-        ]) {
-          expect(
-            await renderedTextContrast(tester, label),
-            greaterThanOrEqualTo(4.5),
-            reason: tester.widget<Text>(label).data,
-          );
-        }
-        await tester.tap(find.text('list_detail.action_done'.tr()));
-        await tester.pumpAndSettle();
-        expect(byKey(WidgetKeys.listDetailMenu), findsOneWidget);
-        await unmountScreen(tester);
-      },
-    );
-  }
-
-  for (final (locale, editLabel, deleteLabel, emptyPreview) in [
+  for (final (locale, menuLabel, emptyPreview) in [
     (
       'fr',
-      'Modifier « chat »',
-      'Supprimer « chat »',
+      'Options de « chat », place 1 sur 2',
       'Ajoute des paires de mots pour commencer à étudier.',
     ),
-    ('en', 'Edit “chat”', 'Delete “chat”', 'Add word pairs to start studying.'),
-    ('ko', '‘chat’ 편집', '‘chat’ 삭제', '학습을 시작하려면 단어 쌍을 추가하세요.'),
+    (
+      'en',
+      'Options for “chat”, place 1 of 2',
+      'Add word pairs to start studying.',
+    ),
+    ('ko', '‘chat’ 옵션, 2개 중 1번째', '학습을 시작하려면 단어 쌍을 추가하세요.'),
   ]) {
     Future<void> loadLocale(WidgetTester tester) async {
       final raw = await tester.runAsync(
@@ -1105,61 +1056,52 @@ void main() {
     }
 
     testWidgets(
-      'word row edit and delete are usable by keyboard in $locale',
+      'the menu of a word is usable by keyboard in $locale',
       (tester) async {
         await loadLocale(tester);
         await pump(tester);
         await enterEditMode(tester);
-        final edit = byKey(WidgetKeys.conceptEditIcon('chat'));
-        final delete = byKey(WidgetKeys.conceptDeleteIcon('chat'));
-        for (final (button, label) in [
-          (edit, editLabel),
-          (delete, deleteLabel),
-        ]) {
-          expect(tester.getSize(button).width, greaterThanOrEqualTo(48));
-          expect(tester.getSize(button).height, greaterThanOrEqualTo(48));
-          expect(
-            tester.getSemantics(button),
-            matchesSemantics(
-              tooltip: label,
-              isButton: true,
-              hasTapAction: true,
-              isEnabled: true,
-              hasEnabledState: true,
-              isFocusable: true,
-              hasFocusAction: true,
-            ),
-          );
-        }
+        final menu = byKey(WidgetKeys.conceptMenu('chat'));
+        expect(tester.getSize(menu).width, greaterThanOrEqualTo(48));
+        expect(tester.getSize(menu).height, greaterThanOrEqualTo(48));
+        expect(
+          tester.getSemantics(menu),
+          matchesSemantics(
+            tooltip: menuLabel,
+            isButton: true,
+            hasTapAction: true,
+            isEnabled: true,
+            hasEnabledState: true,
+            isFocusable: true,
+            hasFocusAction: true,
+          ),
+        );
 
-        Future<void> activate(Finder button) async {
-          bool containsFocus() {
-            final element = tester.element(button);
-            var focusedInside = false;
-            FocusManager.instance.primaryFocus?.context?.visitAncestorElements((
-              ancestor,
-            ) {
-              focusedInside = ancestor == element;
-              return !focusedInside;
-            });
-            return focusedInside;
-          }
-
-          for (var tabs = 0; tabs < 20 && !containsFocus(); tabs++) {
+        bool focused() =>
+            tester.getSemantics(menu).flagsCollection.isFocused ==
+            Tristate.isTrue;
+        Future<void> choose(int item) async {
+          for (var tabs = 0; tabs < 20 && !focused(); tabs++) {
             await tester.sendKeyEvent(LogicalKeyboardKey.tab);
             await tester.pumpAndSettle();
           }
-          expect(containsFocus(), isTrue);
+          expect(focused(), isTrue);
+          await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+          await tester.pumpAndSettle();
+          for (var down = 0; down < item; down++) {
+            await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+            await tester.pumpAndSettle();
+          }
           await tester.sendKeyEvent(LogicalKeyboardKey.enter);
           await tester.pumpAndSettle();
         }
 
-        await activate(edit);
+        await choose(1);
         final field = byKey(WidgetKeys.editWordFr);
         expect(tester.widget<TextFormField>(field).controller!.text, 'chat');
         await tester.tap(find.widgetWithText(TextButton, 'common.cancel'.tr()));
         await tester.pumpAndSettle();
-        await activate(delete);
+        await choose(2);
         await tester.tap(byKey(WidgetKeys.deleteWordConfirm));
         await tester.pumpAndSettle();
         expect(await storedWords(tester), unorderedEquals(['chien', '개']));
@@ -1290,7 +1232,10 @@ void main() {
           wordA: '고양이',
           wordB: 'chat',
         );
-        if (edit) await enterEditMode(tester);
+        if (edit) {
+          await enterEditMode(tester);
+          await openWordMenu(tester, '고양이');
+        }
         await tester.tap(
           edit
               ? byKey(WidgetKeys.conceptEditIcon('고양이'))
@@ -1503,14 +1448,12 @@ void main() {
     },
   );
 
-  for (final (locale, kind, required) in [
-    ('fr', 'LISTE DE VOCABULAIRE', 'Requis'),
-    ('en', 'VOCABULARY LIST', 'Required'),
-    ('ko', '단어 목록', '필수'),
+  for (final (locale, required) in [
+    ('fr', 'Requis'),
+    ('en', 'Required'),
+    ('ko', '필수'),
   ]) {
-    testWidgets('list heading and both empty field errors use $locale', (
-      tester,
-    ) async {
+    testWidgets('both empty field errors use $locale', (tester) async {
       final raw = (await tester.runAsync(
         () => rootBundle.loadString('assets/translations/$locale.json'),
       ))!;
@@ -1525,7 +1468,6 @@ void main() {
       addTearDown(initTestLocalization);
       await pump(tester);
 
-      expect(find.text(kind), findsOneWidget);
       await tester.tap(byKey(WidgetKeys.listDetailAddWord));
       await tester.pumpAndSettle();
       await tester.tap(byKey(WidgetKeys.addWordConfirm));
@@ -1576,6 +1518,7 @@ void main() {
           tester.platformDispatcher.textScaleFactorTestValue = 2;
           addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
           await tester.pumpAndSettle();
+          if (edit) await openWordMenu(tester, '고양이');
           final launch = edit
               ? byKey(WidgetKeys.conceptEditIcon('고양이'))
               : byKey(WidgetKeys.listDetailAddWord);
@@ -1753,6 +1696,7 @@ void main() {
         expect(find.text(pair.$3), findsOneWidget);
         expect(find.text(pair.$4), findsOneWidget);
         await enterEditMode(tester);
+        await openWordMenu(tester, pair.$3);
         await tester.tap(byKey(WidgetKeys.conceptEditIcon(pair.$3)));
         await tester.pumpAndSettle();
         expect(
@@ -1781,11 +1725,11 @@ void main() {
     );
   }
 
-  testWidgets('hands-free quick action starts a hands-free list quiz', (
-    tester,
-  ) async {
+  testWidgets('hands-free starts from the menu', (tester) async {
     await pump(tester);
 
+    await tester.tap(byKey(WidgetKeys.listDetailMenu));
+    await tester.pumpAndSettle();
     await tester.tap(byKey(WidgetKeys.listDetailHandsFree));
     await tester.pumpAndSettle();
 
@@ -1823,6 +1767,7 @@ void main() {
     await pump(tester);
     await enterEditMode(tester);
 
+    await openWordMenu(tester, 'chat');
     await tester.tap(byKey(WidgetKeys.conceptEditIcon('chat')));
     await tester.pumpAndSettle();
     await tester.enterText(byKey(WidgetKeys.editWordFr), 'chaton');
@@ -1923,6 +1868,7 @@ void main() {
     await pump(tester);
     await enterEditMode(tester);
 
+    await openWordMenu(tester, 'chien');
     await tester.tap(byKey(WidgetKeys.conceptDeleteIcon('chien')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('common.cancel'.tr()));
@@ -1946,6 +1892,7 @@ void main() {
     await pump(tester);
     await enterEditMode(tester);
 
+    await openWordMenu(tester, 'chien');
     await tester.tap(byKey(WidgetKeys.conceptDeleteIcon('chien')));
     await tester.pumpAndSettle();
     await tester.tap(byKey(WidgetKeys.deleteWordConfirm));

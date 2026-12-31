@@ -50,6 +50,9 @@ abstract interface class VocabularyRepository {
   Future<Result<Concept>> updateConcept(Concept concept);
   Future<Result<void>> deleteConcept(String conceptId);
 
+  /// Gives the words of a list the order of [conceptIds].
+  Future<Result<void>> reorderWords(String listId, List<String> conceptIds);
+
   // Variants
   Future<Result<List<WordVariant>>> getVariants(String conceptId);
   Stream<List<WordVariant>> watchVariants(String conceptId);

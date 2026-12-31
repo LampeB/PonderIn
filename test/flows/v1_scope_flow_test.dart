@@ -3,7 +3,6 @@
 // V1-06): no screen, no entry, no route and no commercial cap.
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:drift/drift.dart' show Variable;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ponderin/core/widget_keys.dart';
@@ -85,7 +84,7 @@ void main() {
   // tool/check-v1-native-surface.py.
   testWidgets('a V1 learner finds no sign-out, subscription, AI or '
       'share-link entry, and no social or subscription page', (tester) async {
-    final app = await launchFlowApp(tester);
+    await launchFlowApp(tester);
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
     // Today shows no avatar, so no initial of a missing name ('?').
     expect(find.text('?'), findsNothing);
@@ -114,7 +113,7 @@ void main() {
     );
 
     // An own list: no AI translation in the add-word dialog, no AI
-    // suggestions in the list's ⋮ menu.
+    // suggestions and no share link in the list's ⋮ menu.
     await tapFlow(tester, byFlowKey(WidgetKeys.navTab('home')));
     await openNewFlowList(tester, 'Au marché');
     await tapFlow(tester, byFlowKey(WidgetKeys.listDetailAddWord));
@@ -124,32 +123,16 @@ void main() {
     await tester.enterText(byFlowKey(WidgetKeys.addWordKo), '사과');
     await tapFlow(tester, byFlowKey(WidgetKeys.addWordConfirm));
     await pumpUntilFound(tester, find.text('사과'));
+    final export = byFlowKey(WidgetKeys.listDetailExport);
     await tapFlow(tester, byFlowKey(WidgetKeys.listDetailMenu));
-    await pumpUntilFound(tester, byFlowKey(WidgetKeys.listDetailEditItem));
+    await pumpUntilFound(tester, export);
     expect(byFlowKey(WidgetKeys.listDetailAiSuggestItem), findsNothing);
     expect(find.text('Suggestions IA'), findsNothing);
-    await _dismissMenu(tester, byFlowKey(WidgetKeys.listDetailEditItem));
-
-    // The lists screen: a share link in the list's ⋮ menu.
-    final listId =
-        (await app.db
-                .customSelect(
-                  'SELECT id FROM vocabulary_lists WHERE name = ?',
-                  variables: [Variable.withString('Au marché')],
-                )
-                .getSingle())
-            .read<String>('id');
+    expect(byFlowKey(WidgetKeys.listDetailShareLink), findsNothing);
+    expect(find.text('Lien de partage'), findsNothing);
+    await _dismissMenu(tester, export);
     await tapFlow(tester, byFlowKey(WidgetKeys.navTab('lists')));
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenLists));
-    final card = find.byKey(ValueKey(listId));
-    await _scrollListsTo(tester, card);
-    await tapUncovered(
-      tester,
-      find.descendant(of: card, matching: find.byIcon(Icons.more_vert)),
-    );
-    await pumpUntilFound(tester, find.text('Renommer'));
-    expect(find.text('Lien de partage'), findsNothing);
-    await _dismissMenu(tester, find.text('Renommer'));
 
     // Social and the subscription offer have no route: an old address shows
     // the not-found page.
@@ -194,7 +177,7 @@ void main() {
       await settleFlow(tester);
     }
     expect(byFlowKey(WidgetKeys.listNameField), findsNothing);
-    await pumpUntilFound(tester, find.text('Liste 4'));
+    await scrollListsTo(tester, find.text('Liste 4'));
     expect(byFlowKey(WidgetKeys.screenPaywall), findsNothing);
     expect(byFlowKey(WidgetKeys.screenNotFound), findsNothing);
     final names = await app.db
@@ -211,19 +194,6 @@ Future<void> _dismissMenu(WidgetTester tester, Finder item) async {
   await tester.sendKeyEvent(LogicalKeyboardKey.escape);
   await settleFlow(tester);
   expect(item, findsNothing);
-}
-
-/// Scrolls the lists screen from its top until [target] is built (the
-/// screen builds its cards lazily).
-Future<void> _scrollListsTo(WidgetTester tester, Finder target) async {
-  final list = find.byType(ListView).first;
-  await tester.drag(list, const Offset(0, 5000));
-  await settleFlow(tester);
-  for (var step = 0; step < 40 && target.evaluate().isEmpty; step++) {
-    await tester.drag(list, const Offset(0, -200));
-    await settleFlow(tester);
-  }
-  await pumpUntilFound(tester, target);
 }
 
 /// Scrolls the settings list down until [target] is built and on screen.

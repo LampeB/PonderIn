@@ -1007,6 +1007,17 @@ class $ConceptsTableTable extends ConceptsTable
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _positionMeta = const VerificationMeta(
+    'position',
+  );
+  @override
+  late final GeneratedColumn<int> position = GeneratedColumn<int>(
+    'position',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _isSyncedMeta = const VerificationMeta(
     'isSynced',
   );
@@ -1069,6 +1080,7 @@ class $ConceptsTableTable extends ConceptsTable
     exampleFr,
     exampleKo,
     seedId,
+    position,
     isSynced,
     isDeleted,
     createdAt,
@@ -1133,6 +1145,12 @@ class $ConceptsTableTable extends ConceptsTable
       context.handle(
         _seedIdMeta,
         seedId.isAcceptableOrUnknown(data['seed_id']!, _seedIdMeta),
+      );
+    }
+    if (data.containsKey('position')) {
+      context.handle(
+        _positionMeta,
+        position.isAcceptableOrUnknown(data['position']!, _positionMeta),
       );
     }
     if (data.containsKey('is_synced')) {
@@ -1204,6 +1222,10 @@ class $ConceptsTableTable extends ConceptsTable
         DriftSqlType.string,
         data['${effectivePrefix}seed_id'],
       ),
+      position: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}position'],
+      ),
       isSynced: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}is_synced'],
@@ -1239,6 +1261,7 @@ class ConceptsTableData extends DataClass
   final String? exampleFr;
   final String? exampleKo;
   final String? seedId;
+  final int? position;
   final bool isSynced;
   final bool isDeleted;
   final DateTime createdAt;
@@ -1252,6 +1275,7 @@ class ConceptsTableData extends DataClass
     this.exampleFr,
     this.exampleKo,
     this.seedId,
+    this.position,
     required this.isSynced,
     required this.isDeleted,
     required this.createdAt,
@@ -1279,6 +1303,9 @@ class ConceptsTableData extends DataClass
     }
     if (!nullToAbsent || seedId != null) {
       map['seed_id'] = Variable<String>(seedId);
+    }
+    if (!nullToAbsent || position != null) {
+      map['position'] = Variable<int>(position);
     }
     map['is_synced'] = Variable<bool>(isSynced);
     map['is_deleted'] = Variable<bool>(isDeleted);
@@ -1309,6 +1336,9 @@ class ConceptsTableData extends DataClass
       seedId: seedId == null && nullToAbsent
           ? const Value.absent()
           : Value(seedId),
+      position: position == null && nullToAbsent
+          ? const Value.absent()
+          : Value(position),
       isSynced: Value(isSynced),
       isDeleted: Value(isDeleted),
       createdAt: Value(createdAt),
@@ -1330,6 +1360,7 @@ class ConceptsTableData extends DataClass
       exampleFr: serializer.fromJson<String?>(json['exampleFr']),
       exampleKo: serializer.fromJson<String?>(json['exampleKo']),
       seedId: serializer.fromJson<String?>(json['seedId']),
+      position: serializer.fromJson<int?>(json['position']),
       isSynced: serializer.fromJson<bool>(json['isSynced']),
       isDeleted: serializer.fromJson<bool>(json['isDeleted']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
@@ -1348,6 +1379,7 @@ class ConceptsTableData extends DataClass
       'exampleFr': serializer.toJson<String?>(exampleFr),
       'exampleKo': serializer.toJson<String?>(exampleKo),
       'seedId': serializer.toJson<String?>(seedId),
+      'position': serializer.toJson<int?>(position),
       'isSynced': serializer.toJson<bool>(isSynced),
       'isDeleted': serializer.toJson<bool>(isDeleted),
       'createdAt': serializer.toJson<DateTime>(createdAt),
@@ -1364,6 +1396,7 @@ class ConceptsTableData extends DataClass
     Value<String?> exampleFr = const Value.absent(),
     Value<String?> exampleKo = const Value.absent(),
     Value<String?> seedId = const Value.absent(),
+    Value<int?> position = const Value.absent(),
     bool? isSynced,
     bool? isDeleted,
     DateTime? createdAt,
@@ -1377,6 +1410,7 @@ class ConceptsTableData extends DataClass
     exampleFr: exampleFr.present ? exampleFr.value : this.exampleFr,
     exampleKo: exampleKo.present ? exampleKo.value : this.exampleKo,
     seedId: seedId.present ? seedId.value : this.seedId,
+    position: position.present ? position.value : this.position,
     isSynced: isSynced ?? this.isSynced,
     isDeleted: isDeleted ?? this.isDeleted,
     createdAt: createdAt ?? this.createdAt,
@@ -1392,6 +1426,7 @@ class ConceptsTableData extends DataClass
       exampleFr: data.exampleFr.present ? data.exampleFr.value : this.exampleFr,
       exampleKo: data.exampleKo.present ? data.exampleKo.value : this.exampleKo,
       seedId: data.seedId.present ? data.seedId.value : this.seedId,
+      position: data.position.present ? data.position.value : this.position,
       isSynced: data.isSynced.present ? data.isSynced.value : this.isSynced,
       isDeleted: data.isDeleted.present ? data.isDeleted.value : this.isDeleted,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
@@ -1410,6 +1445,7 @@ class ConceptsTableData extends DataClass
           ..write('exampleFr: $exampleFr, ')
           ..write('exampleKo: $exampleKo, ')
           ..write('seedId: $seedId, ')
+          ..write('position: $position, ')
           ..write('isSynced: $isSynced, ')
           ..write('isDeleted: $isDeleted, ')
           ..write('createdAt: $createdAt, ')
@@ -1428,6 +1464,7 @@ class ConceptsTableData extends DataClass
     exampleFr,
     exampleKo,
     seedId,
+    position,
     isSynced,
     isDeleted,
     createdAt,
@@ -1445,6 +1482,7 @@ class ConceptsTableData extends DataClass
           other.exampleFr == this.exampleFr &&
           other.exampleKo == this.exampleKo &&
           other.seedId == this.seedId &&
+          other.position == this.position &&
           other.isSynced == this.isSynced &&
           other.isDeleted == this.isDeleted &&
           other.createdAt == this.createdAt &&
@@ -1460,6 +1498,7 @@ class ConceptsTableCompanion extends UpdateCompanion<ConceptsTableData> {
   final Value<String?> exampleFr;
   final Value<String?> exampleKo;
   final Value<String?> seedId;
+  final Value<int?> position;
   final Value<bool> isSynced;
   final Value<bool> isDeleted;
   final Value<DateTime> createdAt;
@@ -1474,6 +1513,7 @@ class ConceptsTableCompanion extends UpdateCompanion<ConceptsTableData> {
     this.exampleFr = const Value.absent(),
     this.exampleKo = const Value.absent(),
     this.seedId = const Value.absent(),
+    this.position = const Value.absent(),
     this.isSynced = const Value.absent(),
     this.isDeleted = const Value.absent(),
     this.createdAt = const Value.absent(),
@@ -1489,6 +1529,7 @@ class ConceptsTableCompanion extends UpdateCompanion<ConceptsTableData> {
     this.exampleFr = const Value.absent(),
     this.exampleKo = const Value.absent(),
     this.seedId = const Value.absent(),
+    this.position = const Value.absent(),
     this.isSynced = const Value.absent(),
     this.isDeleted = const Value.absent(),
     required DateTime createdAt,
@@ -1507,6 +1548,7 @@ class ConceptsTableCompanion extends UpdateCompanion<ConceptsTableData> {
     Expression<String>? exampleFr,
     Expression<String>? exampleKo,
     Expression<String>? seedId,
+    Expression<int>? position,
     Expression<bool>? isSynced,
     Expression<bool>? isDeleted,
     Expression<DateTime>? createdAt,
@@ -1522,6 +1564,7 @@ class ConceptsTableCompanion extends UpdateCompanion<ConceptsTableData> {
       if (exampleFr != null) 'example_fr': exampleFr,
       if (exampleKo != null) 'example_ko': exampleKo,
       if (seedId != null) 'seed_id': seedId,
+      if (position != null) 'position': position,
       if (isSynced != null) 'is_synced': isSynced,
       if (isDeleted != null) 'is_deleted': isDeleted,
       if (createdAt != null) 'created_at': createdAt,
@@ -1539,6 +1582,7 @@ class ConceptsTableCompanion extends UpdateCompanion<ConceptsTableData> {
     Value<String?>? exampleFr,
     Value<String?>? exampleKo,
     Value<String?>? seedId,
+    Value<int?>? position,
     Value<bool>? isSynced,
     Value<bool>? isDeleted,
     Value<DateTime>? createdAt,
@@ -1554,6 +1598,7 @@ class ConceptsTableCompanion extends UpdateCompanion<ConceptsTableData> {
       exampleFr: exampleFr ?? this.exampleFr,
       exampleKo: exampleKo ?? this.exampleKo,
       seedId: seedId ?? this.seedId,
+      position: position ?? this.position,
       isSynced: isSynced ?? this.isSynced,
       isDeleted: isDeleted ?? this.isDeleted,
       createdAt: createdAt ?? this.createdAt,
@@ -1589,6 +1634,9 @@ class ConceptsTableCompanion extends UpdateCompanion<ConceptsTableData> {
     if (seedId.present) {
       map['seed_id'] = Variable<String>(seedId.value);
     }
+    if (position.present) {
+      map['position'] = Variable<int>(position.value);
+    }
     if (isSynced.present) {
       map['is_synced'] = Variable<bool>(isSynced.value);
     }
@@ -1618,6 +1666,7 @@ class ConceptsTableCompanion extends UpdateCompanion<ConceptsTableData> {
           ..write('exampleFr: $exampleFr, ')
           ..write('exampleKo: $exampleKo, ')
           ..write('seedId: $seedId, ')
+          ..write('position: $position, ')
           ..write('isSynced: $isSynced, ')
           ..write('isDeleted: $isDeleted, ')
           ..write('createdAt: $createdAt, ')
@@ -6990,6 +7039,7 @@ typedef $$ConceptsTableTableCreateCompanionBuilder =
       Value<String?> exampleFr,
       Value<String?> exampleKo,
       Value<String?> seedId,
+      Value<int?> position,
       Value<bool> isSynced,
       Value<bool> isDeleted,
       required DateTime createdAt,
@@ -7006,6 +7056,7 @@ typedef $$ConceptsTableTableUpdateCompanionBuilder =
       Value<String?> exampleFr,
       Value<String?> exampleKo,
       Value<String?> seedId,
+      Value<int?> position,
       Value<bool> isSynced,
       Value<bool> isDeleted,
       Value<DateTime> createdAt,
@@ -7113,6 +7164,11 @@ class $$ConceptsTableTableFilterComposer
 
   ColumnFilters<String> get seedId => $composableBuilder(
     column: $table.seedId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get position => $composableBuilder(
+    column: $table.position,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -7229,6 +7285,11 @@ class $$ConceptsTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<bool> get isSynced => $composableBuilder(
     column: $table.isSynced,
     builder: (column) => ColumnOrderings(column),
@@ -7303,6 +7364,9 @@ class $$ConceptsTableTableAnnotationComposer
 
   GeneratedColumn<String> get seedId =>
       $composableBuilder(column: $table.seedId, builder: (column) => column);
+
+  GeneratedColumn<int> get position =>
+      $composableBuilder(column: $table.position, builder: (column) => column);
 
   GeneratedColumn<bool> get isSynced =>
       $composableBuilder(column: $table.isSynced, builder: (column) => column);
@@ -7403,6 +7467,7 @@ class $$ConceptsTableTableTableManager
                 Value<String?> exampleFr = const Value.absent(),
                 Value<String?> exampleKo = const Value.absent(),
                 Value<String?> seedId = const Value.absent(),
+                Value<int?> position = const Value.absent(),
                 Value<bool> isSynced = const Value.absent(),
                 Value<bool> isDeleted = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
@@ -7417,6 +7482,7 @@ class $$ConceptsTableTableTableManager
                 exampleFr: exampleFr,
                 exampleKo: exampleKo,
                 seedId: seedId,
+                position: position,
                 isSynced: isSynced,
                 isDeleted: isDeleted,
                 createdAt: createdAt,
@@ -7433,6 +7499,7 @@ class $$ConceptsTableTableTableManager
                 Value<String?> exampleFr = const Value.absent(),
                 Value<String?> exampleKo = const Value.absent(),
                 Value<String?> seedId = const Value.absent(),
+                Value<int?> position = const Value.absent(),
                 Value<bool> isSynced = const Value.absent(),
                 Value<bool> isDeleted = const Value.absent(),
                 required DateTime createdAt,
@@ -7447,6 +7514,7 @@ class $$ConceptsTableTableTableManager
                 exampleFr: exampleFr,
                 exampleKo: exampleKo,
                 seedId: seedId,
+                position: position,
                 isSynced: isSynced,
                 isDeleted: isDeleted,
                 createdAt: createdAt,

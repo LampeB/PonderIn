@@ -15,16 +15,7 @@ void main() {
   testWidgets('a new list, its words, a finished session and its review '
       'dates are all back after a relaunch', (tester) async {
     var app = await launchFlowApp(tester, databaseFile: flowDatabaseFile());
-    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
-
-    await tapFlow(tester, byFlowKey(WidgetKeys.navTab('lists')));
-    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenLists));
-    await tapFlow(tester, byFlowKey(WidgetKeys.listsFab));
-    await tester.enterText(byFlowKey(WidgetKeys.listNameField), 'Au café');
-    await tapFlow(tester, byFlowKey(WidgetKeys.listNameConfirm));
-    await pumpUntilFound(tester, find.text('Au café'));
-    await tapFlow(tester, find.text('Au café'));
-    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenListDetail));
+    await openNewFlowList(tester, 'Au café');
     for (final (french, korean) in [('café', '커피'), ('thé', '차')]) {
       await tapFlow(tester, byFlowKey(WidgetKeys.listDetailAddWord));
       await pumpUntilFound(tester, byFlowKey(WidgetKeys.addWordFr));
@@ -34,7 +25,7 @@ void main() {
       await pumpUntilFound(tester, find.text(korean));
     }
 
-    await tapFlow(tester, find.text('Pratique libre'));
+    await tapFlow(tester, byFlowKey(WidgetKeys.listStudy));
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.cartesCard));
     await answerFlashcards(tester, miss: (shown) => shown == 0);
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.summary));
@@ -52,8 +43,8 @@ void main() {
 
     // LIFE-01 and LIFE-02: the list and its words show again.
     await tapFlow(tester, byFlowKey(WidgetKeys.navTab('lists')));
-    await pumpUntilFound(tester, find.text('Au café'));
-    await tapFlow(tester, find.text('Au café'));
+    await scrollListsTo(tester, find.text('Au café'));
+    await tapUncovered(tester, find.text('Au café'));
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenListDetail));
     for (final word in ['café', '커피', 'thé', '차']) {
       expect(find.text(word), findsWidgets, reason: word);
@@ -77,7 +68,7 @@ void main() {
     var app = await launchFlowApp(tester, databaseFile: flowDatabaseFile());
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
     await tapFlow(tester, byFlowKey(WidgetKeys.navTab('lists')));
-    await pumpUntilFound(tester, find.text('Salutations & politesse'));
+    await scrollListsTo(tester, find.text('Salutations & politesse'));
 
     // LIFE-08: the learner rewrites the first greeting of a starter list.
     final greetings = await _liveList(app, 'Salutations & politesse');
@@ -86,47 +77,28 @@ void main() {
     expect(before, contains(edited));
     await tapFlow(tester, find.text('Salutations & politesse'));
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenListDetail));
-    await tapFlow(tester, byFlowKey(WidgetKeys.listDetailMenu));
-    await tapFlow(tester, byFlowKey(WidgetKeys.listDetailEditItem));
-    await tapFlow(tester, byFlowKey(WidgetKeys.conceptEditIcon(edited)));
+    await tapFlow(tester, byFlowKey(WidgetKeys.listDetailEdit));
+    await tapInWordMenu(tester, edited, WidgetKeys.conceptEditIcon);
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.editWordFr));
     await tester.enterText(byFlowKey(WidgetKeys.editWordFr), 'salut à toi');
     await tapFlow(tester, byFlowKey(WidgetKeys.editWordConfirm));
     await pumpUntilFound(tester, find.text('salut à toi'));
     await tapFlow(tester, byFlowKey(WidgetKeys.listDetailBack));
 
-    // LIFE-09: the learner deletes another starter list. Lists sort by last
-    // change, and seeded lists can tie, so their order varies: take the first
-    // one whose menu is not covered by the "new list" button.
-    String? deleted;
-    for (final name in [
-      'La nourriture',
-      'Se déplacer',
-      'La vie quotidienne',
-      'Les nombres & le temps',
-    ]) {
-      await pumpUntilFound(tester, find.text(name));
-      final menu = _listCardMenu(name);
-      await tester.ensureVisible(menu);
-      await settleFlow(tester);
-      if (_canTap(tester, menu)) {
-        deleted = name;
-        await tapFlow(tester, menu);
-        break;
-      }
-    }
-    expect(deleted, isNotNull, reason: 'every list menu was covered');
-    await tapFlow(tester, find.text('Supprimer'));
-    await pumpUntilFound(tester, find.text('Supprimer la liste ?'));
-    await tapFlow(tester, find.text('Supprimer').last);
-    await settleFlow(tester);
-    expect(find.text(deleted!), findsNothing);
+    // LIFE-09: the learner deletes another starter list.
+    const deleted = 'La nourriture';
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenLists));
+    await scrollListsTo(tester, find.text(deleted));
+    await askToDeleteFlowList(tester, (await _liveList(app, deleted))!.id);
+    await tapFlow(tester, byFlowKey(WidgetKeys.listDeleteConfirm));
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenLists));
+    expect(find.text(deleted), findsNothing);
     final lists = await _liveListIds(app);
 
     app = await relaunchFlowApp(tester, app);
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
     await tapFlow(tester, byFlowKey(WidgetKeys.navTab('lists')));
-    await pumpUntilFound(tester, find.text('Salutations & politesse'));
+    await scrollListsTo(tester, find.text('Salutations & politesse'));
     await settleFlow(tester);
 
     // LIFE-07: the same lists, none created again.
@@ -286,24 +258,6 @@ Future<Map<String, (String, DateTime?, DateTime?)>> _reviewDates(
         row.nextReview,
       ),
   };
-}
-
-/// The ⋮ menu of the list card named [name].
-Finder _listCardMenu(String name) => find.descendant(
-  of: find.ancestor(
-    of: find.text(name),
-    matching: find.byWidgetPredicate(
-      (widget) => widget.runtimeType.toString() == '_ListCard',
-    ),
-  ),
-  matching: find.byIcon(Icons.more_vert),
-);
-
-/// Whether a tap at the centre of [target] would reach it.
-bool _canTap(WidgetTester tester, Finder target) {
-  final box = tester.renderObject(target);
-  final hits = tester.hitTestOnBinding(tester.getCenter(target));
-  return hits.path.any((entry) => identical(entry.target, box));
 }
 
 Future<VocabularyListsTableData?> _liveList(FlowApp app, String name) =>

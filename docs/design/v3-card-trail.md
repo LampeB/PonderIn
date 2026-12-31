@@ -35,7 +35,7 @@ The detailed rule remains [interaction-language.md](map/interaction-language.md)
 | Preload | `SplashScreen` | waits for authentication to be restored then for the local seed before leaving the screen |
 | Entry | `WelcomeScreen`, `AuthScreen` | V3, light/dark |
 | Home | `TodayScreen` | replaced on 30 December by the [pond charter](charte-etang.md), PR 4: one card, one tap; it also replaces the Today's path screen |
-| List/prerequisite | `ListDetailScreen` | list, flashcard practice, hands-free and adding a word |
+| List/prerequisite | `ListDetailScreen` | replaced on 31 December by the [pond charter](charte-etang.md), PR 9: words with their state, one button to study, an edit mode; the lists screen too |
 | Configuration | `PrepareSessionScreen` | same PR: list, mode, number of cards, direction on one screen, instead of the general set-up and the plateau's sheet |
 | Grammar configuration | `StartSessionScreen` | replaced on 31 December by the pond charter, PR 6: lesson, mode, number of cards on one screen; the lesson itself too |
 | Review | `QuizScreen` in flashcards or hands-free | replaced on 31 December by the pond charter: cards, written quiz and summary in PR 7, voice and hands-free in PR 8 |
@@ -165,12 +165,11 @@ mean that the exit definition of the complete V0 loop is met
   for audio to stop waits to get its own route back before popping it.
 - The sign-up and sign-in actions of the welcome screen, then the form
   submission, are buttons reachable with Tab and Enter.
-- The two icon controls of the list footer have distinct localised names
-  for screen readers. Their backgrounds, like that of the welcome screen's
-  sign-in button, are explicit in both themes: the light
-  ink no longer sits on a translucent white background in dark theme.
-  Edit and Delete on each word are also focusable
-  48-pixel buttons, named in the three locales with the word concerned. The preview
+- The background of the welcome screen's sign-in button is explicit in both
+  themes: the light ink no longer sits on a translucent white background in dark
+  theme. Since 31 December the list has no footer controls; in its edit mode,
+  each word has one focusable 48-pixel button, named in the three locales with
+  the word concerned; its menu edits, deletes and moves the word. The preview
   of an existing empty list invites the user to add words to that list.
 - Authentication errors are translated in the interface from
   language-independent patterns (credentials, username/e-mail already used,

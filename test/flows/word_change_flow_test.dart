@@ -65,9 +65,8 @@ void main() {
     await addFlowWord(tester, 'poire', '배');
     await _studyOnce(tester);
 
-    await tapFlow(tester, byFlowKey(WidgetKeys.listDetailMenu));
-    await tapFlow(tester, byFlowKey(WidgetKeys.listDetailEditItem));
-    await tapFlow(tester, byFlowKey(WidgetKeys.conceptEditIcon('pomme')));
+    await tapFlow(tester, byFlowKey(WidgetKeys.listDetailEdit));
+    await tapInWordMenu(tester, 'pomme', WidgetKeys.conceptEditIcon);
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.editWordFr));
     await tester.enterText(byFlowKey(WidgetKeys.editWordFr), 'pomme verte');
     await tapFlow(tester, byFlowKey(WidgetKeys.editWordConfirm));
@@ -126,9 +125,8 @@ void main() {
     expect(before['pomme'], greaterThan(0));
     expect(before['poire'], greaterThan(0));
 
-    await tapFlow(tester, byFlowKey(WidgetKeys.listDetailMenu));
-    await tapFlow(tester, byFlowKey(WidgetKeys.listDetailEditItem));
-    await tapFlow(tester, byFlowKey(WidgetKeys.conceptEditIcon('pomme')));
+    await tapFlow(tester, byFlowKey(WidgetKeys.listDetailEdit));
+    await tapInWordMenu(tester, 'pomme', WidgetKeys.conceptEditIcon);
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.editWordFr));
     await tester.enterText(byFlowKey(WidgetKeys.editWordFr), 'pomme verte');
     await tapFlow(tester, byFlowKey(WidgetKeys.editWordConfirm));
@@ -153,9 +151,8 @@ void main() {
     await addFlowWord(tester, 'poire', '배');
     await _studyOnce(tester);
 
-    await tapFlow(tester, byFlowKey(WidgetKeys.listDetailMenu));
-    await tapFlow(tester, byFlowKey(WidgetKeys.listDetailEditItem));
-    await tapFlow(tester, byFlowKey(WidgetKeys.conceptDeleteIcon('poire')));
+    await tapFlow(tester, byFlowKey(WidgetKeys.listDetailEdit));
+    await tapInWordMenu(tester, 'poire', WidgetKeys.conceptDeleteIcon);
     await tapFlow(tester, byFlowKey(WidgetKeys.deleteWordConfirm));
     await pumpUntilFound(tester, find.text('pomme'));
     expect(find.text('poire'), findsNothing);
@@ -195,7 +192,7 @@ void main() {
 
 /// Studies the open list once with flashcards and comes back to it.
 Future<void> _studyOnce(WidgetTester tester) async {
-  await tapFlow(tester, find.text('Pratique libre'));
+  await tapFlow(tester, byFlowKey(WidgetKeys.listStudy));
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.cartesCard));
   await answerFlashcards(tester);
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.summary));

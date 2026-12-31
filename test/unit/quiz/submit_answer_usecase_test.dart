@@ -41,6 +41,7 @@ class _FakeProgressRepo implements ProgressRepository {
     String? langB,
     int limit = 20,
     bool includeScheduled = false,
+    bool toStudyOnly = false,
   }) async => throw UnimplementedError();
   @override
   Future<Result<VariantProgress>> getProgress({

@@ -1,7 +1,6 @@
 // Layer G — Home, lists and words: the screens of a first launch, of the
 // starter lists and of a list the learner makes, captured at three sizes in
 // the light and the dark theme (features 3, 4, 5, 6, 7 and 8).
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ponderin/core/widget_keys.dart';
 
@@ -42,17 +41,6 @@ void main() {
         '05-lists',
         ready: find.text('Salutations & politesse'),
       );
-
-      // Import and export of every list (feature 7) start from this menu.
-      await tapFlow(
-        tester,
-        find.descendant(
-          of: find.byType(AppBar),
-          matching: find.byIcon(Icons.more_vert),
-        ),
-      );
-      await pumpUntilFound(tester, find.text('Importer'));
-      await camera.shot('07-lists-menu', ready: find.text('Importer'));
     });
   });
 
@@ -77,6 +65,10 @@ void main() {
       await pumpUntilFound(tester, find.text('사과', skipOffstage: false));
       await addFlowWord(tester, 'poire', '배');
       await camera.shot('06-list-words', ready: find.text('배'));
+
+      await tapFlow(tester, byFlowKey(WidgetKeys.listDetailEdit));
+      await camera.shot('06-edit-list', ready: find.text('Terminer'));
+      await tapFlow(tester, byFlowKey(WidgetKeys.listDetailEdit));
 
       await tapFlow(tester, byFlowKey(WidgetKeys.listDetailMenu));
       await camera.shot('07-list-menu', ready: find.text('Exporter'));

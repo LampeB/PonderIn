@@ -347,18 +347,38 @@ class WhenSteps {
   }) async {
     final deadline = DateTime.now().add(timeout);
     while (finder.evaluate().isNotEmpty) {
-      if (DateTime.now().isAfter(deadline)) return;
+      if (DateTime.now().isAfter(deadline)) {
+        fail('still on screen after ${timeout.inSeconds} s: $finder');
+      }
       await $.pump(const Duration(milliseconds: 150));
     }
     await $.pump(const Duration(milliseconds: 300));
   }
 
-  /// Creates a vocabulary list via the FAB + name dialog (must be on Lists).
+  /// Types [text] in the field under [key], and checks that it stays there: a
+  /// field that has just taken the focus can be given its old text back by the
+  /// keyboard of the phone, and the form would then save it.
+  Future<void> _fills(String key, String text) async {
+    final field = find.byKey(ValueKey(key));
+    await $(field).waitUntilVisible(timeout: const Duration(seconds: 15));
+    final typed = find.descendant(
+      of: field,
+      matching: find.byWidgetPredicate(
+        (widget) => widget is EditableText && widget.controller.text == text,
+      ),
+    );
+    for (var attempt = 0; attempt < 5; attempt++) {
+      await $(field).enterText(text);
+      await $.pump(const Duration(milliseconds: 500));
+      if (typed.evaluate().isNotEmpty) return;
+    }
+    fail('"$text" does not stay in the field $key');
+  }
+
+  /// Creates a vocabulary list via the button and its name dialog (must be on Lists).
   Future<void> createsList(String name) async {
     await $(find.byKey(const ValueKey(WidgetKeys.listsFab))).tap();
-    final field = find.byKey(const ValueKey(WidgetKeys.listNameField));
-    await $(field).waitUntilVisible(timeout: const Duration(seconds: 15));
-    await $(field).enterText(name);
+    await _fills(WidgetKeys.listNameField, name);
     await $(find.byKey(const ValueKey(WidgetKeys.listNameConfirm))).tap();
     await _waitUntilGone(
       find.byKey(const ValueKey(WidgetKeys.listNameConfirm)),
@@ -371,18 +391,15 @@ class WhenSteps {
   /// Adds a word ([fr]/[ko]) via the add-word dialog (must be in List Detail).
   Future<void> addsWord(String fr, String ko) async {
     await $(find.byKey(const ValueKey(WidgetKeys.listDetailAddWord))).tap();
-    final frField = find.byKey(const ValueKey(WidgetKeys.addWordFr));
-    await $(frField).waitUntilVisible(timeout: const Duration(seconds: 15));
-    await $(frField).enterText(fr);
-    await $(find.byKey(const ValueKey(WidgetKeys.addWordKo))).enterText(ko);
+    await _fills(WidgetKeys.addWordFr, fr);
+    await _fills(WidgetKeys.addWordKo, ko);
     await $(find.byKey(const ValueKey(WidgetKeys.addWordConfirm))).tap();
     await _waitUntilGone(find.byKey(const ValueKey(WidgetKeys.addWordConfirm)));
   }
 
   /// Switches List Detail into edit mode (reveals per-word edit/delete icons).
   Future<void> entersEditMode() async {
-    await $(find.byKey(const ValueKey(WidgetKeys.listDetailMenu))).tap();
-    await $(find.byKey(const ValueKey(WidgetKeys.listDetailEditItem))).tap();
+    await $(find.byKey(const ValueKey(WidgetKeys.listDetailEdit))).tap();
     await $.pump(const Duration(milliseconds: 400));
   }
 
@@ -393,20 +410,20 @@ class WhenSteps {
     required String toFr,
     required String toKo,
   }) async {
+    await $(find.byKey(ValueKey(WidgetKeys.conceptMenu(fromFr)))).tap();
     await $(find.byKey(ValueKey(WidgetKeys.conceptEditIcon(fromFr)))).tap();
-    final frField = find.byKey(const ValueKey(WidgetKeys.editWordFr));
-    await $(frField).waitUntilVisible(timeout: const Duration(seconds: 15));
-    await $(frField).enterText(toFr);
-    await $(find.byKey(const ValueKey(WidgetKeys.editWordKo))).enterText(toKo);
+    await _fills(WidgetKeys.editWordFr, toFr);
+    await _fills(WidgetKeys.editWordKo, toKo);
     await $(find.byKey(const ValueKey(WidgetKeys.editWordConfirm))).tap();
     await _waitUntilGone(
       find.byKey(const ValueKey(WidgetKeys.editWordConfirm)),
     );
   }
 
-  /// Deletes the word whose French side is [fr] (trash icon + confirm).
+  /// Deletes the word whose French side is [fr] (the menu of the word, then confirm).
   /// Requires edit mode (see [entersEditMode]).
   Future<void> deletesWord(String fr) async {
+    await $(find.byKey(ValueKey(WidgetKeys.conceptMenu(fr)))).tap();
     await $(find.byKey(ValueKey(WidgetKeys.conceptDeleteIcon(fr)))).tap();
     final confirm = find.byKey(const ValueKey(WidgetKeys.deleteWordConfirm));
     await $(confirm).waitUntilVisible(timeout: const Duration(seconds: 15));
@@ -414,7 +431,7 @@ class WhenSteps {
     await _waitUntilGone(confirm);
   }
 
-  /// Leaves List Detail via the app-bar back button (returns to Lists).
+  /// Leaves List Detail via its back button (returns to Lists).
   Future<void> leavesListDetail() async {
     await $(find.byKey(const ValueKey(WidgetKeys.listDetailBack))).tap();
     await $.pump(const Duration(milliseconds: 600));

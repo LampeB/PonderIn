@@ -112,7 +112,7 @@ Future<void> _journey(PatrolIntegrationTester $) async {
     await $(find.text(korean)).waitUntilVisible();
   }
 
-  await $(find.text('Pratique libre')).tap();
+  await $(find.byKey(const ValueKey(WidgetKeys.listStudy))).tap();
   await _answerFlashcards($);
   final studied = await _studied(db);
   expect(studied, hasLength(2 * _words.length)); // both directions
@@ -155,9 +155,9 @@ Future<Map<String, String?>> _studied(AppDatabase db) async {
   return {for (final row in rows) row.id: row.nextReview?.toIso8601String()};
 }
 
-/// A practice asks ten cards: a short list comes back until there are ten.
+/// The list asks each word both ways.
 Future<void> _answerFlashcards(PatrolIntegrationTester $) async {
-  for (var card = 0; card < 10; card++) {
+  for (var card = 0; card < 2 * _words.length; card++) {
     await _byKey($, WidgetKeys.cartesCard).tap();
     await _byKey($, WidgetKeys.gradeKnew).tap();
   }
@@ -173,13 +173,7 @@ Future<void> _expectInHistory(PatrolIntegrationTester $) async {
 
 /// Imports the file through the file app of Android.
 Future<void> _importFile(PatrolIntegrationTester $) async {
-  await $(
-    find.descendant(
-      of: find.byType(AppBar),
-      matching: find.byIcon(Icons.more_vert),
-    ),
-  ).tap();
-  await $(find.text('Importer')).tap();
+  await _byKey($, WidgetKeys.listsImport).tap();
   await waitFor(() => !appIsOnScreen, 'the file app to open');
 
   // It opens on the last folder used, or on the recent files.

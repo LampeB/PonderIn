@@ -86,7 +86,7 @@ void main() {
     expect(await _imported(app.db), isNull);
     picker.paths.add(export.path);
     await _import(tester);
-    await pumpUntilFound(tester, find.text(_market));
+    await scrollListsTo(tester, find.text(_market));
     expect(await _imported(app.db), _whole);
     await closeFlowApp(tester);
   });
@@ -114,22 +114,9 @@ void main() {
     // LIFE-13: the deletion is recorded write by write; a kill after any of
     // them leaves the list, its words and its progress whole, or all gone.
     crash.recording = true;
-    await tapUncovered(
-      tester,
-      find.descendant(
-        of: find.byKey(ValueKey(id)),
-        matching: find.byIcon(Icons.more_vert),
-      ),
-    );
-    await tapFlow(tester, find.text('Supprimer'));
-    await pumpUntilFound(tester, find.text('Supprimer la liste ?'));
-    await tapFlow(
-      tester,
-      find.descendant(
-        of: find.byType(AlertDialog),
-        matching: find.text('Supprimer'),
-      ),
-    );
+    await askToDeleteFlowList(tester, id);
+    await tapFlow(tester, byFlowKey(WidgetKeys.listDeleteConfirm));
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenLists));
     await settleFlow(tester);
     crash.recording = false;
     expect(find.byKey(ValueKey(id)), findsNothing);
@@ -155,7 +142,7 @@ void main() {
     app = await relaunchFlowApp(tester, app, killedAt: midway);
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
     await tapFlow(tester, byFlowKey(WidgetKeys.navTab('lists')));
-    await pumpUntilFound(tester, find.byKey(ValueKey(id)));
+    await scrollListsTo(tester, find.byKey(ValueKey(id)));
     await tapUncovered(tester, find.text(_market));
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenListDetail));
     for (final (french, korean) in _words) {
@@ -239,14 +226,7 @@ Map<String, dynamic> _variant(String word, String lang) => {
 };
 
 Future<void> _import(WidgetTester tester) async {
-  await tapFlow(
-    tester,
-    find.descendant(
-      of: find.byType(AppBar),
-      matching: find.byIcon(Icons.more_vert),
-    ),
-  );
-  await tapFlow(tester, find.text('Importer'));
+  await tapFlow(tester, byFlowKey(WidgetKeys.listsImport));
   await pumpUntilFound(
     tester,
     find.textContaining('"$_market" importée'),
@@ -332,7 +312,7 @@ Future<String> _listId(AppDatabase db) async => (await (db.select(
 /// Practises the open list with flashcards, "Je savais" on each card: all
 /// of them, or three, leaving the fourth card on screen.
 Future<void> _practise(WidgetTester tester, {required bool all}) async {
-  await tapFlow(tester, find.text('Pratique libre'));
+  await tapFlow(tester, byFlowKey(WidgetKeys.listStudy));
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.cartesCard));
   if (all) {
     await answerFlashcards(tester);

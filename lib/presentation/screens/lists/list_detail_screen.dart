@@ -1,3 +1,5 @@
+import 'dart:async' show unawaited;
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,9 +10,9 @@ import '../../../core/errors/failure.dart';
 import '../../../core/languages.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
-import '../../../core/theme/v3_colors.dart';
+import '../../../core/theme/pond_palette.dart';
+import '../../../core/theme/pond_text.dart';
 import '../../../core/widget_keys.dart';
-import '../../../domain/entities/concept.dart';
 import '../../../domain/entities/vocabulary_list.dart';
 import '../../../domain/entities/word_variant.dart';
 import '../../../domain/repositories/vocabulary_repository.dart';
@@ -20,14 +22,23 @@ import '../../providers/auth/auth_provider.dart';
 import '../../providers/purchases/purchase_provider.dart'
     show subscriptionsEnabledProvider;
 import '../../widgets/scroll_affordance.dart';
-import '../../widgets/v3_pond.dart';
+import '../../widgets/hangul_text.dart';
+import '../../widgets/pond_card.dart';
+import '../../widgets/pond_dialog.dart';
+import '../../widgets/pond_water.dart';
+import '../../widgets/pond_words.dart';
 import '../../providers/lists/vocab_assistant_provider.dart';
 import '../../../data/datasources/remote/vocab_assistant_datasource.dart';
 import '../../../domain/usecases/quiz/get_due_cards_usecase.dart'
     show QuizSource;
 import '../../providers/quiz/quiz_provider.dart';
 import '../quiz/prepare_session_screen.dart' show prepareSessionLocation;
+import 'list_dialogs.dart';
+import 'list_study_button.dart';
 
+/// A list (docs/design/charte-etang.md): its words with their state, one button
+/// that studies them, and an edit mode to rename the list, change, remove and
+/// move its words, or delete it.
 class ListDetailScreen extends ConsumerStatefulWidget {
   const ListDetailScreen({super.key, required this.listId});
   final String listId;
@@ -39,359 +50,496 @@ class ListDetailScreen extends ConsumerStatefulWidget {
 class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
   bool _editMode = false;
 
+  /// The order just given to the words, shown before it is saved.
+  List<String>? _order;
+
+  /// The list was deleted from here: the screen has nothing left to show.
+  bool _deleted = false;
+
+  /// One focus node for each word moved, so that the focus follows it.
+  final _menus = <String, FocusNode>{};
+
+  @override
+  void dispose() {
+    for (final node in _menus.values) {
+      node.dispose();
+    }
+    super.dispose();
+  }
+
   VocabularyList? _confirmedList(AsyncValue<VocabularyList?> info) =>
       info.isLoading ? null : info.asData?.value;
 
+  void _leave() {
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go('/lists');
+    }
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => PondWater(
+    child: WhenRouteCurrent(
+      onCurrent: _deleted ? _leave : null,
+      child: Scaffold(
+        key: const ValueKey(WidgetKeys.screenListDetail),
+        backgroundColor: Colors.transparent,
+        body: SafeArea(child: _deleted ? const SizedBox() : _page(context)),
+      ),
+    ),
+  );
+
+  Widget _page(BuildContext context) {
     final infoProvider = listInfoProvider(widget.listId);
     final listAsync = ref.watch(infoProvider);
     final list = _confirmedList(listAsync);
     final wordsAsync = ref.watch(listWordsProvider(widget.listId));
-    // AI suggestions need the account server: V1 offers none (V1-06).
-    final accounts = ref.watch(accountsEnabledProvider);
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final foreground = dark ? V3Colors.light : V3Colors.ink;
-    final muted = dark ? V3Colors.light70 : V3Colors.ink60;
-    final surface = dark ? V3Colors.block : V3Colors.paper2;
+    final knownAsync = ref.watch(knownConceptsProvider(widget.listId));
+    // The known words may fail: the words are shown without their state.
+    final loading =
+        listAsync.isLoading ||
+        (list != null && (wordsAsync.isLoading || knownAsync.isLoading));
+    final words = loading || list == null || wordsAsync.hasError
+        ? null
+        : _ordered(wordsAsync.requireValue);
+    final known = knownAsync.hasError ? null : knownAsync.valueOrNull;
+    final knownCount = words == null || known == null
+        ? null
+        : words.where((word) => known.contains(word.concept.id)).length;
+    final total = words?.length ?? 0;
+    final onWater = PondPalette.of(context).onWater;
 
-    return Scaffold(
-      key: const ValueKey(WidgetKeys.screenListDetail),
-      backgroundColor: dark ? V3Colors.app : V3Colors.paper,
-      appBar: AppBar(
-        backgroundColor: dark ? V3Colors.app : V3Colors.paper,
-        surfaceTintColor: Colors.transparent,
-        foregroundColor: foreground,
-        elevation: 0,
-        leading: IconButton(
-          key: const ValueKey(WidgetKeys.listDetailBack),
-          tooltip: 'common.back'.tr(),
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18),
-          onPressed: () {
-            if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go('/lists');
-            }
-          },
-        ),
-        actions: _editMode
-            ? [
-                TextButton(
-                  onPressed: () => setState(() => _editMode = false),
-                  child: Text(
-                    'list_detail.action_done'.tr(),
-                    style: AppTextStyles.fig(14, FontWeight.w600).copyWith(
-                      color: dark ? V3Colors.amber : V3Colors.terraInk,
-                    ),
-                  ),
-                ),
-              ]
-            : [
-                Builder(
-                  builder: (trigger) => IconButton(
-                    icon: const Icon(Icons.ios_share_outlined, size: 22),
-                    tooltip: 'list_detail.tooltip_export'.tr(),
-                    onPressed: () =>
-                        _exportList(trigger, listAsync.valueOrNull?.name ?? ''),
-                  ),
-                ),
-                Builder(
-                  builder: (trigger) => PopupMenuButton<String>(
-                    key: const ValueKey(WidgetKeys.listDetailMenu),
-                    icon: const Icon(Icons.more_vert),
-                    onSelected: (value) {
-                      if (value == 'edit') setState(() => _editMode = true);
-                      if (value == 'export') {
-                        _exportList(trigger, listAsync.valueOrNull?.name ?? '');
-                      }
-                      if (value == 'ai_suggest' && accounts) {
-                        _showAiSuggestionsSheet(context);
-                      }
-                      if (value == 'configure' && list != null) {
-                        context.push(
-                          prepareSessionLocation(
-                            (list.langA, list.langB),
-                            source: (source: QuizSource.list, listId: list.id),
-                          ),
-                        );
-                      }
-                    },
-                    itemBuilder: (ctx) => [
-                      PopupMenuItem(
-                        key: const ValueKey(WidgetKeys.listDetailConfigure),
-                        enabled: list != null,
-                        value: 'configure',
-                        child: Text('quiz_setup.title'.tr()),
-                      ),
-                      PopupMenuItem(
-                        key: const ValueKey(WidgetKeys.listDetailEditItem),
-                        enabled: list != null,
-                        value: 'edit',
-                        child: Row(
-                          children: [
-                            const Icon(Icons.edit_outlined, size: 18),
-                            const SizedBox(width: 12),
-                            // Flexible: the popup caps its width (~256 on 360dp
-                            // screens) and long FR labels overflow otherwise.
-                            Flexible(
-                              child: Text(
-                                'list_detail.menu_edit'.tr(),
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      if (accounts)
-                        PopupMenuItem(
-                          key: const ValueKey(
-                            WidgetKeys.listDetailAiSuggestItem,
-                          ),
-                          enabled: list != null,
-                          value: 'ai_suggest',
-                          child: Row(
-                            children: [
-                              const Icon(Icons.auto_awesome_rounded, size: 18),
-                              const SizedBox(width: 12),
-                              Flexible(
-                                child: Text(
-                                  'list_detail.menu_ai_suggest'.tr(),
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      PopupMenuItem(
-                        value: 'export',
-                        child: Row(
-                          children: [
-                            const Icon(Icons.ios_share_outlined, size: 18),
-                            const SizedBox(width: 12),
-                            Flexible(
-                              child: Text(
-                                'list_detail.menu_export'.tr(),
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+    final Widget? action = switch (list) {
+      null => null,
+      final list when _editMode => PondOutlineButton(
+        key: const ValueKey(WidgetKeys.listDetailDelete),
+        label: 'list_detail.delete_list'.tr(),
+        icon: Icons.delete_outline_rounded,
+        color: onWater,
+        onPressed: () => _deleteList(context, list),
       ),
-      body: Stack(
-        children: [
-          const Positioned.fill(child: V3Pond(animate: false)),
-          CustomScrollView(
-            slivers: [
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-                sliver: SliverToBoxAdapter(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'list_detail.kind'.tr(),
-                        style: AppTextStyles.mono(
-                          10,
-                          FontWeight.w700,
-                        ).copyWith(color: muted, letterSpacing: 1.2),
-                      ),
-                      Text(
-                        listAsync.valueOrNull?.name ??
-                            'list_detail.appbar_fallback'.tr(),
-                        style: AppTextStyles.serif(
-                          24,
-                          FontWeight.w400,
-                        ).copyWith(color: foreground),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              if (list == null)
-                SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: Center(
-                    child: listAsync.isLoading
-                        ? const CircularProgressIndicator(color: V3Colors.terra)
-                        : Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text('common.error'.tr()),
-                              TextButton(
-                                onPressed: () => ref.invalidate(infoProvider),
-                                child: Text('common.retry'.tr()),
-                              ),
-                            ],
-                          ),
-                  ),
-                )
-              else
-                wordsAsync.when(
-                  loading: () => const SliverFillRemaining(
-                    child: Center(
-                      child: CircularProgressIndicator(
-                        color: V3Colors.terra,
-                        strokeWidth: 2,
-                      ),
-                    ),
-                  ),
-                  error: (_, _) => SliverFillRemaining(
-                    child: Center(
-                      child: Text(
-                        'common.error'.tr(),
-                        style: AppTextStyles.caption.copyWith(
-                          color: AppColors.rose,
-                        ),
-                      ),
-                    ),
-                  ),
-                  data: (words) => words.isEmpty
-                      ? SliverFillRemaining(
-                          hasScrollBody: false,
-                          child: _EmptyState(
-                            onAddTap: () => _showAddWordDialog(context),
-                          ),
-                        )
-                      : SliverPadding(
-                          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-                          sliver: SliverList.builder(
-                            itemCount: words.length,
-                            itemBuilder: (ctx, i) => _ConceptTile(
-                              key: Key(words[i].concept.id),
-                              concept: words[i].concept,
-                              variants: words[i].variants,
-                              langA: list.langA,
-                              langB: list.langB,
-                              editMode: _editMode,
-                              onEdit: (a, b) =>
-                                  _showEditWordDialog(context, a, b),
-                            ),
-                          ),
-                        ),
-                ),
-            ],
-          ),
-        ],
+      final list when total > 0 => ListStudyButton(
+        list: list,
+        known: knownCount,
+        total: total,
       ),
-      bottomNavigationBar: list == null
-          ? null
-          : DecoratedBox(
-              decoration: BoxDecoration(
-                color: surface,
-                border: Border(
-                  top: BorderSide(
-                    color: dark ? V3Colors.ruleDark : V3Colors.edgeWarm2,
-                  ),
-                ),
-              ),
-              child: SafeArea(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-                  child: _studyAndEditBar(context, list),
-                ),
-              ),
-            ),
-    );
-  }
+      _ => null,
+    };
 
-  // ── Bottom bar ──────────────────────────────────────────────────────────
-
-  /// A prerequisite list must lead somewhere concrete. The primary action
-  /// starts an immediate flashcard run; editing remains available alongside
-  /// it instead of forcing a learner through the generic setup accordion.
-  Widget _studyAndEditBar(BuildContext context, VocabularyList list) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final outline = dark ? V3Colors.ruleDark : V3Colors.edgeWarm2;
-    final icon = dark ? V3Colors.light : V3Colors.ink;
-    return Row(
+    Widget box(Widget child) => SliverToBoxAdapter(child: child);
+    return Column(
       children: [
+        _topBar(context, list),
         Expanded(
-          child: FilledButton.icon(
-            style: FilledButton.styleFrom(
-              backgroundColor: V3Colors.terra,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-              minimumSize: const Size.fromHeight(52),
-            ),
-            onPressed: () => context.push(
-              '/quiz',
-              extra: QuizArgs(
-                listId: list.id,
-                source: QuizSource.list,
-                mode: QuizMode.flashcard,
-                direction: QuizDirectionChoice.both,
-                cardLimit: 10,
-                langA: list.langA,
-                langB: list.langB,
-              ),
-            ),
-            icon: const Icon(Icons.play_arrow_rounded),
-            label: Text('course.free_practice'.tr()),
-          ),
-        ),
-        const SizedBox(width: 10),
-        SizedBox(
-          width: 52,
-          height: 52,
-          child: OutlinedButton(
-            style: OutlinedButton.styleFrom(
-              foregroundColor: icon,
-              backgroundColor: dark ? V3Colors.block : V3Colors.paper2,
-              side: BorderSide(color: outline),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-            key: const ValueKey(WidgetKeys.listDetailHandsFree),
-            onPressed: () => context.push(
-              '/quiz',
-              extra: QuizArgs(
-                listId: list.id,
-                source: QuizSource.list,
-                mode: QuizMode.handsFree,
-                direction: QuizDirectionChoice.both,
-                cardLimit: 10,
-                langA: list.langA,
-                langB: list.langB,
-              ),
-            ),
-            child: Icon(
-              Icons.headset_mic_rounded,
-              semanticLabel: 'quiz_setup.mode_hands_free_label'.tr(),
-            ),
-          ),
-        ),
-        const SizedBox(width: 10),
-        SizedBox(
-          width: 52,
-          height: 52,
-          child: OutlinedButton(
-            style: OutlinedButton.styleFrom(
-              foregroundColor: icon,
-              backgroundColor: dark ? V3Colors.block : V3Colors.paper2,
-              side: BorderSide(color: outline),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-            key: const ValueKey(WidgetKeys.listDetailAddWord),
-            onPressed: () => _showAddWordDialog(context),
-            child: Icon(
-              Icons.add,
-              semanticLabel: 'list_detail.add_word_bar'.tr(),
-            ),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              // The button stays in reach, unless it would hide the words.
+              final pinned =
+                  constraints.maxHeight >=
+                  400 * MediaQuery.textScalerOf(context).scale(16) / 16;
+              final page = ScrollAffordance.slivers(
+                hint: 'v3.scroll_hint'.tr(),
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                slivers: [
+                  box(
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Semantics(
+                            header: true,
+                            child: HangulText(
+                              listAsync.valueOrNull?.name ??
+                                  'list_detail.appbar_fallback'.tr(),
+                              style: nameHeadline(context),
+                              color: onWater,
+                            ),
+                          ),
+                          if (total > 0)
+                            Text(
+                              [
+                                wordCountLabel(total),
+                                if (knownCount != null)
+                                  knownAndToStudy(knownCount, total),
+                              ].join(' · '),
+                              style: PondText.body.copyWith(color: onWater),
+                            ),
+                          if (words == null)
+                            PondReading(
+                              loading: loading,
+                              message:
+                                  (loading
+                                          ? 'v3.lists_loading'
+                                          : 'common.error')
+                                      .tr(),
+                              onRetry: () => ref
+                                ..invalidate(infoProvider)
+                                ..invalidate(listWordsProvider(widget.listId)),
+                              onWater: true,
+                            )
+                          else if (_editMode)
+                            PondLink(
+                              key: const ValueKey(WidgetKeys.listDetailRename),
+                              label: 'lists.rename_dialog_title'.tr(),
+                              onPressed: () =>
+                                  showRenameListDialog(context, ref, list!),
+                              onWater: true,
+                            ),
+                          const SizedBox(height: 8),
+                        ],
+                      ),
+                    ),
+                  ),
+                  if (words != null && words.isEmpty)
+                    box(
+                      _EmptyState(onAddTap: () => _showAddWordDialog(context)),
+                    ),
+                  if (words != null && words.isNotEmpty)
+                    _wordsCard(context, list!, words, known),
+                  if (!pinned && action != null) ...[
+                    box(const SizedBox(height: 16)),
+                    box(action),
+                  ],
+                ],
+              );
+              // One shape, pinned or not: the page keeps its scroll when a
+              // keyboard takes the room.
+              return Column(
+                children: [
+                  Expanded(child: page),
+                  if (pinned && action != null)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                      child: action,
+                    ),
+                ],
+              );
+            },
           ),
         ),
       ],
     );
+  }
+
+  Widget _topBar(BuildContext context, VocabularyList? list) {
+    final onWater = PondPalette.of(context).onWater;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+      child: Row(
+        children: [
+          PondTouch(
+            child: IconButton(
+              key: const ValueKey(WidgetKeys.listDetailBack),
+              tooltip: 'common.back'.tr(),
+              color: onWater,
+              icon: const Icon(Icons.arrow_back_rounded),
+              onPressed: _leave,
+            ),
+          ),
+          Expanded(
+            child: Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: list == null
+                  ? null
+                  : PondLink(
+                      key: const ValueKey(WidgetKeys.listDetailEdit),
+                      label:
+                          (_editMode
+                                  ? 'list_detail.action_done'
+                                  : 'list_detail.action_edit')
+                              .tr(),
+                      onPressed: () => setState(() {
+                        _editMode = !_editMode;
+                        _order = null;
+                      }),
+                      onWater: true,
+                    ),
+            ),
+          ),
+          if (list != null && !_editMode) _menu(context, list),
+        ],
+      ),
+    );
+  }
+
+  Widget _menu(BuildContext context, VocabularyList list) {
+    // AI suggestions and share links need the account server: V1 offers none
+    // (V1-06).
+    final accounts = ref.watch(accountsEnabledProvider);
+    PopupMenuItem<VoidCallback> item(
+      String key,
+      IconData icon,
+      String label,
+      VoidCallback onTap,
+    ) => PopupMenuItem(
+      key: ValueKey(key),
+      value: onTap,
+      child: Row(
+        children: [
+          Icon(icon, size: 20),
+          const SizedBox(width: 12),
+          // Flexible: the menu caps its width, and a long label wraps.
+          Flexible(child: Text(label.tr())),
+        ],
+      ),
+    );
+    return Theme(
+      data: pondPaperTheme(context),
+      child: Builder(
+        builder: (trigger) => PondTouch(
+          child: PopupMenuButton<VoidCallback>(
+            key: const ValueKey(WidgetKeys.listDetailMenu),
+            icon: Icon(
+              Icons.more_vert_rounded,
+              color: PondPalette.of(context).onWater,
+            ),
+            onSelected: (action) => action(),
+            itemBuilder: (_) => [
+              item(
+                WidgetKeys.listDetailConfigure,
+                Icons.tune_rounded,
+                'quiz_setup.title',
+                () => context.push(
+                  prepareSessionLocation(
+                    (list.langA, list.langB),
+                    source: (source: QuizSource.list, listId: list.id),
+                  ),
+                ),
+              ),
+              item(
+                WidgetKeys.listDetailHandsFree,
+                Icons.headset_mic_rounded,
+                'quiz_setup.mode_hands_free_label',
+                () => context.push(
+                  '/quiz',
+                  extra: QuizArgs(
+                    listId: list.id,
+                    source: QuizSource.list,
+                    mode: QuizMode.handsFree,
+                    direction: QuizDirectionChoice.both,
+                    cardLimit: 10,
+                    langA: list.langA,
+                    langB: list.langB,
+                  ),
+                ),
+              ),
+              item(
+                WidgetKeys.listDetailExport,
+                Icons.ios_share_outlined,
+                'list_detail.menu_export',
+                () => _exportList(trigger, list.name),
+              ),
+              if (accounts) ...[
+                item(
+                  WidgetKeys.listDetailShareLink,
+                  Icons.link_rounded,
+                  'lists.menu_share_link',
+                  () => _shareLink(trigger, list.name),
+                ),
+                item(
+                  WidgetKeys.listDetailAiSuggestItem,
+                  Icons.auto_awesome_rounded,
+                  'list_detail.menu_ai_suggest',
+                  () => _showAiSuggestionsSheet(context),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// The words on one card. Only the rows on screen are built: a list may hold
+  /// a thousand words.
+  Widget _wordsCard(
+    BuildContext context,
+    VocabularyList list,
+    List<ListWord> words,
+    Set<String>? known,
+  ) {
+    Widget row(BuildContext context, int index) {
+      final word = words[index];
+      final tile = _WordTile(
+        key: ValueKey(word.concept.id),
+        word: word,
+        list: list,
+        known: known?.contains(word.concept.id),
+        first: index == 0,
+        onEdit: _editMode ? (a, b) => _showEditWordDialog(context, a, b) : null,
+        menu: _editMode
+            ? (name, {required edit, required delete}) =>
+                  _wordMenu(name, words, index, edit: edit, delete: delete)
+            : null,
+      );
+      return _editMode
+          ? ReorderableDelayedDragStartListener(
+              key: tile.key,
+              index: index,
+              // The whole row can be held, not only its texts.
+              child: MetaData(behavior: HitTestBehavior.opaque, child: tile),
+            )
+          : tile;
+    }
+
+    // The menu of a word, opened from the card, is of paper too.
+    return Theme(
+      data: pondPaperTheme(context),
+      child: DecoratedSliver(
+        decoration: pondPaper(PondPalette.of(context).paper),
+        sliver: SliverPadding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          sliver: SliverMainAxisGroup(
+            slivers: [
+              SliverToBoxAdapter(
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: PondLink(
+                        key: const ValueKey(WidgetKeys.listDetailAddWord),
+                        label: 'list_detail.add_word_bar'.tr(),
+                        onPressed: () => _showAddWordDialog(context),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              if (_editMode)
+                SliverReorderableList(
+                  itemCount: words.length,
+                  itemBuilder: row,
+                  onReorderItem: (from, to) => _move(words, from, to),
+                  proxyDecorator: (child, _, _) => DecoratedBox(
+                    decoration: pondPaper(PondPalette.of(context).paper),
+                    child: child,
+                  ),
+                )
+              else
+                SliverList.builder(itemCount: words.length, itemBuilder: row),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// What can be done with a word. Its place also changes by holding the row,
+  /// then dragging it.
+  Widget _wordMenu(
+    String name,
+    List<ListWord> words,
+    int index, {
+    required VoidCallback? edit,
+    required VoidCallback delete,
+  }) => Builder(
+    builder: (button) => IconButton(
+      key: ValueKey(WidgetKeys.conceptMenu(name)),
+      focusNode: _menus[words[index].concept.id] ??= FocusNode(),
+      tooltip: 'list_detail.word_menu'.tr(
+        namedArgs: {
+          'word': name,
+          'n': '${index + 1}',
+          'total': '${words.length}',
+        },
+      ),
+      style: IconButton.styleFrom(
+        minimumSize: const Size.square(48),
+        visualDensity: VisualDensity.standard,
+        foregroundColor: PondPalette.link,
+      ),
+      onPressed: () =>
+          _openWordMenu(button, name, words, index, edit: edit, delete: delete),
+      icon: const Icon(Icons.more_horiz_rounded),
+    ),
+  );
+
+  Future<void> _openWordMenu(
+    BuildContext button,
+    String name,
+    List<ListWord> words,
+    int index, {
+    required VoidCallback? edit,
+    required VoidCallback delete,
+  }) async {
+    final texts = WidgetsLocalizations.of(context);
+    final last = words.length - 1;
+    final node = _menus[words[index].concept.id];
+    void place(int to) {
+      unawaited(_move(words, index, to));
+      WidgetsBinding.instance.addPostFrameCallback((_) => node?.requestFocus());
+    }
+
+    final box = button.findRenderObject()! as RenderBox;
+    final overlay =
+        Navigator.of(context).overlay!.context.findRenderObject()! as RenderBox;
+    PopupMenuItem<VoidCallback> item(
+      String label,
+      VoidCallback action, {
+      String? key,
+    }) => PopupMenuItem(
+      key: key == null ? null : ValueKey(key),
+      value: action,
+      child: Text(label),
+    );
+    final action = await showMenu<VoidCallback>(
+      context: button,
+      position: RelativeRect.fromRect(
+        box.localToGlobal(Offset.zero, ancestor: overlay) & box.size,
+        Offset.zero & overlay.size,
+      ),
+      items: [
+        if (edit != null)
+          item(
+            'list_detail.action_edit'.tr(),
+            edit,
+            key: WidgetKeys.conceptEditIcon(name),
+          ),
+        item(
+          'common.delete'.tr(),
+          delete,
+          key: WidgetKeys.conceptDeleteIcon(name),
+        ),
+        if (last > 0) const PopupMenuDivider(),
+        if (index > 0) ...[
+          item(texts.reorderItemUp, () => place(index - 1)),
+          item(texts.reorderItemToStart, () => place(0)),
+        ],
+        if (index < last) ...[
+          item(texts.reorderItemDown, () => place(index + 1)),
+          item(texts.reorderItemToEnd, () => place(last)),
+        ],
+      ],
+    );
+    if (mounted) action?.call();
+  }
+
+  /// [words] in the order just given; a word added since goes last.
+  List<ListWord> _ordered(List<ListWord> words) {
+    final order = _order;
+    if (order == null) return words;
+    final byId = {for (final word in words) word.concept.id: word};
+    return [for (final id in order) ?byId.remove(id), ...byId.values];
+  }
+
+  Future<void> _move(List<ListWord> words, int from, int to) async {
+    if (from == to) return;
+    final order = [for (final word in words) word.concept.id];
+    order.insert(to, order.removeAt(from));
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _order = order);
+    final result = await ref
+        .read(listActionsProvider.notifier)
+        .reorderWords(widget.listId, order);
+    if (!mounted || result.isSuccess) return;
+    // A later move has its own answer; "Done" keeps no order to put back.
+    if (_order != null && !identical(_order, order)) return;
+    setState(() => _order = null);
+    messenger.showSnackBar(SnackBar(content: Text('common.save_failed'.tr())));
   }
 
   // ── Actions ───────────────────────────────────────────────────────────────
@@ -414,6 +562,43 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
         _isCurrentForm(listId, repository, token) &&
         origin() != null) {
       messenger.showSnackBar(SnackBar(content: Text('common.error'.tr())));
+    }
+  }
+
+  Future<void> _shareLink(BuildContext context, String listName) async {
+    final listId = widget.listId;
+    final isCurrent = captureListSession(context, ref);
+    final origin = captureShareOrigin(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final result = await ref
+        .read(listActionsProvider.notifier)
+        .generateAndShareLink(listId, listName, shareOrigin: origin);
+    if (result.isFailure && isCurrent() && origin() != null) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            result.exceptionOrNull is NetworkException
+                ? 'auth.error_network'.tr()
+                : 'lists.share_link_error_fallback'.tr(),
+          ),
+        ),
+      );
+    }
+  }
+
+  Future<void> _deleteList(BuildContext context, VocabularyList list) async {
+    final isCurrent = captureListSession(context, ref);
+    final actions = ref.read(listActionsProvider.notifier);
+    final messenger = ScaffoldMessenger.of(context);
+    if (!await confirmDeleteList(context, list.name) || !isCurrent()) return;
+    final result = await actions.deleteList(list.id);
+    if (!mounted) return;
+    if (result.isSuccess) {
+      setState(() => _deleted = true);
+    } else {
+      messenger.showSnackBar(
+        SnackBar(content: Text('common.delete_failed'.tr())),
+      );
     }
   }
 
@@ -447,7 +632,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     final repository = ref.read(vocabularyRepositoryProvider);
     final sessionToken = ref.read(authSessionIdentityProvider).token;
 
-    final failure = await showDialog<AppException>(
+    final failure = await showPondDialog<AppException>(
       context: context,
       barrierDismissible: false,
       builder: (ctx) => _WordPairDialog(
@@ -496,7 +681,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     }
     final repository = ref.read(vocabularyRepositoryProvider);
     final sessionToken = ref.read(authSessionIdentityProvider).token;
-    await showDialog<AppException>(
+    await showPondDialog<AppException>(
       context: context,
       builder: (ctx) => _WordPairDialog(
         listId: listId,
@@ -866,7 +1051,7 @@ class _WordPairDialogState extends ConsumerState<_WordPairDialog> {
                             child: Icon(
                               Icons.mic_rounded,
                               size: 14,
-                              color: AppColors.clay,
+                              color: PondPalette.action,
                             ),
                           ),
                           const SizedBox(width: 6),
@@ -1176,194 +1361,123 @@ class _AiSuggestionsSheetState extends ConsumerState<_AiSuggestionsSheet> {
   }
 }
 
-// ── Concept tile ──────────────────────────────────────────────────────────────
+// ── Word row ──────────────────────────────────────────────────────────────────
 
-class _ConceptTile extends ConsumerWidget {
-  const _ConceptTile({
+class _WordTile extends ConsumerWidget {
+  const _WordTile({
     super.key,
-    required this.concept,
-    required this.variants,
-    required this.langA,
-    required this.langB,
-    required this.editMode,
+    required this.word,
+    required this.list,
+    required this.known,
+    required this.first,
     required this.onEdit,
+    required this.menu,
   });
-  final Concept concept;
-  final List<WordVariant> variants;
-  final String langA, langB;
-  final bool editMode;
-  final void Function(WordVariant, WordVariant) onEdit;
+
+  final ListWord word;
+  final VocabularyList list;
+
+  /// Null: it could not be read.
+  final bool? known;
+  final bool first;
+
+  /// Null outside the edit mode, as [menu], the button of the word [name].
+  final void Function(WordVariant, WordVariant)? onEdit;
+  final Widget Function(
+    String name, {
+    required VoidCallback? edit,
+    required VoidCallback delete,
+  })?
+  menu;
+
+  WordVariant? _variant(String lang) => word.variants
+      .where((variant) => variant.langCode == lang && !variant.isDeleted)
+      .firstOrNull;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final surface = dark ? V3Colors.block2 : V3Colors.paper3;
-    final ink = dark ? V3Colors.light : V3Colors.ink;
-    final rule = dark ? V3Colors.ruleDark : V3Colors.edgeWarm2;
-    final fr = variants
-        .where((v) => v.langCode == langA && !v.isDeleted)
-        .toList();
-    final ko = variants
-        .where((v) => v.langCode == langB && !v.isDeleted)
-        .toList();
-    final frWord = fr.isNotEmpty ? fr.first.word : '—';
-    final koWord = ko.isNotEmpty ? ko.first.word : '—';
-
-    final VoidCallback? edit = editMode && fr.isNotEmpty && ko.isNotEmpty
-        ? () => onEdit(fr.first, ko.first)
+    final base = _variant(list.langA);
+    final target = _variant(list.langB);
+    final baseWord = base?.word ?? '—';
+    final targetWord = target?.word ?? '—';
+    final name = base == null ? targetWord : baseWord;
+    final onEdit = this.onEdit;
+    final edit = onEdit != null && base != null && target != null
+        ? () => onEdit(base, target)
         : null;
-
-    Future<void> confirmDelete() async {
-      final repository = ref.read(vocabularyRepositoryProvider);
-      final identity = ref.read(authSessionIdentityProvider);
-      final token = identity.token;
-      final actions = ref.read(listActionsProvider.notifier);
-      final confirmed = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: Text('list_detail.delete_dialog_title'.tr()),
-          content: Text(
-            'list_detail.delete_dialog_body'.tr(
-              namedArgs: {'wordA': frWord, 'wordB': koWord},
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: Text('common.cancel'.tr()),
-            ),
-            TextButton(
-              key: const ValueKey(WidgetKeys.deleteWordConfirm),
-              style: TextButton.styleFrom(
-                foregroundColor: Theme.of(ctx).colorScheme.error,
-              ),
-              onPressed: () => Navigator.pop(ctx, true),
-              child: Text(
-                'common.delete'.tr(),
-                style: AppTextStyles.fig(14, FontWeight.w600),
-              ),
-            ),
+    final row = PondWordRow(
+      target: targetWord,
+      base: baseWord,
+      known: known ?? false,
+      showState: known != null,
+      stacked: true,
+      action: menu?.call(
+        name,
+        edit: edit,
+        delete: () => unawaited(_delete(context, ref, baseWord, targetWord)),
+      ),
+    );
+    return Material(
+      type: MaterialType.transparency,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (!first)
+              Divider(height: 1, color: PondPalette.ink.withValues(alpha: .12)),
+            edit == null
+                ? row
+                : GestureDetector(
+                    onTap: edit,
+                    excludeFromSemantics: true,
+                    child: row,
+                  ),
           ],
         ),
-      );
-      if (confirmed == true &&
-          context.mounted &&
-          identical(token, identity.token) &&
-          identical(repository, ref.read(vocabularyRepositoryProvider))) {
-        await actions.deleteConcept(concept.id);
-      }
-    }
-
-    final tile = Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      decoration: BoxDecoration(
-        color: surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: rule),
       ),
-      child: Row(
-        children: [
-          // French side
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  Languages.displayName(langA),
-                  style: AppTextStyles.eyebrowSm.copyWith(
-                    color: dark ? AppColors.tealDark : V3Colors.ink60,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  frWord,
-                  style:
-                      (Languages.usesHangul(langA)
-                              ? AppTextStyles.kr(15, FontWeight.w600)
-                              : AppTextStyles.fig(15, FontWeight.w600))
-                          .copyWith(color: ink),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
+    );
+  }
+
+  Future<void> _delete(
+    BuildContext context,
+    WidgetRef ref,
+    String wordA,
+    String wordB,
+  ) async {
+    final isCurrent = captureListSession(context, ref);
+    final actions = ref.read(listActionsProvider.notifier);
+    final messenger = ScaffoldMessenger.of(context);
+    final confirmed = await showPondDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        scrollable: true,
+        title: Text('list_detail.delete_dialog_title'.tr()),
+        content: Text(
+          'list_detail.delete_dialog_body'.tr(
+            namedArgs: {'wordA': wordA, 'wordB': wordB},
           ),
-          // Divider
-          Container(
-            width: 1,
-            height: 36,
-            color: rule,
-            margin: const EdgeInsets.symmetric(horizontal: 14),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text('common.cancel'.tr()),
           ),
-          // Korean side
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  Languages.displayName(langB),
-                  style: AppTextStyles.eyebrowSm.copyWith(
-                    color: dark ? AppColors.clayDark : AppColors.clayText,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  koWord,
-                  style:
-                      (Languages.usesHangul(langB)
-                              ? AppTextStyles.kr(16, FontWeight.w500)
-                              : AppTextStyles.fig(16, FontWeight.w500))
-                          .copyWith(color: ink),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
+          FilledButton(
+            key: const ValueKey(WidgetKeys.deleteWordConfirm),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text('common.delete'.tr()),
           ),
-          // Edit-mode action buttons
-          if (editMode) ...[
-            if (edit != null)
-              IconButton(
-                key: ValueKey(WidgetKeys.conceptEditIcon(frWord)),
-                tooltip: 'list_detail.edit_word_action'.tr(
-                  namedArgs: {'word': frWord},
-                ),
-                style: IconButton.styleFrom(
-                  minimumSize: const Size.square(48),
-                  visualDensity: VisualDensity.standard,
-                  foregroundColor: ink,
-                ),
-                onPressed: edit,
-                icon: const Icon(Icons.edit_outlined, size: 20),
-              ),
-            IconButton(
-              key: ValueKey(WidgetKeys.conceptDeleteIcon(frWord)),
-              tooltip: 'list_detail.delete_word_action'.tr(
-                namedArgs: {'word': fr.isEmpty ? koWord : frWord},
-              ),
-              style: IconButton.styleFrom(
-                minimumSize: const Size.square(48),
-                visualDensity: VisualDensity.standard,
-                foregroundColor: Theme.of(context).colorScheme.error,
-              ),
-              onPressed: confirmDelete,
-              icon: const Icon(Icons.delete_outline, size: 20),
-            ),
-          ],
         ],
       ),
     );
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: edit == null
-          ? tile
-          : GestureDetector(
-              onTap: edit,
-              excludeFromSemantics: true,
-              child: tile,
-            ),
-    );
+    if (confirmed != true || !isCurrent()) return;
+    final result = await actions.deleteConcept(word.concept.id);
+    if (result.isFailure) {
+      messenger.showSnackBar(
+        SnackBar(content: Text('common.delete_failed'.tr())),
+      );
+    }
   }
 }
 
@@ -1374,58 +1488,27 @@ class _EmptyState extends StatelessWidget {
   final VoidCallback onAddTap;
 
   @override
-  Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final ink = dark ? V3Colors.light : V3Colors.ink;
-    final muted = dark ? V3Colors.light70 : V3Colors.ink60;
-    final faint = dark ? V3Colors.moss : V3Colors.edgeWarm2;
-
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 40),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.auto_stories_outlined, size: 56, color: faint),
-            const SizedBox(height: 16),
-            Text(
-              'list_detail.empty_title'.tr(),
-              style: AppTextStyles.grotesk(
-                20,
-                FontWeight.w700,
-              ).copyWith(color: ink),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'list_detail.empty_subtitle'.tr(),
-              textAlign: TextAlign.center,
-              style: AppTextStyles.body.copyWith(color: muted),
-            ),
-            const SizedBox(height: 28),
-            // A real button: announced, reachable with the keyboard, 48 dp
-            // high (V1-11).
-            FilledButton(
-              onPressed: onAddTap,
-              style: FilledButton.styleFrom(
-                backgroundColor: V3Colors.terra,
-                foregroundColor: Colors.white,
-                minimumSize: const Size(48, 48),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 24,
-                  vertical: 14,
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-              child: Text(
-                'list_detail.empty_button'.tr(),
-                style: AppTextStyles.fig(15, FontWeight.w700),
-              ),
-            ),
-          ],
+  Widget build(BuildContext context) => PondCard(
+    tilted: true,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'list_detail.empty_title'.tr(),
+          style: PondText.title.copyWith(color: PondPalette.ink),
         ),
-      ),
-    );
-  }
+        const SizedBox(height: 8),
+        Text(
+          'list_detail.empty_subtitle'.tr(),
+          style: PondText.body.copyWith(color: PondPalette.inkSecondary),
+        ),
+        const SizedBox(height: 16),
+        PondMainButton(
+          key: const ValueKey(WidgetKeys.listDetailAddWord),
+          label: 'list_detail.empty_button'.tr(),
+          onPressed: onAddTap,
+        ),
+      ],
+    ),
+  );
 }

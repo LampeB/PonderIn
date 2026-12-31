@@ -6,7 +6,6 @@ import 'dart:io';
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ponderin/core/widget_keys.dart';
 import 'package:ponderin/data/datasources/local/app_database.dart';
@@ -21,7 +20,7 @@ void main() {
     await openNewFlowList(tester, _market);
     await addFlowWord(tester, 'pomme', '사과');
     await addFlowWord(tester, 'poire', '배');
-    await tapFlow(tester, find.text('Pratique libre'));
+    await tapFlow(tester, byFlowKey(WidgetKeys.listStudy));
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.cartesCard));
     final message = find.text('quiz.session_not_saved'.tr());
 
@@ -53,7 +52,7 @@ void main() {
     final app = await launchFlowApp(tester, storage: storage);
     await openNewFlowList(tester, _market);
     await addFlowWord(tester, 'pomme', '사과');
-    await tapFlow(tester, find.text('Pratique libre'));
+    await tapFlow(tester, byFlowKey(WidgetKeys.listStudy));
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.cartesCard));
     final graded = await answerFlashcards(tester);
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.summary));
@@ -128,7 +127,7 @@ void main() {
     storage.full = false;
     picker.paths.add(export.path);
     await _import(tester);
-    await pumpUntilFound(tester, find.text(_market));
+    await scrollListsTo(tester, find.text(_market));
     await closeFlowApp(tester);
   });
 }
@@ -174,14 +173,7 @@ Future<void> _knew(WidgetTester tester) async {
 }
 
 Future<void> _import(WidgetTester tester) async {
-  await tapFlow(
-    tester,
-    find.descendant(
-      of: find.byType(AppBar),
-      matching: find.byIcon(Icons.more_vert),
-    ),
-  );
-  await tapFlow(tester, find.text('Importer'));
+  await tapFlow(tester, byFlowKey(WidgetKeys.listsImport));
 }
 
 typedef _Saved = ({

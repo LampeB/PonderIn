@@ -22,11 +22,6 @@ class _TempPath extends PathProviderPlatform {
   Future<String?> getTemporaryPath() async => path;
 }
 
-final _listsMenu = find.descendant(
-  of: find.byType(AppBar),
-  matching: find.byIcon(Icons.more_vert),
-);
-
 void main() {
   testWidgets('a list exported from its page reaches the share sheet and '
       'imports back with the same pair and words', (tester) async {
@@ -63,7 +58,7 @@ void main() {
       if (byFlowKey(WidgetKeys.listNameField).evaluate().isEmpty) break;
       await settleFlow(tester);
     }
-    await pumpUntilFound(tester, find.text('Au marché'));
+    await scrollListsTo(tester, find.text('Au marché'));
     await tapUncovered(tester, find.text('Au marché'));
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenListDetail));
     for (final (english, korean) in [
@@ -75,9 +70,9 @@ void main() {
     }
     final exported = await _listWords(app, 'Au marché');
 
-    // IO-04: the list page's export button hands one JSON file to the share
-    // sheet.
-    await tapFlow(tester, find.byTooltip('Exporter'));
+    // IO-04: the menu of the list page hands one JSON file to the share sheet.
+    await tapFlow(tester, byFlowKey(WidgetKeys.listDetailMenu));
+    await tapFlow(tester, byFlowKey(WidgetKeys.listDetailExport));
     for (var i = 0; i < 100 && shared.isEmpty; i++) {
       await tester.pump(const Duration(milliseconds: 16));
       await tester.runAsync(
@@ -90,13 +85,13 @@ void main() {
     expect(file.path, endsWith('_ponderin.json'));
     expect((shared.single.arguments as Map)['mimeTypes'], ['application/json']);
 
-    // IO-05 and IO-06: importing that very file from the lists menu gives a
+    // IO-05 and IO-06: importing that very file from the lists screen gives a
     // second list with the same pair and the same words.
     await tapFlow(tester, byFlowKey(WidgetKeys.listDetailBack));
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenLists));
     picker.paths.add(file.path);
-    await tapFlow(tester, _listsMenu);
-    await tapFlow(tester, find.text('Importer'));
+    await scrollListsTo(tester, byFlowKey(WidgetKeys.listsImport));
+    await tapFlow(tester, byFlowKey(WidgetKeys.listsImport));
     await pumpUntilFound(
       tester,
       find.textContaining('"Au marché" importée'),
@@ -170,8 +165,7 @@ void main() {
         ),
     ]) {
       picker.paths.add(file.path);
-      await tapFlow(tester, _listsMenu);
-      await tapFlow(tester, find.text('Importer'));
+      await tapFlow(tester, byFlowKey(WidgetKeys.listsImport));
       await pumpUntilFound(
         tester,
         find.text(message),
@@ -198,7 +192,7 @@ Future<Set<String>> _cardsNamed(
   Iterable<String> ids,
   String name,
 ) async {
-  final list = find.byType(ListView).first;
+  final list = find.byType(CustomScrollView);
   await tester.drag(list, const Offset(0, 5000));
   await settleFlow(tester);
   final seen = <String>{};

@@ -110,7 +110,7 @@ const _list = 'Au marché';
 
 Future<void> _openList(WidgetTester tester) async {
   await tapFlow(tester, byFlowKey(WidgetKeys.navTab('lists')));
-  await pumpUntilFound(tester, find.text(_list));
+  await scrollListsTo(tester, find.text(_list));
   await settleFlow(tester);
   await tapUncovered(tester, find.text(_list));
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenListDetail));
@@ -119,7 +119,7 @@ Future<void> _openList(WidgetTester tester) async {
 /// Practises the open list with flashcards, every card known, then goes back
 /// to the home screen.
 Future<void> _practise(WidgetTester tester) async {
-  await tapFlow(tester, find.text('Pratique libre'));
+  await tapFlow(tester, byFlowKey(WidgetKeys.listStudy));
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.cartesCard));
   await answerFlashcards(tester);
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.summary));

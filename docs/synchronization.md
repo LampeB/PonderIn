@@ -236,6 +236,10 @@ the durable queue of outgoing writes.
   A remote deletion waits for another pull if a row of the affected branch
   changed in the meantime. The attempt stays incomplete as long as that
   deletion is postponed.
+- <a id="order-of-the-words"></a>The order the learner gives to the words of a list
+  (`concepts.position`, schema 18) stays on the device: it is not sent, and a
+  change of order alone does not put the word in the outgoing queue. A word
+  without a place goes last, in the order it was added.
 - A remote list deletion invalidates its concepts and variants and removes the
   associated local progress. Old remote progress must not bring deleted cards
   back. Deleting a concept locally removes its progress in the deletion
@@ -362,8 +366,9 @@ Practice availability follows the source, the pair and the chosen direction.
 The counter and the loader use the same criteria for a playable card, with an
 active answer variant. A session started from Today or prepared deals the
 announced cards once each and fills up, if needed, from the other direction or
-from the already scheduled cards of the selected list. Only the two buttons of
-a list (cards, hands-free) repeat a short deck, up to 10 cards.
+from the already scheduled cards of the selected list. The button of a list
+never repeats a card either; only Hands-free, in its menu, repeats a short deck,
+up to 10 cards.
 If the last card disappears before loading, the quiz shows a recoverable
 empty state.
 

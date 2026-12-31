@@ -75,7 +75,7 @@ class AppDatabase extends _$AppDatabase {
       });
 
   @override
-  int get schemaVersion => 17;
+  int get schemaVersion => 18;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -207,6 +207,16 @@ class AppDatabase extends _$AppDatabase {
         // (version set back to 16, table and profile kept) upgrades again
         // and keeps its profile.
         if (from < 17) await m.createTable(localProfileTable);
+        // The order the learner gives to the words of a list. The column is
+        // already there in a file that an older build opened meanwhile.
+        if (from < 18) {
+          final columns = await customSelect(
+            'PRAGMA table_info(concepts)',
+          ).get();
+          if (!columns.any((c) => c.read<String>('name') == 'position')) {
+            await m.addColumn(conceptsTable, conceptsTable.position);
+          }
+        }
         // Drift writes the new version only after this transaction commits:
         // an app killed in between would leave the new schema under the old
         // version, and every launch would replay the steps and fail. Commit

@@ -14,9 +14,10 @@ void main() {
 
     await tapFlow(tester, byFlowKey(WidgetKeys.navTab('lists')));
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenLists));
+    await scrollListsTo(tester, find.text('Salutations & politesse'));
     await tapFlow(tester, find.text('Salutations & politesse'));
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenListDetail));
-    await tapFlow(tester, find.text('Pratique libre'));
+    await tapFlow(tester, byFlowKey(WidgetKeys.listStudy));
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.cartesCard));
 
     // The first two cards are missed, every other one is known.

@@ -51,7 +51,7 @@ Screens from the current app, in English, rendered by the host test harness
     <td align="center"><img src="docs/images/readme/answer-aloud.png" width="240" alt="Voice quiz: the word hello, 'say it in Korean' and a microphone button"><br><sub>Answer aloud</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/images/readme/vocabulary-list.png" width="240" alt="A starter vocabulary list, English to Korean, with free practice"><br><sub>Vocabulary lists</sub></td>
+    <td align="center"><img src="docs/images/readme/vocabulary-list.png" width="240" alt="A starter vocabulary list, English to Korean, with a button to study it"><br><sub>Vocabulary lists</sub></td>
     <td align="center"><img src="docs/images/readme/lessons.png" width="240" alt="The Path: one lily pad per lesson, unlocked once its vocabulary is known"><br><sub>The Path, unlocked by known words</sub></td>
     <td align="center"><img src="docs/images/readme/lesson.png" width="240" alt="A grammar lesson on Korean subject and object particles, with an example"><br><sub>A grammar lesson</sub></td>
   </tr>

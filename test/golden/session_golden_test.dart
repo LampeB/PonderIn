@@ -18,7 +18,7 @@ void main() {
     goldenJourney((camera) async {
       final tester = camera.tester;
       final app = await _launchOnTwoWords(camera);
-      await tapFlow(tester, find.text('Pratique libre'));
+      await tapFlow(tester, byFlowKey(WidgetKeys.listStudy));
       await pumpUntilFound(tester, byFlowKey(WidgetKeys.cartesCard));
       await camera.shot('10-card-question', ready: find.text('pomme'));
       await tester.tap(byFlowKey(WidgetKeys.cartesCard));
@@ -29,7 +29,7 @@ void main() {
       await answerFlashcards(tester, miss: (shown) => shown == 0);
       await pumpUntilFound(tester, byFlowKey(WidgetKeys.summary));
       await _fixSessionTimes(camera, app);
-      await camera.shot('09-summary', ready: find.text('9 / 10 corrects'));
+      await camera.shot('09-summary', ready: find.text('3 / 4 corrects'));
 
       await tapFlow(tester, byFlowKey(WidgetKeys.summaryDone));
       await settleFlow(tester);
