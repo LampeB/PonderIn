@@ -208,20 +208,27 @@ void main() {
   testWidgets('the state of a leaf is told by a screen reader', (tester) async {
     final semantics = tester.ensureSemantics();
     await open(tester);
-    await tester.tap(pad('chien'));
-    await tester.pumpAndSettle();
-    // The card speaks when its leaf changes.
-    expect(
-      tester.getSemantics(
-        find
-            .descendant(
-              of: byKey(WidgetKeys.pondInfo),
-              matching: find.byType(Semantics),
-            )
-            .first,
-      ),
-      isSemantics(isLiveRegion: true),
-    );
+    // The card says its text itself: a screen reader announces a live region
+    // when its own label changes.
+    for (final (id, said) in [
+      (null, 'pond.touch_word'.tr()),
+      ('chat', '고양이, chat. Connu, prochaine révision dans 9 jours. Animaux'),
+      ('chien', '개, chien. À étudier. Animaux'),
+    ]) {
+      if (id != null) await tester.tap(pad(id));
+      await tester.pumpAndSettle();
+      expect(
+        tester.getSemantics(
+          find
+              .descendant(
+                of: byKey(WidgetKeys.pondInfo),
+                matching: find.byType(Semantics),
+              )
+              .first,
+        ),
+        isSemantics(isLiveRegion: true, label: said),
+      );
+    }
     for (final (id, label) in [
       ('chat', '고양이, chat. Connu, prochaine révision dans 9 jours'),
       ('chien', '개, chien. À étudier'),

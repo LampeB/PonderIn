@@ -7,6 +7,7 @@ import '../../../core/languages.dart' show uiLocaleCode;
 import '../../../core/number_format.dart';
 import '../../../core/theme/pond_palette.dart';
 import '../../../core/theme/pond_text.dart';
+import '../../../core/utils/streak.dart' show civilDate;
 import '../../../core/widget_keys.dart';
 import '../../../data/datasources/local/daos/progress_dao.dart' show PondWord;
 import '../../providers/grammar/grammar_provider.dart';
@@ -207,13 +208,9 @@ class _PondScreenState extends ConsumerState<PondScreen> {
 
   /// A card is due from the start of the day of its review.
   String _review(DateTime next) {
-    final now = DateTime.now();
-    final local = next.toLocal();
-    final days = DateTime.utc(
-      local.year,
-      local.month,
-      local.day,
-    ).difference(DateTime.utc(now.year, now.month, now.day)).inDays;
+    final days = civilDate(
+      next.toLocal(),
+    ).difference(civilDate(DateTime.now())).inDays;
     return switch (days) {
       <= 0 => 'pond.review_today'.tr(),
       1 => 'pond.review_tomorrow'.tr(),
@@ -378,10 +375,21 @@ class _Info extends StatelessWidget {
       child: PondCard(
         key: const ValueKey(WidgetKeys.pondInfo),
         child: Semantics(
-          // The review and the list of a leaf are told here only.
+          // The review and the list of a leaf are told here only. The label
+          // stands on the live region itself: its change is what is announced.
           container: true,
           liveRegion: true,
+          label: leaf == null
+              ? hint
+              : [
+                  [leaf.name, ?leaf.under].join(', '),
+                  leaf.state,
+                  ?leaf.where,
+                ].join('. '),
+          excludeSemantics: true,
           child: SingleChildScrollView(
+            // Each leaf is shown from its top.
+            key: ValueKey(leaf?.id),
             child: SizedBox(
               width: double.infinity,
               child: leaf == null
