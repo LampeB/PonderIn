@@ -288,14 +288,15 @@ the repository) show the look and change no rule of the app by themselves:
     verdict takes its place. The card leaves on "Continue". When the keyboard or
     a large text leaves no room, everything is on one sheet that scrolls.
   - The **summary** is the same for the four modes. A word asked in both
-    directions counts once, and is known when all its answers were right. The
-    percentage, the count and "Restart" stay, although the mock-up omits them.
+    directions counts once, and is known when each of its cards was answered,
+    and rightly. The percentage, the count and "Restart" stay, although the
+    mock-up omits them.
   - "Study the missed words" is a normal session on the missed cards: it grades
     and is kept in the history. A grammar session does not offer it: its
     exercises are not words. The mock-up says that these words come back
     tomorrow: the app does not, since the date depends on each word.
-  - The long word of a card gets smaller rather than being cut on a narrow
-    screen or in large text.
+  - A word too long for its card gets smaller, down to the size of a title (20),
+    so that it is not cut on a narrow screen or in large text.
   - Aloud and Hands-free keep their look until PR 8; only their summary changes.
 - **PR 9**: reordering words is a new behaviour.
 - **PR 10**: choose the second sign of the word pads (a mark or a shape) and

@@ -115,7 +115,14 @@ class StudyWord extends StatelessWidget {
         final painter = TextPainter(
           text: TextSpan(
             text: text,
-            style: DefaultTextStyle.of(context).style.merge(style),
+            style: DefaultTextStyle.of(context).style
+                .merge(style)
+                .copyWith(
+                  // As Text does with the bold text of the system.
+                  fontWeight: MediaQuery.boldTextOf(context)
+                      ? FontWeight.bold
+                      : null,
+                ),
           ),
           textDirection: Directionality.of(context),
           textScaler: MediaQuery.textScalerOf(context),

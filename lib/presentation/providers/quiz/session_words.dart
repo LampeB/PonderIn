@@ -1,37 +1,34 @@
 import 'quiz_provider.dart';
+import 'session_assembly.dart';
 
 /// A word of a finished session: in the studied language, then in the other.
 typedef SessionWord = ({String target, String base});
 
-/// The words of a finished session, in the order they came. A word asked
-/// several times is known when every answer was right; one that was never
-/// answered is still to study.
+/// The words of a finished session, in the order they came. A word is known
+/// when none of its cards is in [missedCards].
 ({List<SessionWord> toStudy, List<SessionWord> known}) sessionWords(
   QuizState quiz, {
   required String target,
 }) {
-  final words = <Object, SessionWord>{};
-  final grades = <Object, List<bool>>{};
-  for (final (index, card) in quiz.cards.indexed) {
+  final missed = {for (final card in missedCards(quiz)) card.wordKey};
+  final seen = <Object>{};
+  final toStudy = <SessionWord>[];
+  final known = <SessionWord>[];
+  for (final card in quiz.cards) {
+    if (!seen.add(card.wordKey)) continue;
     final answer = card.answerWords.join(' / ');
-    words.putIfAbsent(
-      card.wordKey,
-      () => card.direction.questionLang == target
+    (missed.contains(card.wordKey) ? toStudy : known).add(
+      card.direction.questionLang == target
           ? (target: card.questionWord, base: answer)
           : (target: answer, base: card.questionWord),
     );
-    final given = grades[card.wordKey] ??= [];
-    if (quiz.grades[index] case final grade?) given.add(grade);
-  }
-  final toStudy = <SessionWord>[];
-  final known = <SessionWord>[];
-  for (final MapEntry(:key, :value) in words.entries) {
-    (_isKnown(grades[key]!) ? known : toStudy).add(value);
   }
   return (toStudy: toStudy, known: known);
 }
 
-/// The cards missed or left without an answer, each once.
+/// The cards with a wrong answer or none at all, each once. Without the known
+/// cards between them, the two directions of a word are kept apart again: the
+/// first would give the answer of the second.
 List<QuizCard> missedCards(QuizState quiz) {
   final cards = <Object, QuizCard>{};
   final grades = <Object, List<bool>>{};
@@ -41,11 +38,9 @@ List<QuizCard> missedCards(QuizState quiz) {
     final given = grades[card.cardKey] ??= [];
     if (quiz.grades[index] case final grade?) given.add(grade);
   }
-  return [
+  bool missed(List<bool> given) => given.isEmpty || given.contains(false);
+  return spaceOutDuplicates([
     for (final MapEntry(:key, :value) in cards.entries)
-      if (!_isKnown(grades[key]!)) value,
-  ];
+      if (missed(grades[key]!)) value,
+  ], (card) => card.wordKey);
 }
-
-bool _isKnown(List<bool> grades) =>
-    grades.isNotEmpty && grades.every((right) => right);

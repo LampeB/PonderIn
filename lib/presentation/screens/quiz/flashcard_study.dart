@@ -178,7 +178,7 @@ class _FlashcardStudyState extends State<FlashcardStudy> {
                     ),
                   ),
                   if (_banner case final banner? when !back || _leaving != null)
-                    Positioned.fill(child: _AnswerBanner(banner: banner)),
+                    _AnswerBanner(banner: banner),
                 ],
               ),
             ],
@@ -454,7 +454,7 @@ class _AnswerBanner extends StatelessWidget {
                 key: const ValueKey(WidgetKeys.cartesBanner),
                 style: PondText.body,
                 color: palette.onWater,
-                maxLines: 2,
+                maxLines: 3,
               ),
             ),
           ],

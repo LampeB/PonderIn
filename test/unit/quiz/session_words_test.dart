@@ -47,6 +47,25 @@ void main() {
     expect(missedCards(quiz), [catBack]);
   });
 
+  test('a word with a direction passed without an answer is still to '
+      'study', () {
+    final quiz = QuizState(cards: [cat, dog, catBack], grades: const {0: true});
+    expect(sessionWords(quiz, target: 'ko').toStudy, [
+      (target: '고양이', base: 'chat'),
+      (target: '개', base: 'chien'),
+    ]);
+    expect(missedCards(quiz), [dog, catBack]);
+  });
+
+  test('the missed directions of a word do not follow each other', () {
+    final apple = _card('pomme', '사과', word: 'apple');
+    final quiz = QuizState(
+      cards: [cat, dog, catBack, apple],
+      grades: const {0: false, 1: true, 2: false, 3: false},
+    );
+    expect(missedCards(quiz), [cat, apple, catBack]);
+  });
+
   test('a card repeated in a session comes back once', () {
     final quiz = QuizState(
       cards: [cat, dog, cat, dog],

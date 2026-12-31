@@ -281,8 +281,8 @@ grouped `given` / `when` / `then`. Each does **one** thing and is named for it.
 **then (assertions)**
 | Step | Effect |
 |------|--------|
-| `then.verdictIsCorrect()` | The feedback flood shows the *correct* (teal) state. |
-| `then.verdictIsWrong()` | The feedback flood shows the *wrong* (orange) state. |
+| `then.verdictIsCorrect()` | The verdict says *correct*: on the card in writing, full screen in the spoken modes. |
+| `then.verdictIsWrong()` | The verdict says *wrong*, in the same places. |
 | `then.sessionScoreIs(percent: n)` | The session ended and the summary shows `n %`. |
 
 **Enums** (in `steps.dart`; names mirror the app enums so they map to keys):
