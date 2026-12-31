@@ -13,8 +13,8 @@ import '../../providers/test_tools/test_tools_providers.dart';
 import '../../../domain/entities/vocabulary_list.dart';
 
 /// Hidden admin screen of the test builds (docs/test-tools.md), opened by a
-/// two-finger long press on the Settings page. It cannot be left while one of
-/// its tools writes progress, so no quiz can run meanwhile. Test-only tooling: deliberately not
+/// two-finger long press on Me. It cannot be left while one of its tools
+/// writes progress, so no quiz can run meanwhile. Test-only tooling: deliberately not
 /// localized. Everything it does applies to the local profile; the app holds
 /// no admin key.
 class TestToolsScreen extends ConsumerWidget {

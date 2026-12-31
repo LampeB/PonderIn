@@ -25,6 +25,7 @@ Widget _app({
   bool dark = true,
   bool reduceMotion = false,
   bool visible = true,
+  bool ripples = true,
   VoidCallback? onTap,
   Widget? cardChild,
 }) => MaterialApp(
@@ -40,17 +41,20 @@ Widget _app({
           child: SizedBox(
             width: 400,
             height: 600,
-            child: PondWater(
-              child: Center(
-                child: PondTouch(
-                  child: GestureDetector(
-                    onTap: onTap,
-                    child: Container(
-                      key: _card,
-                      width: 120,
-                      height: 80,
-                      color: PondPalette.dark.paper,
-                      child: cardChild,
+            child: PondRipples(
+              enabled: ripples,
+              child: PondWater(
+                child: Center(
+                  child: PondTouch(
+                    child: GestureDetector(
+                      onTap: onTap,
+                      child: Container(
+                        key: _card,
+                        width: 120,
+                        height: 80,
+                        color: PondPalette.dark.paper,
+                        child: cardChild,
+                      ),
                     ),
                   ),
                 ),
@@ -286,6 +290,21 @@ void main() {
     await tester.pumpWidget(_app(reduceMotion: true));
     _expectRings(0);
     expect(tester.binding.transientCallbackCount, 0);
+  });
+
+  testWidgets('ripples turned off: no ring, and one that runs stops at '
+      'once', (tester) async {
+    await tester.pumpWidget(_app());
+    await tester.tap(find.byKey(_card));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    _expectRings(1);
+    await tester.pumpWidget(_app(ripples: false));
+    _expectRings(0);
+    await tester.tap(find.byKey(_card));
+    await tester.pump(const Duration(milliseconds: 100));
+    _expectRings(0);
+    expect(tester.binding.hasScheduledFrame, isFalse);
   });
 
   testWidgets('a lily pad near a touch sways as the ring passes, then lies '

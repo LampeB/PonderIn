@@ -449,6 +449,53 @@ class PondChoice extends StatelessWidget {
   );
 }
 
+/// One short choice among several side by side, on paper: filled when
+/// [selected].
+class PondChip extends StatelessWidget {
+  const PondChip({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => MergeSemantics(
+    child: Semantics(
+      selected: selected,
+      inMutuallyExclusiveGroup: true,
+      child: Material(
+        color: selected ? PondPalette.ink : Colors.transparent,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(V3Radii.button),
+          side: BorderSide(color: PondPalette.inkSecondary),
+        ),
+        child: PondInk(
+          color: selected ? PondPalette.innerPaper : PondPalette.ink,
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Center(
+              widthFactor: 1,
+              heightFactor: 1,
+              child: Text(
+                label,
+                style: PondText.button.copyWith(
+                  color: selected ? PondPalette.innerPaper : PondPalette.ink,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 class _SheetHeader extends StatelessWidget {
   const _SheetHeader({required this.title, this.style});
 

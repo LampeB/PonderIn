@@ -56,6 +56,12 @@ final notificationServiceProvider = Provider<NotificationService>(
   (_) => NotificationService.instance,
 );
 
+/// A count, so that two taps are two values.
+final reminderTapsProvider = StreamProvider<int>((_) {
+  var count = 0;
+  return NotificationService.taps.map((_) => ++count);
+});
+
 final notificationClockProvider = Provider<DateTime Function()>(
   (_) => DateTime.now,
 );

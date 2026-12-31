@@ -25,7 +25,7 @@ void main() {
     expect(find.text('09:00'), findsOneWidget);
 
     // Move it to 07:45 with the time picker's keyboard entry.
-    await tapFlow(tester, find.text('Heure du rappel'));
+    await tapFlow(tester, find.text('Heure'));
     await tapFlow(tester, find.byIcon(Icons.keyboard_outlined));
     final fields = find.descendant(
       of: find.byType(Dialog),
@@ -41,7 +41,7 @@ void main() {
     final cancelled = reminders.cancelledDaily;
     // The list scrolled down to the time tile: scroll back to the switch.
     await tester.scrollUntilVisible(
-      find.text("Rappel d'étude"),
+      flowDailyReminderSwitch(),
       -200,
       scrollable: find
           .descendant(
@@ -52,7 +52,7 @@ void main() {
     );
     await tapFlow(tester, flowDailyReminderSwitch());
     expect(reminders.cancelledDaily, greaterThan(cancelled));
-    expect(find.text('Heure du rappel'), findsNothing);
+    expect(find.text('Heure'), findsNothing);
 
     // Ask the OS for the permission.
     await tapFlow(tester, find.text('Autoriser les notifications'));
@@ -80,7 +80,7 @@ void main() {
     await tapFlow(tester, byFlowKey(WidgetKeys.profileTileNotifications));
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenNotifications));
     await tapFlow(tester, flowDailyReminderSwitch());
-    expect(find.text('Heure du rappel'), findsNothing);
+    expect(find.text('Heure'), findsNothing);
 
     app = await relaunchFlowApp(tester, app);
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
@@ -92,7 +92,33 @@ void main() {
     await tapFlow(tester, byFlowKey(WidgetKeys.profileTileNotifications));
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenNotifications));
     expect(tester.widget<Switch>(flowDailyReminderSwitch()).value, isFalse);
-    expect(find.text('Heure du rappel'), findsNothing);
+    expect(find.text('Heure'), findsNothing);
+    await closeFlowApp(tester);
+  });
+
+  // REM-21: from any screen, but never out of a session.
+  testWidgets('a reminder touched in the open app shows Today, unless a '
+      'session is on', (tester) async {
+    final app = await launchFlowApp(tester);
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
+    for (var tap = 1; tap <= 2; tap++) {
+      await tapFlow(tester, byFlowKey(WidgetKeys.navTab('profile')));
+      await tapFlow(tester, byFlowKey(WidgetKeys.profileTileNotifications));
+      await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenNotifications));
+      app.reminders.taps.add(tap);
+      await settleFlow(tester);
+      expect(byFlowKey(WidgetKeys.screenHome), findsOneWidget);
+      expect(byFlowKey(WidgetKeys.screenNotifications), findsNothing);
+    }
+
+    await tapFlow(tester, byFlowKey(WidgetKeys.navTab('lists')));
+    await scrollListsTo(tester, find.text('Salutations & politesse'));
+    await tapFlow(tester, find.text('Salutations & politesse'));
+    await tapFlow(tester, byFlowKey(WidgetKeys.listStudy));
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.cartesCard));
+    app.reminders.taps.add(3);
+    await settleFlow(tester);
+    expect(byFlowKey(WidgetKeys.cartesCard), findsOneWidget);
     await closeFlowApp(tester);
   });
 }

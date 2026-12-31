@@ -6,8 +6,8 @@
 // a painted text, a tooltip or a screen-reader label. Learning content (the
 // French words of a French → Korean list) is not interface text, nor are the
 // starter list names, which are named once, in the interface language of the
-// first launch, and editable by the learner since, nor the settings' DEV
-// section of debug builds, nor a language named in its own language
+// first launch, and editable by the learner since, nor the DEV
+// row of Me in debug builds, nor a language named in its own language
 // (`Languages.autonym`: "Français" in a pair or language picker reads the same
 // in every interface, on purpose). Texts written in the code instead of the
 // translation files are not seen here (UI-02).
@@ -69,8 +69,8 @@ class FrenchInterface {
   final _patterns = <String, RegExp>{};
   final _chosen = <String>{};
 
-  /// The settings' DEV section, shown in STT diagnostics builds only and
-  /// deliberately not translated (settings_screen.dart).
+  /// The DEV row of Me, shown in STT diagnostics builds only and
+  /// deliberately not translated (profile_screen.dart).
   static const _debugOnly = {
     'Laboratoire STT',
     'Enregistre des mots pour mesurer la reconnaissance',

@@ -50,12 +50,24 @@ void main() {
       expect(find.text(word), findsWidgets, reason: word);
     }
 
-    // LIFE-03: the session is in the progress history with its score.
+    // LIFE-03: the session is in the history with its score, and opens again
+    // on its words.
     await tapFlow(tester, byFlowKey(WidgetKeys.listDetailBack));
-    await openFlowStatistics(tester);
-    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenStats));
-    expect(find.text('SESSIONS RÉCENTES'), findsOneWidget);
-    expect(find.text('Au café'), findsOneWidget);
+    await openFlowSessions(tester);
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenSessions));
+    expect(find.text('Aujourd’hui'), findsOneWidget);
+    expect(
+      find.text(
+        'Cartes à retourner, ${session.correctCount} sur ${session.cardCount}',
+      ),
+      findsOneWidget,
+    );
+    await tapFlow(tester, find.text('Au café'));
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.summary));
+    expect(byFlowKey(WidgetKeys.summaryToStudy), findsOneWidget);
+    for (final word in ['커피', '차']) {
+      expect(find.textContaining(word), findsOneWidget, reason: word);
+    }
     final percent = (100 * session.correctCount / session.cardCount).round();
     expect(find.text('$percent\u00a0%'), findsOneWidget);
     await closeFlowApp(tester);
@@ -172,28 +184,17 @@ void main() {
     await tapFlow(tester, find.byTooltip('Retour'));
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenProfile));
 
-    // Dark theme, fast voice, English.
-    await tapFlow(tester, byFlowKey(WidgetKeys.profileTileSettings));
-    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenSettings));
-    await tapFlow(tester, find.byIcon(Icons.dark_mode_outlined));
-    final settings = find
-        .descendant(
-          of: byFlowKey(WidgetKeys.screenSettings),
-          matching: find.byType(Scrollable),
-        )
-        .first;
-    await tester.scrollUntilVisible(
-      find.text('Rapide'),
-      300,
-      scrollable: settings,
-    );
+    // Dark theme, no ripples, fast voice, English.
+    await tapFlow(tester, find.text('Sombre'));
+    await tapFlow(tester, byFlowKey(WidgetKeys.profileRipples));
+    await tapFlow(tester, byFlowKey(WidgetKeys.profileTileVoice));
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenVoice));
     await tapFlow(tester, find.text('Rapide'));
-    await tester.scrollUntilVisible(
-      find.text("Langue de l'application"),
-      300,
-      scrollable: settings,
-    );
-    await tapFlow(tester, find.text("Langue de l'application"));
+    await tester.binding.handlePopRoute();
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenProfile));
+    await tapFlow(tester, byFlowKey(WidgetKeys.profileStackSize));
+    await tapFlow(tester, byFlowKey(WidgetKeys.stackSize(50)));
+    await tapFlow(tester, byFlowKey(WidgetKeys.profileLanguage));
     await tapFlow(tester, find.text('English'));
     await tester.tapAt(const Offset(8, 8));
     await settleFlow(tester);
@@ -215,29 +216,25 @@ void main() {
     expect(app.reminders.daily, isEmpty);
     await tapFlow(tester, byFlowKey(WidgetKeys.navTab('profile')));
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenProfile));
-    await tapFlow(tester, byFlowKey(WidgetKeys.profileTileSettings));
-    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenSettings));
-    expect(find.text('Settings'), findsWidgets);
-    final reopened = find
-        .descendant(
-          of: byFlowKey(WidgetKeys.screenSettings),
-          matching: find.byType(Scrollable),
-        )
-        .first;
-    await tester.scrollUntilVisible(
-      find.text('Fast'),
-      300,
-      scrollable: reopened,
-    );
-    await tester.scrollUntilVisible(
-      find.text('App language'),
-      300,
-      scrollable: reopened,
-    );
+    expect(find.text('App language'), findsOneWidget);
     expect(find.text("Langue de l'application"), findsNothing);
+    expect(find.text('50 cards'), findsOneWidget);
+    expect(
+      tester
+          .widget<SwitchListTile>(
+            find.descendant(
+              of: byFlowKey(WidgetKeys.profileRipples),
+              matching: find.byType(SwitchListTile),
+            ),
+          )
+          .value,
+      isFalse,
+    );
+    await tapFlow(tester, byFlowKey(WidgetKeys.profileTileVoice));
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenVoice));
     expect(
       ProviderScope.containerOf(
-        tester.element(byFlowKey(WidgetKeys.screenSettings)),
+        tester.element(byFlowKey(WidgetKeys.screenVoice)),
       ).read(audioSettingsProvider).speechRate,
       1.1,
     );

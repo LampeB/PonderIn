@@ -1178,6 +1178,9 @@ class QuizNotifier extends AutoDisposeFamilyNotifier<QuizState, Object> {
           : completedAt.difference(startedAt).inSeconds,
       masteredWordCount: 0,
       completedAt: completedAt,
+      words: Value(
+        encodeSessionWords(sessionWords(completed, target: args.langB)),
+      ),
     );
     final dao = ref.read(appDatabaseProvider).quizSessionDao;
     final progress = ref.read(progressRepositoryProvider);

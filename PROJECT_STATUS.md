@@ -59,7 +59,7 @@ steering card (private) links all the cards; V1-01 and V1-02 frame the
 decisions and the migration, V1-09 (false positives of typed answers) was
 delivered on 4 December: strict typing and declared variants. On 7 December,
 Thomas tightened typing (only the dictionary form: apostrophes, hyphens and spaces required, no added article or "to") and simplified voice: a single similarity score, with no meaning rule (V1, see `docs/seed-content-authoring.md`). On 25 December he added one exception: another Korean word the app knows is refused (VOICE-21).
-V1-12 (the Progress screen comes back) was delivered on 6 December; V1-13 (progress aggregates) is partly delivered: old summaries keep their count (Thomas's decision); number and percentage formats follow the interface language since 21 December (STAT-08); "Mastered" is counted live since 22 December, on Statistics (STAT-03) and on the profile (STAT-12); the profile's best streak counts the study days kept on the device since 22 December, so a break no longer erases it (STRK-07); still to do: the measurement on a large volume.
+V1-12 (the Progress screen comes back) was delivered on 6 December; V1-13 (progress aggregates) is partly delivered: old summaries keep their count (Thomas's decision); number and percentage formats follow the interface language since 21 December (STAT-08); "Mastered" is counted live since 22 December, in My sessions (STAT-03); Me counts the words known since 31 December (STAT-12); the longest streak counts the study days kept on the device since 22 December, so a break no longer erases it (STRK-07); still to do: the measurement on a large volume.
 Ticket tracking stays in a private Notion board, the documentation in the
 repository's Obsidian vault and the code/PRs/CI in GitHub.
 
@@ -149,7 +149,7 @@ for other languages.
 ### Test tools
 
 - Hidden admin screen of debug and acceptance-testing builds (batches 1 to 3,
-  complete): two-finger long press on the Settings page, once the local
+  complete): two-finger long press on Me, once the local
   profile is ready. It shows the environment (server, commit, local profile),
   the "Grammaire : tout
   débloquer" (grammar: unlock everything) switch (moved from Settings, also
@@ -200,7 +200,10 @@ cards; PR 4 (30 December), Today and Prepare a session, the first two screens
 in this look; PR 5 (30 December), the Path, which replaces the Lessons tab, and
 the hangul exercise; PR 6 (31 December), the lesson, its summary and the set-up
 of its exercises; PR 7 (31 December), the stack of cards, the written quiz and
-the quiz summary; PR 8 (31 December), the voice and hands-free modes; PR 9 (31 December), the lists and the list detail, with a word order the learner chooses (schema 18); PR 10 (31 December), the Pond, one leaf per word and per grammar rule, in the place of the Progress tab (the statistics are opened from the profile). The others keep the previous one until their PR. The series will also bring the light variants and migrate the
+the quiz summary; PR 8 (31 December), the voice and hands-free modes; PR 9 (31 December), the lists and the list detail, with a word order the learner chooses (schema 18); PR 10 (31 December), the Pond, one leaf per word and per grammar rule, in the place of the Progress tab;
+PR 11 (31 December), Me, My sessions and the reminders, with the order and the
+names of the five tabs; the profile, the settings page and the statistics are
+gone, and the words of each session are kept on the device (schema 19). The others keep the previous one until their PR. The series will also bring the light variants and migrate the
 screens listed below, except social and payment, which are not in V1.
 
 ### V3 finish
@@ -397,8 +400,8 @@ away all cards are due, and a phone clock set back schedules no card in the
 past. An exported list goes to the share sheet and is imported again with the
 same pair and the same words; a damaged or empty file, or one from another
 app, is refused without creating anything, with its own translated message
-(V1-10, 19 December). Each database version present in `main` (1, 2, 10 to 17) is tested on
-upgrade with the learner's data, and a version 18 file opened by an older
+(V1-10, 19 December). Each database version present in `main` (1, 2, 10 to 18) is tested on
+upgrade with the learner's data, and a version 19 file opened by an older
 build keeps every row; an upgrade stopped halfway now leaves the old
 database intact (transaction, 3 December). The app killed during an import or
 a list deletion leaves the list whole or absent, never half done, and cards
@@ -614,7 +617,7 @@ duplicates, commands and old results are kept in the registers of the
   the router, is deleted with its test and its line in `theme_sweep_test`.
   The streak reminder stays covered on the real `/home` route by
   `authenticated_reminders_test`; the streak value shown is checked on home
-  (`streak_flow_test`), not yet on the profile or the statistics (STRK-06 in
+  (`streak_flow_test`), and on Me (STRK-06 in
   the [behaviour catalogue](docs/tests/behaviours.md)).
 - PR validation: since 29 December, each PR is reviewed by Claude alone. A
   pass = the reviewers required by the PR's files, size, sensitive zones and

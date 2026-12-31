@@ -54,7 +54,7 @@ jobs:
           flutter test --dart-define=STT_DIAGNOSTICS=true \
             test/unit/speech/stt_corpus_recorder_test.dart \
             test/widget/screens/near_miss_session_screen_test.dart \
-            test/widget/screens/settings_screen_test.dart \
+            test/widget/screens/me_screen_test.dart \
             test/widget/screens/stt_diagnostics_navigation_test.dart
 
       # Coverage floor, without generated code: see tool/check-coverage.ps1

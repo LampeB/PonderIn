@@ -24,8 +24,11 @@ class QuizSummary extends StatelessWidget {
     required this.known,
     required this.notSaved,
     required this.onDone,
-    required this.onRestart,
-    required this.onStudyMissed,
+    this.onRestart,
+    this.onStudyMissed,
+    this.title,
+    this.detail,
+    this.note,
   });
 
   final int correct;
@@ -34,10 +37,15 @@ class QuizSummary extends StatelessWidget {
   final List<SessionWord> known;
   final bool notSaved;
   final VoidCallback onDone;
-  final VoidCallback onRestart;
+
+  /// Null: a session of the history, which only offers the way back.
+  final VoidCallback? onRestart;
 
   /// Starts a session on the missed cards. Null: this session cannot give one.
   final VoidCallback? onStudyMissed;
+
+  /// For a session of the history: its name, what it was, and what is missing.
+  final String? title, detail, note;
 
   @override
   Widget build(BuildContext context) => PondWater(
@@ -91,11 +99,14 @@ class QuizSummary extends StatelessWidget {
         Semantics(
           header: true,
           child: Text(
-            'quiz.summary_title'.tr(),
-            style: PondText.display.copyWith(color: onWater),
+            title ?? 'quiz.summary_title'.tr(),
+            style: (title == null ? PondText.display : PondText.headline)
+                .copyWith(color: onWater),
           ),
         ),
       ),
+      if (detail case final detail?)
+        inset(Text(detail, style: PondText.body.copyWith(color: onWater))),
       const SizedBox(height: 16),
       inset(PondShareBar(known: correct, total: total)),
       const SizedBox(height: 8),
@@ -132,6 +143,10 @@ class QuizSummary extends StatelessWidget {
           ),
         ),
       ],
+      if (note case final note?) ...[
+        const SizedBox(height: 16),
+        inset(Text(note, style: PondText.body.copyWith(color: onWater))),
+      ],
       if (toStudy.isNotEmpty) ...[
         const SizedBox(height: 24),
         PondCard(
@@ -165,7 +180,7 @@ class QuizSummary extends StatelessWidget {
         inset(
           Column(
             key: const ValueKey(WidgetKeys.summaryKnown),
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 'quiz.summary_known'.tr(
@@ -211,12 +226,13 @@ class QuizSummary extends StatelessWidget {
           ),
         ] else
           PondMainButton(key: doneKey, label: done, onPressed: onDone),
-        PondLink(
-          key: const ValueKey(WidgetKeys.summaryRestart),
-          label: 'quiz.summary_restart'.tr(),
-          onPressed: onRestart,
-          onWater: true,
-        ),
+        if (onRestart case final restart?)
+          PondLink(
+            key: const ValueKey(WidgetKeys.summaryRestart),
+            label: 'quiz.summary_restart'.tr(),
+            onPressed: restart,
+            onWater: true,
+          ),
       ],
     );
   }

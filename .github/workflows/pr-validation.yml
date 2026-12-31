@@ -110,7 +110,7 @@ jobs:
           flutter test --dart-define=STT_DIAGNOSTICS=true \
             test/unit/speech/stt_corpus_recorder_test.dart \
             test/widget/screens/near_miss_session_screen_test.dart \
-            test/widget/screens/settings_screen_test.dart \
+            test/widget/screens/me_screen_test.dart \
             test/widget/screens/stt_diagnostics_navigation_test.dart
           dart compile exe -DSTT_DIAGNOSTICS=true \
             test/helpers/check_release_stt_diagnostics.dart -o "$RUNNER_TEMP/stt-release-gate"

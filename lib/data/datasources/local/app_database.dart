@@ -75,7 +75,7 @@ class AppDatabase extends _$AppDatabase {
       });
 
   @override
-  int get schemaVersion => 18;
+  int get schemaVersion => 19;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -215,6 +215,15 @@ class AppDatabase extends _$AppDatabase {
           ).get();
           if (!columns.any((c) => c.read<String>('name') == 'position')) {
             await m.addColumn(conceptsTable, conceptsTable.position);
+          }
+        }
+        // The words of each session, for its summary in the history.
+        if (from < 19) {
+          final columns = await customSelect(
+            'PRAGMA table_info(quiz_sessions)',
+          ).get();
+          if (!columns.any((c) => c.read<String>('name') == 'words')) {
+            await m.addColumn(quizSessionsTable, quizSessionsTable.words);
           }
         }
         // Drift writes the new version only after this transaction commits:

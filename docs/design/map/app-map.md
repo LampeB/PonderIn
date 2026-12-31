@@ -53,7 +53,7 @@ Legend: 🟢 decided (user) · 🟠 proposed — to vet (Claude) ·
 |---|---|---|---|
 | Vocabulary tab, and the Lessons tab replaced by the Path (pond charter PR 5) | [[library]] | 🟢🟠 | Families entry (visual) |
 | Word families | [[word-families]] | 🟢🟠 | screen design, free vs premium |
-| Progress & weekly summary; the Pond in place of the Progress tab (pond charter PR 10) | [[progress-tracking]] | 🟢🟠 | exact level breakdown — multi-series points/lines curve (never bars) decided 2026-08-21, no CEFR % shown any more |
+| Progress & weekly summary; the Pond in place of the Progress tab (pond charter PR 10), My sessions in place of the statistics (PR 11) | [[progress-tracking]] | 🟢🟠 | exact level breakdown — multi-series points/lines curve (never bars) decided 2026-08-21, no CEFR % shown any more |
 | Challenges | [[challenges]] | 🟢🟠 | scope after the M9 audit |
 | Content pipeline (generation) | [[content-pipeline]] | 🟢🟠 | lesson slot (P3), native review |
 
@@ -65,7 +65,7 @@ Legend: 🟢 decided (user) · 🟠 proposed — to vet (Claude) ·
 | Interaction language (dive, flashcards, popups, scroll) | [[interaction-language]] | 🟢 | partial V3 slice; generalisation and gaps documented in the note |
 | Multi-language (cross-cutting rules) | [[multi-language]] | 🟢 | — |
 | App name | [PonderIn working name](../../decisions/2026-12-13-ponderin-name-and-ids.md) | 🟢 | trademark, domain and store availability before external release |
-| General menu (avatar) → Settings · subscription · avatar · sign-out | — | 🟢⚪ | (mocked up 2026-08-21) profile card + sections, avatar merged into the profile; v1 screens underneath not redesigned |
+| Me: figures, My sessions, learning and display settings (pond charter PR 11) | [Navigation](navigation.md) | 🟢 | sign-out comes back with accounts (V2); the place of the subscription is to decide in V3 |
 
 Active sources: `../charte-etang.md` · `../v3-card-trail.md` ·
 `../../v0-daily-loop-plan.md` · `../../grammar-lessons-redesign.md` ·

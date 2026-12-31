@@ -230,9 +230,9 @@ independent CI targets. Assertions use **screen-root keys**
 
 | # | Executable scenario | Reaches | Status |
 |---|---------------------|---------|--------|
-| 4.0.1 | Bottom-nav tabs open Home / Lists / Path / Pond / Profile | home, lists, path, pond, profile | ✅ written in `navigation_test.dart` |
+| 4.0.1 | Bottom-nav tabs open Today / Path / Pond / Lists / Me | home, path, pond, lists, profile | ✅ written in `navigation_test.dart` |
 | 4.0.2 | Retained setup route opens Start-a-session | startSession | ✅ written in `navigation_test.dart` |
-| 4.0.4 | Profile tiles open Stats / Settings / Notifications | stats, settings, notifications | ✅ written in `navigation_test.dart` |
+| 4.0.4 | Rows of Me open My sessions / Voice and listening / Reminders | sessions, voice settings, notifications | ✅ written in `navigation_test.dart` |
 | 4.0.5 | Tapping a list opens its detail | listDetail | ✅ written in `navigation_test.dart` |
 
 The old Social tab and Home-bell scenario (former row 4.0.3) are not part of

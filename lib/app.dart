@@ -25,21 +25,26 @@ import 'presentation/screens/profile/profile_screen.dart';
 import 'presentation/screens/notifications/notification_settings_screen.dart';
 import 'presentation/screens/import/import_from_link_screen.dart';
 import 'presentation/screens/navigation/not_found_screen.dart';
-import 'presentation/screens/settings/settings_screen.dart';
+import 'presentation/screens/settings/voice_settings_screen.dart';
 import 'presentation/screens/settings/near_miss_session_screen.dart';
 import 'presentation/screens/settings/stt_lab_screen.dart';
 import 'presentation/screens/pond/pond_screen.dart';
-import 'presentation/screens/stats/stats_screen.dart';
+import 'presentation/screens/sessions/past_session_screen.dart';
+import 'presentation/screens/sessions/sessions_screen.dart';
 import 'presentation/screens/test_tools/test_tools_screen.dart';
 import 'presentation/providers/auth/auth_provider.dart'
     show accountsEnabledProvider, authRemoteDataSourceProvider;
+import 'presentation/providers/notifications/notification_provider.dart'
+    show reminderTapsProvider;
 import 'presentation/providers/profile/local_profile_provider.dart';
 import 'presentation/providers/quiz/quiz_provider.dart' show QuizArgs;
+import 'presentation/providers/settings/pond_settings_provider.dart';
 import 'presentation/providers/settings/settings_provider.dart';
 import 'presentation/navigation/dive_in_page.dart';
 import 'presentation/navigation/auth_redirect.dart';
 import 'presentation/navigation/shell_route_visibility.dart';
 import 'presentation/widgets/app_shell.dart';
+import 'presentation/widgets/pond_water.dart' show PondRipples;
 import 'presentation/widgets/session_bootstrap.dart';
 import 'presentation/widgets/two_finger_long_press.dart';
 import 'services/incoming_link_dispatcher.dart';
@@ -78,9 +83,9 @@ List<GoRoute> get testToolsRoutes => [
 ];
 
 /// The only page where the gesture opens the admin screen (Thomas, 9
-/// December): Settings is reached from Profile, so no quiz or lesson is open
+/// December, on Me since the pond charter): it is a tab, so no quiz or lesson is open
 /// underneath while the screen's tools write progress.
-const testToolsEntryPath = '/settings';
+const testToolsEntryPath = '/profile';
 
 /// Wraps every screen with the gesture that opens the admin screen, and
 /// returns [child] unchanged when test tools are off. The gesture works only
@@ -189,6 +194,14 @@ class _PonderInAppState extends ConsumerState<PonderInApp> {
     }
   }
 
+  /// A reminder touched while the app is open, wherever it was left. A session
+  /// going on is not lost for it, and the start of the app goes on by itself.
+  void _openToday() {
+    const kept = ['/quiz', '/splash', '/welcome', '/auth'];
+    if (kept.contains(_router.state.matchedLocation)) return;
+    _router.go('/home');
+  }
+
   @override
   void dispose() {
     if (_linkDispatcher case final dispatcher?) unawaited(dispatcher.dispose());
@@ -277,11 +290,20 @@ class _PonderInAppState extends ConsumerState<PonderInApp> {
             path: '/notifications',
             builder: (_, _) => const NotificationSettingsScreen(),
           ),
-          GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
+          GoRoute(
+            path: '/voice',
+            builder: (_, _) => const VoiceSettingsScreen(),
+          ),
           ...sttDiagnosticsRoutes,
           GoRoute(path: '/pond', builder: (_, _) => const PondScreen()),
-          // Opened from the profile.
-          GoRoute(path: '/stats', builder: (_, _) => const StatsScreen()),
+          // Opened from Me.
+          GoRoute(path: '/sessions', builder: (_, _) => const SessionsScreen()),
+          GoRoute(
+            path: '/sessions/:sessionId',
+            builder: (_, state) => PastSessionScreen(
+              sessionId: state.pathParameters['sessionId']!,
+            ),
+          ),
         ],
       ),
       // The import of a shared link reads the account server (V1-06).
@@ -305,6 +327,9 @@ class _PonderInAppState extends ConsumerState<PonderInApp> {
         TargetPlatform.iOS: _NoAnimationPageTransitionsBuilder(),
       },
     );
+    ref.listen(reminderTapsProvider, (_, tap) {
+      if (tap.hasValue) _openToday();
+    });
     return SessionBootstrap(
       child: MaterialApp.router(
         title: 'PonderIn',
@@ -318,7 +343,10 @@ class _PonderInAppState extends ConsumerState<PonderInApp> {
         routerConfig: _router,
         builder: (_, child) => withTestToolsGesture(
           _router,
-          child ?? const SizedBox(),
+          PondRipples(
+            enabled: ref.watch(ripplesProvider),
+            child: child ?? const SizedBox(),
+          ),
           // The admin screen needs an owner: the local profile in V1.
           isSignedIn: () => _accountsEnabled
               ? Supabase.instance.client.auth.currentUser != null

@@ -3,6 +3,7 @@
 // by voice and hands free, captured at three sizes in the light and the dark
 // theme (features 9, 10, 11, 12, 13, 15 and 18).
 import 'package:drift/drift.dart' show Value;
+import 'package:fl_chart/fl_chart.dart' show LineChart;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ponderin/core/stt_simulator.dart';
@@ -42,12 +43,19 @@ void main() {
       await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
       await camera.shot('15-home-streak', ready: find.text('Au marché'));
 
-      await openFlowStatistics(tester);
-      await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenStats));
+      await openFlowSessions(tester);
+      await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenSessions));
       await camera.shot(
-        '18-progress',
+        '18-my-sessions',
         ready: find.text('Au marché', skipOffstage: false),
       );
+      await tapFlow(tester, byFlowKey(WidgetKeys.sessionsMastered));
+      await camera.shot('18-mastered-words', ready: find.byType(LineChart));
+      await tester.binding.handlePopRoute();
+      await settleFlow(tester);
+      await tapFlow(tester, find.text('Au marché'));
+      await pumpUntilFound(tester, byFlowKey(WidgetKeys.summary));
+      await camera.shot('18-past-session', ready: find.text('Retour'));
 
       await tapFlow(tester, byFlowKey(WidgetKeys.navTab('pond')));
       await tester.tap(find.byType(PondPad).at(2));

@@ -120,8 +120,8 @@ void _logFileCleanupError(Object error) {
 
 enum _PlaybackBackend { file, device }
 
-/// The settings the device voice of a player was built with (Réglages →
-/// Voix), or null when a test injected its own voice. An extension, so test
+/// The settings the device voice of a player was built with (Moi →
+/// Voix et écoute), or null when a test injected its own voice. An extension, so test
 /// doubles of the player need not implement it.
 extension AudioPlayerVoiceSettings on AudioPlayerService {
   @visibleForTesting

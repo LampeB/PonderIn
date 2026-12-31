@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/services.dart'
     show MethodChannel, MissingPluginException, PlatformException;
@@ -19,6 +21,11 @@ typedef _ReminderText = ({
 class NotificationService {
   NotificationService._();
   static final NotificationService instance = NotificationService._();
+
+  static final _taps = StreamController<void>.broadcast();
+
+  /// A notification touched while the app runs: the app opens Today (REM-21).
+  static Stream<void> get taps => _taps.stream;
 
   static const _dailyReminderId = 1;
   static const _streakWarningId = 2;
@@ -396,8 +403,5 @@ class NotificationService {
     return operation;
   }
 
-  void _onTapped(NotificationResponse response) {
-    // Navigation is handled by the app shell listening to this stream.
-    // For now, tapping any notification opens the home screen (default route).
-  }
+  void _onTapped(NotificationResponse response) => _taps.add(null);
 }

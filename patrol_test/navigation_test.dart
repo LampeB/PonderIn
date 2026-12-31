@@ -67,9 +67,9 @@ void main() {
     },
   );
 
-  // The Profile nav tiles open Stats, Settings, and Notifications in turn.
+  // The rows of Me open My sessions, Voice and Reminders in turn.
   isolatedPatrolTest(
-    'Navigation — Profile tiles open Stats, Settings, Notifications',
+    'Navigation — the rows of Me open their screens',
     timeout: const Timeout(Duration(minutes: 3)),
     config: kFastSettle,
     ($) async {
@@ -83,13 +83,13 @@ void main() {
       await app.when.tapsNavTab(NavTab.profile);
       await app.then.onScreen(Screen.profile);
 
-      await app.when.opensProfileTile(ProfileTile.stats);
-      await app.then.onScreen(Screen.stats);
+      await app.when.opensProfileTile(ProfileTile.sessions);
+      await app.then.onScreen(Screen.sessions);
       await app.when.tapsNavTab(NavTab.profile);
       await app.then.onScreen(Screen.profile);
 
-      await app.when.opensProfileTile(ProfileTile.settings);
-      await app.then.onScreen(Screen.settings);
+      await app.when.opensProfileTile(ProfileTile.voice);
+      await app.then.onScreen(Screen.voice);
       await app.when.tapsNavTab(NavTab.profile);
       await app.then.onScreen(Screen.profile);
 

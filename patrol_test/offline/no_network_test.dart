@@ -124,8 +124,7 @@ Future<void> _journey(PatrolIntegrationTester $) async {
   await _expectInHistory($);
 
   await _openTab($, 'profile', WidgetKeys.screenProfile);
-  await _byKey($, WidgetKeys.profileTileSettings).tap();
-  await $(find.byIcon(Icons.dark_mode_outlined)).tap();
+  await $(find.text('Sombre')).scrollTo().tap();
 
   final prefs = await SharedPreferences.getInstance();
   await prefs.setString(_studiedKey, jsonEncode(studied));
@@ -164,11 +163,11 @@ Future<void> _answerFlashcards(PatrolIntegrationTester $) async {
   await _byKey($, WidgetKeys.summary).waitUntilVisible();
 }
 
-/// The session of the journey is in the statistics.
+/// The session of the journey is in My sessions.
 Future<void> _expectInHistory(PatrolIntegrationTester $) async {
   await _openTab($, 'profile', WidgetKeys.screenProfile);
-  await _byKey($, WidgetKeys.profileTileStats).tap();
-  await _byKey($, WidgetKeys.screenStats).waitUntilVisible();
+  await _byKey($, WidgetKeys.profileTileSessions).scrollTo().tap();
+  await _byKey($, WidgetKeys.screenSessions).waitUntilVisible();
   await $(find.text(_list)).scrollTo();
   await $(find.text(_list)).waitUntilVisible();
 }

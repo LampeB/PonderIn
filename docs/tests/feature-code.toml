@@ -154,9 +154,9 @@
   "lib/presentation/providers/script/**",
   "lib/domain/entities/script_course.dart",
 ]
-18 = [  # Progress and statistics
+18 = [  # Progress and sessions
   "lib/presentation/screens/pond/**",
-  "lib/presentation/screens/stats/**",
+  "lib/presentation/screens/sessions/**",
   "lib/presentation/screens/profile/**",
   "lib/presentation/providers/quiz/quiz_history_provider.dart",
 ]
@@ -166,7 +166,7 @@
   "lib/presentation/screens/notifications/**",
 ]
 20 = [  # Settings
-  "lib/presentation/screens/settings/settings_screen.dart",
+  "lib/presentation/screens/settings/voice_settings_screen.dart",
   "lib/presentation/providers/settings/**",
 ]
 21 = [  # Interface, language and accessibility

@@ -21,8 +21,9 @@ abstract final class WidgetKeys {
   static const screenSocial = 'screen.social';
   static const screenProfile = 'screen.profile';
   static const screenPond = 'screen.pond';
-  static const screenStats = 'screen.stats';
-  static const screenSettings = 'screen.settings';
+  static const screenSessions = 'screen.sessions';
+  static const screenPastSession = 'screen.past_session';
+  static const screenVoice = 'screen.voice';
   static const settingsLanguageClose = 'settings.language.close';
   static const screenNotifications = 'screen.notifications';
   // Retained for the legacy Home screen, which remains covered by widget tests.
@@ -57,11 +58,27 @@ abstract final class WidgetKeys {
   /// The leaf of a word (concept id) or of a grammar rule.
   static String pondPad(String id) => 'pond.pad.$id';
 
-  // ── Profile nav tiles ──────────────────────────────────────────────────────
-  static const profileTileStats = 'profile.tile.stats';
-  static const profileTileSettings = 'profile.tile.settings';
+  // ── Me ─────────────────────────────────────────────────────────────────────
+  static String profileFigure(String name) => 'profile.figure.$name';
+  static const profileBestStreak = 'profile.best_streak';
+  static const profilePair = 'profile.pair';
+  static const profileStackSize = 'profile.stack_size';
+  static String stackSize(int count) => 'profile.stack_size.$count';
+  static const profileRipples = 'profile.ripples';
+  static const profileLanguage = 'profile.language';
+  static const profileTileSessions = 'profile.tile.sessions';
+  static const profileTileVoice = 'profile.tile.voice';
   static const profileTileNotifications = 'profile.tile.notifications';
   static const profileSignOut = 'profile.tile.sign_out';
+
+  // ── My sessions, Reminders ─────────────────────────────────────────────────
+  static const sessionsRetry = 'sessions.retry';
+  static const sessionsTotals = 'sessions.totals';
+  static const sessionsMastered = 'sessions.mastered';
+  static String sessionRow(String id) => 'sessions.row.$id';
+  static const reminderDaily = 'reminders.daily';
+  static const reminderStreak = 'reminders.streak';
+  static const reminderPreview = 'reminders.preview';
 
   // ── Session set-up ─────────────────────────────────────────────────────────
   static const startSessionStart = 'ss.start';

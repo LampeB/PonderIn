@@ -1,8 +1,8 @@
 part of 'pond_water.dart';
 
 /// A lily pad that floats on the [PondWater] above it: it sways slightly while
-/// a ring passes under it, then lies still again. It never sways under reduced
-/// motion, nor from its own touch.
+/// a ring passes under it, then lies still again. It never sways without
+/// rings ([PondRipples]), nor from its own touch.
 class PondSway extends StatefulWidget {
   const PondSway({super.key, required this.child});
 
@@ -25,7 +25,7 @@ class _PondSwayState extends State<PondSway> {
     _water?._moved.removeListener(_follow);
     _water = context.findAncestorStateOfType<_PondWaterState>();
     _water?._moved.addListener(_follow);
-    if (MediaQuery.disableAnimationsOf(context)) _angle = 0;
+    if (!PondRipples.of(context)) _angle = 0;
   }
 
   @override

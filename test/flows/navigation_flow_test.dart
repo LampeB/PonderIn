@@ -23,8 +23,8 @@ void main() {
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
     expect(byFlowKey(WidgetKeys.screenWelcome), findsNothing);
 
-    _router(tester, WidgetKeys.screenHome).go('/stats');
-    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenStats));
+    _router(tester, WidgetKeys.screenHome).go('/sessions');
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenSessions));
     await closeFlowApp(tester);
   });
 
@@ -93,12 +93,12 @@ void main() {
     final systemCalls = _recordSystemCalls(tester);
     await tapFlow(tester, byFlowKey(WidgetKeys.navTab('profile')));
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenProfile));
-    await tapUncovered(tester, byFlowKey(WidgetKeys.profileTileSettings));
-    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenSettings));
+    await tapUncovered(tester, byFlowKey(WidgetKeys.profileTileVoice));
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenVoice));
 
     await _systemBack(tester);
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenProfile));
-    expect(byFlowKey(WidgetKeys.screenSettings), findsNothing);
+    expect(byFlowKey(WidgetKeys.screenVoice), findsNothing);
 
     await _systemBack(tester);
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));

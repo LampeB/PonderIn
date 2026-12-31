@@ -5,9 +5,9 @@ import 'package:go_router/go_router.dart';
 import '../../../core/theme/pond_palette.dart';
 import '../../../core/theme/pond_text.dart';
 import '../../../core/widget_keys.dart';
-import '../../design/v3/v3_tokens.dart';
 import '../../navigation/shell_route_visibility.dart';
 import '../../providers/quiz/quiz_provider.dart';
+import '../../providers/quiz/session_choices_provider.dart' show sessionCounts;
 import '../../widgets/hangul_text.dart';
 import '../../widgets/pond_card.dart';
 import '../../widgets/pond_water.dart';
@@ -267,60 +267,15 @@ class SessionCountChoices extends StatelessWidget {
         spacing: 8,
         runSpacing: 8,
         children: [
-          for (final count in const [10, 20, 50, 100])
-            _CountChoice(
+          for (final count in sessionCounts)
+            PondChip(
               key: ValueKey(WidgetKeys.startCount(count)),
-              count: count,
+              label: '$count',
               selected: selected == count,
               onTap: () => onSelected(count),
             ),
         ],
       ),
     ],
-  );
-}
-
-class _CountChoice extends StatelessWidget {
-  const _CountChoice({
-    super.key,
-    required this.count,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final int count;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => MergeSemantics(
-    child: Semantics(
-      selected: selected,
-      inMutuallyExclusiveGroup: true,
-      child: Material(
-        color: selected ? PondPalette.ink : Colors.transparent,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(V3Radii.button),
-          side: BorderSide(color: PondPalette.inkSecondary),
-        ),
-        child: PondInk(
-          color: selected ? PondPalette.innerPaper : PondPalette.ink,
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Center(
-              widthFactor: 1,
-              heightFactor: 1,
-              child: Text(
-                '$count',
-                style: PondText.button.copyWith(
-                  color: selected ? PondPalette.innerPaper : PondPalette.ink,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    ),
   );
 }

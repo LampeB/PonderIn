@@ -31,6 +31,7 @@ import 'package:ponderin/core/widget_keys.dart';
 import 'package:ponderin/presentation/providers/quiz/quiz_provider.dart';
 import 'package:ponderin/presentation/screens/quiz/quiz_screen.dart';
 import 'package:ponderin/presentation/screens/pond/pond_pads.dart';
+import 'package:ponderin/presentation/widgets/pond_words.dart';
 
 import '../helpers/cut_texts.dart';
 import '../helpers/flow_app.dart';
@@ -287,9 +288,15 @@ Future<void> _smallScreenWalk(
   at('lists');
   await tapFlow(tester, byFlowKey(WidgetKeys.navTab('lists')));
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenLists));
-  at('statistics');
-  await openFlowStatistics(tester);
-  await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenStats));
+  at('my sessions');
+  await openFlowSessions(tester);
+  at('mastered words');
+  await tapFlow(tester, byFlowKey(WidgetKeys.sessionsMastered));
+  await tester.binding.handlePopRoute();
+  await settleFlow(tester);
+  at('a past session');
+  await tapFlow(tester, find.byType(PondShareBar).first);
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.summary));
   at('profile');
   await tapFlow(tester, byFlowKey(WidgetKeys.navTab('profile')));
   await settleFlow(tester);
@@ -309,9 +316,13 @@ Future<void> _smallScreenWalk(
   at('profile');
   await tester.binding.handlePopRoute();
   await settleFlow(tester);
-  at('settings');
-  await tapFlow(tester, byFlowKey(WidgetKeys.profileTileSettings));
-  await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenSettings));
+  at('stack size');
+  await tapFlow(tester, byFlowKey(WidgetKeys.profileStackSize));
+  await tester.binding.handlePopRoute();
+  await settleFlow(tester);
+  at('voice and listening');
+  await tapFlow(tester, byFlowKey(WidgetKeys.profileTileVoice));
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenVoice));
   at('profile');
   await tester.binding.handlePopRoute();
   await settleFlow(tester);
@@ -554,11 +565,18 @@ Future<void> _journeys(WidgetTester tester, String language) async {
   await tester.pump(const Duration(seconds: 5));
   await settleFlow(tester);
 
-  // Statistics with sessions, and the reminder settings.
-  await openFlowStatistics(tester);
-  await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenStats));
+  // The sessions, a past one, and the reminder settings.
+  await openFlowSessions(tester);
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenSessions));
   await settleFlow(tester);
-  await french.expectNone(tester, 'statistics with sessions');
+  await french.expectNone(tester, 'my sessions');
+  await tapFlow(tester, byFlowKey(WidgetKeys.sessionsMastered));
+  await french.expectNone(tester, 'mastered words');
+  await tester.binding.handlePopRoute();
+  await settleFlow(tester);
+  await tapFlow(tester, find.byType(PondShareBar).first);
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.summary));
+  await french.expectNone(tester, 'a past session');
   await tapFlow(tester, byFlowKey(WidgetKeys.navTab('pond')));
   await tapFlow(tester, byFlowKey(WidgetKeys.pondRules));
   await tapFlow(tester, find.byType(PondPad).first);

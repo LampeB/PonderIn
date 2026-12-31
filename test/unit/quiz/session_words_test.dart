@@ -94,4 +94,22 @@ void main() {
     // The planned card, not its copy: the copy does not count in the score.
     expect(missedCards(never).single.isRequeue, isFalse);
   });
+
+  group('kept in the history', () {
+    test('the words of a session come back as they were', () {
+      final words = (
+        toStudy: [(target: '고양이', base: 'chat / "minou"')],
+        known: [(target: '개', base: 'chien')],
+      );
+      final read = decodeSessionWords(encodeSessionWords(words))!;
+      expect(read.toStudy, words.toStudy);
+      expect(read.known, words.known);
+    });
+
+    for (final saved in [null, '', 'not json', '[]', '{"toStudy": 1}']) {
+      test('nothing to read in $saved gives no words, not an error', () {
+        expect(decodeSessionWords(saved), isNull);
+      });
+    }
+  });
 }

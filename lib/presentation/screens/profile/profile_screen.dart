@@ -2,442 +2,312 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../providers/auth/auth_provider.dart';
-import '../../providers/purchases/purchase_provider.dart';
-import '../../providers/quiz/quiz_history_provider.dart';
-import '../../providers/quiz/streak_provider.dart';
-import '../../../domain/entities/subscription_type.dart';
-import '../../../core/number_format.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_text_styles.dart';
-import '../../../core/widget_keys.dart';
-import '../../widgets/dotted_ground.dart';
-import '../../widgets/frosted_box.dart';
 
+import '../../../core/languages.dart';
+import '../../../core/number_format.dart';
+import '../../../core/theme/pond_palette.dart';
+import '../../../core/theme/pond_text.dart';
+import '../../../core/utils/stt_diagnostics.dart';
+import '../../../core/widget_keys.dart';
+import '../../providers/auth/auth_provider.dart';
+import '../../providers/grammar/grammar_provider.dart';
+import '../../providers/lists/vocabulary_provider.dart';
+import '../../providers/notifications/notification_provider.dart';
+import '../../providers/quiz/session_choices_provider.dart' show sessionCounts;
+import '../../providers/quiz/streak_provider.dart';
+import '../../providers/settings/default_pair_provider.dart';
+import '../../providers/settings/pond_settings_provider.dart';
+import '../../providers/settings/settings_provider.dart';
+import '../../widgets/pair_sheet.dart';
+import '../../widgets/pond_card.dart';
+import '../../widgets/pond_dialog.dart';
+import '../../widgets/pond_settings.dart';
+import '../../widgets/pond_water.dart';
+import '../../widgets/scroll_affordance.dart';
+
+/// Me (docs/design/charte-etang.md): three figures of the pair on display, the
+/// sessions, then the settings of learning and of display.
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // V1 has no account: no name, no subscription and no sign-out (OFF-12,
-    // V1-06). With accounts (V2) they come back.
+    // V1 has no account: no name and no sign-out (OFF-12). They come back with
+    // accounts (V2).
     final accounts = ref.watch(accountsEnabledProvider);
-    final user = ref.watch(currentUserProvider);
-    final isPremium = ref.watch(isPremiumProvider);
-    final name = user?.displayName ?? user?.username ?? '';
-    final username = user?.username ?? '';
-    final streak = ref.watch(displayedStreakProvider);
-    // Counted on the device, like Statistics: the account's total stays at 0
-    // without an account (STAT-12).
-    final mastered = ref.watch(masteredWordsProvider).valueOrNull;
-    // Counted on the device too: V1 has no account to keep it (STRK-07).
-    final best = ref.watch(bestStreakProvider).valueOrNull;
+    final user = accounts ? ref.watch(currentUserProvider) : null;
+    final pair = ref.watch(defaultPairProvider);
+    final reminders = ref.watch(notificationSettingsProvider);
+    final onWater = PondPalette.of(context).onWater;
 
-    final cs = Theme.of(context).colorScheme;
-    final isDark = cs.brightness == Brightness.dark;
-    final muted = isDark ? AppColors.onDarkMuted : AppColors.muted;
-    final faint = isDark ? AppColors.onDarkFaint : AppColors.faint;
-    // Large warm figures: clay is under 3:1 on the light cards (V1-11).
-    final warmFigure = isDark ? AppColors.clay : AppColors.clayDeep;
-
-    return Scaffold(
-      key: const ValueKey(WidgetKeys.screenProfile),
-      // Background from AppTheme.scaffoldBackgroundColor.
-      appBar: AppBar(automaticallyImplyLeading: false),
-      body: Stack(
-        children: [
-          const DottedGround(),
-          SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
+    return PondWater(
+      child: Scaffold(
+        key: const ValueKey(WidgetKeys.screenProfile),
+        backgroundColor: Colors.transparent,
+        body: SafeArea(
+          child: ScrollAffordance(
+            hint: 'v3.scroll_hint'.tr(),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const SizedBox(height: 8),
-                // ── Avatar + name ────────────────────────────────────────────
-                Center(
-                  child: Column(
-                    children: [
-                      _LargeAvatar(
-                        name: accounts ? name : '',
-                        avatarUrl: accounts ? user?.avatarUrl : null,
-                      ),
-                      // The local profile of V1 has no name.
-                      if (accounts) ...[
-                        const SizedBox(height: 16),
-                        Text(
-                          name,
-                          style: AppTextStyles.grotesk(
-                            26,
-                            FontWeight.w700,
-                          ).copyWith(color: cs.onSurface),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '@$username',
-                          key: const Key('profile_username'),
-                          style: AppTextStyles.mono(
-                            13,
-                            FontWeight.w400,
-                          ).copyWith(color: faint),
-                        ),
-                      ],
-                    ],
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      user?.displayName ?? user?.username ?? 'me.title'.tr(),
+                      style: PondText.display.copyWith(color: onWater),
+                    ),
                   ),
                 ),
-                const SizedBox(height: 28),
-                // ── Streak block ─────────────────────────────────────────────
-                FrostedBox(
-                  borderRadius: BorderRadius.circular(20),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 24,
-                    vertical: 20,
+                if (user != null)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    child: Text(
+                      '@${user.username}',
+                      key: const Key('profile_username'),
+                      style: PondText.body.copyWith(color: onWater),
+                    ),
                   ),
+                const SizedBox(height: 16),
+                _Figures(pair: pair),
+                const SizedBox(height: 16),
+                PondQuietCard(
+                  key: const ValueKey(WidgetKeys.profileTileSessions),
+                  onTap: () => context.push('/sessions'),
                   child: Row(
                     children: [
-                      Icon(
-                        Icons.local_fire_department_rounded,
-                        color: streak > 0 ? AppColors.clay : faint,
-                        size: 32,
-                      ),
-                      const SizedBox(width: 14),
-                      // Expanded: the text column overflows narrow (360dp)
-                      // screens by a hair otherwise.
                       Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.baseline,
-                              textBaseline: TextBaseline.alphabetic,
-                              children: [
-                                Text(
-                                  '$streak',
-                                  style:
-                                      AppTextStyles.grotesk(
-                                        36,
-                                        FontWeight.w700,
-                                      ).copyWith(
-                                        color: streak > 0 ? warmFigure : faint,
-                                      ),
-                                ),
-                                const SizedBox(width: 6),
-                                Text(
-                                  streak == 1
-                                      ? 'home.streak_days_one'.tr()
-                                      : 'home.streak_days_other'.tr(),
-                                  style: AppTextStyles.fig(
-                                    16,
-                                    FontWeight.w600,
-                                  ).copyWith(color: muted),
-                                ),
-                              ],
-                            ),
-                            Text(
-                              streak > 0
-                                  ? 'profile.streak_active'.tr()
-                                  : 'profile.streak_inactive'.tr(),
-                              // Small text: muted, as faint is under 4.5:1.
-                              style: AppTextStyles.caption.copyWith(
-                                color: muted,
-                              ),
-                            ),
-                          ],
+                        child: Text(
+                          'me.sessions'.tr(),
+                          style: PondText.title.copyWith(color: onWater),
                         ),
                       ),
+                      const SizedBox(width: 12),
+                      const PondArrow(),
                     ],
                   ),
                 ),
-                const SizedBox(height: 12),
-                // ── Stats ────────────────────────────────────────────────────
-                Row(
+                const SizedBox(height: 16),
+                _Card(
+                  label: 'me.section_learning'.tr(),
                   children: [
-                    _StatCard(
-                      value: mastered == null
-                          ? '—'
-                          : formatCount(context, mastered),
-                      label: 'profile.stat_mastered'.tr(),
-                      accent: AppColors.teal,
+                    PondSettingRow(
+                      key: const ValueKey(WidgetKeys.profilePair),
+                      label: 'me.languages'.tr(),
+                      value: pairName(pair),
+                      onTap: () => showPairSheet(context, ref),
                     ),
-                    const SizedBox(width: 10),
-                    _StatCard(
-                      value: best == null ? '—' : '$best',
-                      label: 'profile.stat_best_streak'.tr(),
-                      accent: warmFigure,
-                      suffix: best == null ? '' : 'profile.streak_unit'.tr(),
+                    PondSettingRow(
+                      key: const ValueKey(WidgetKeys.profileTileNotifications),
+                      label: 'me.reminders'.tr(),
+                      value: reminders.dailyReminderEnabled
+                          ? reminders.reminderTimeLabel
+                          : 'me.reminder_off'.tr(),
+                      onTap: () => context.push('/notifications'),
+                    ),
+                    PondSettingRow(
+                      key: const ValueKey(WidgetKeys.profileStackSize),
+                      label: 'me.stack_size'.tr(),
+                      value: _cards(ref.watch(stackSizeProvider)),
+                      onTap: () => _pickStackSize(context, ref),
+                    ),
+                    PondSettingRow(
+                      key: const ValueKey(WidgetKeys.profileTileVoice),
+                      label: 'me.voice'.tr(),
+                      onTap: () => context.push('/voice'),
                     ),
                   ],
                 ),
-                // ── Subscription ─────────────────────────────────────────────
+                const SizedBox(height: 16),
+                _Card(
+                  label: 'me.section_display'.tr(),
+                  children: [
+                    PondChipSetting<ThemeMode>(
+                      label: 'settings.theme_label'.tr(),
+                      choices: {
+                        ThemeMode.light: 'settings.theme_light'.tr(),
+                        ThemeMode.system: 'settings.theme_system'.tr(),
+                        ThemeMode.dark: 'settings.theme_dark'.tr(),
+                      },
+                      selected: ref.watch(themeModeProvider),
+                      onSelected: ref.read(themeModeProvider.notifier).set,
+                    ),
+                    PondSwitchRow(
+                      key: const ValueKey(WidgetKeys.profileRipples),
+                      label: 'me.ripples'.tr(),
+                      value: ref.watch(ripplesProvider),
+                      onChanged: ref.read(ripplesProvider.notifier).set,
+                    ),
+                    PondSettingRow(
+                      key: const ValueKey(WidgetKeys.profileLanguage),
+                      label: 'settings.language_label'.tr(),
+                      // The same as context.locale in the app, without needing
+                      // EasyLocalization above the screen in a test.
+                      value: Languages.autonym(
+                        Localizations.localeOf(context).languageCode,
+                      ),
+                      onTap: () => showPondDialog<void>(
+                        context: context,
+                        builder: (_) => const _LanguagePickerDialog(),
+                      ),
+                    ),
+                  ],
+                ),
                 if (accounts) ...[
-                  const SizedBox(height: 24),
-                  _Section(label: 'profile.section_subscription'.tr()),
-                  const SizedBox(height: 10),
-                  FrostedBox(
-                    borderRadius: BorderRadius.circular(18),
-                    padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 38,
-                          height: 38,
-                          decoration: BoxDecoration(
-                            color: isPremium
-                                ? AppColors.clay.withValues(alpha: 0.12)
-                                : cs.outline.withValues(alpha: 0.3),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Icon(
-                            Icons.workspace_premium_outlined,
-                            color: isPremium ? AppColors.clay : faint,
-                            size: 20,
-                          ),
-                        ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                isPremium
-                                    ? 'common.premium'.tr()
-                                    : 'common.free'.tr(),
-                                style: AppTextStyles.fig(
-                                  15,
-                                  FontWeight.w600,
-                                ).copyWith(color: cs.onSurface),
-                              ),
-                              Text(
-                                _subscriptionLabel(ref),
-                                style: AppTextStyles.caption.copyWith(
-                                  color: muted,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        // The offer comes back with subscriptions (V3).
-                        if (!isPremium &&
-                            ref.watch(subscriptionsEnabledProvider))
-                          GestureDetector(
-                            onTap: () => context.push('/paywall'),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                                vertical: 8,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppColors.clay,
-                                borderRadius: BorderRadius.circular(999),
-                              ),
-                              child: Text(
-                                'profile.upgrade_button'.tr(),
-                                style: AppTextStyles.fig(
-                                  12,
-                                  FontWeight.w700,
-                                ).copyWith(color: Colors.white),
-                              ),
-                            ),
-                          ),
-                      ],
+                  const SizedBox(height: 16),
+                  PondCard(
+                    child: PondSettingRow(
+                      key: const ValueKey(WidgetKeys.profileSignOut),
+                      label: 'profile.nav_signout'.tr(),
+                      onTap: () => _confirmSignOut(context, ref),
                     ),
                   ),
                 ],
-                const SizedBox(height: 24),
-                // ── Stats ─────────────────────────────────────────────────────
-                _Section(label: 'profile.section_progress'.tr()),
-                const SizedBox(height: 10),
-                _ActionTile(
-                  key: const ValueKey(WidgetKeys.profileTileStats),
-                  icon: Icons.bar_chart_rounded,
-                  label: 'profile.nav_stats'.tr(),
-                  onTap: () => context.push('/stats'),
-                ),
-                const SizedBox(height: 24),
-                // ── Actions ──────────────────────────────────────────────────
-                _Section(
-                  label: accounts
-                      ? 'profile.section_account'.tr()
-                      : 'profile.section_preferences'.tr(),
-                ),
-                const SizedBox(height: 10),
-                _ActionTile(
-                  key: const ValueKey(WidgetKeys.profileTileSettings),
-                  icon: Icons.settings_outlined,
-                  label: 'profile.nav_settings'.tr(),
-                  onTap: () => context.push('/settings'),
-                ),
-                const SizedBox(height: 8),
-                _ActionTile(
-                  key: const ValueKey(WidgetKeys.profileTileNotifications),
-                  icon: Icons.notifications_outlined,
-                  label: 'profile.nav_notifications'.tr(),
-                  onTap: () => context.push('/notifications'),
-                ),
-                if (accounts) ...[
-                  const SizedBox(height: 8),
-                  _ActionTile(
-                    key: const ValueKey(WidgetKeys.profileSignOut),
-                    icon: Icons.logout_rounded,
-                    label: 'profile.nav_signout'.tr(),
-                    destructive: true,
-                    onTap: () => _confirmSignOut(context, ref),
+                // STT diagnostics builds only.
+                if (sttDiagnosticsEnabled) ...[
+                  const SizedBox(height: 16),
+                  PondCard(
+                    child: PondSettingRow(
+                      label: 'Laboratoire STT',
+                      detail:
+                          'Enregistre des mots pour mesurer la reconnaissance',
+                      onTap: () => context.push('/stt-lab'),
+                    ),
                   ),
                 ],
               ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }
 
+  static String _cards(int count) =>
+      'me.stack_size_value'.tr(namedArgs: {'count': '$count'});
+
+  Future<void> _pickStackSize(BuildContext context, WidgetRef ref) async {
+    final picked = await showPondSheet<int>(
+      context,
+      title: 'me.stack_size'.tr(),
+      builder: (sheetContext) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final count in sessionCounts)
+            PondChoice(
+              key: ValueKey(WidgetKeys.stackSize(count)),
+              label: _cards(count),
+              selected: count == ref.read(stackSizeProvider),
+              onTap: () => Navigator.pop(sheetContext, count),
+            ),
+        ],
+      ),
+    );
+    if (picked != null) await ref.read(stackSizeProvider.notifier).set(picked);
+  }
+
   Future<void> _confirmSignOut(BuildContext context, WidgetRef ref) async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showPondDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (context) => AlertDialog(
         title: Text('profile.signout_dialog_title'.tr()),
         content: Text('profile.signout_dialog_body'.tr()),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
+            onPressed: () => Navigator.pop(context, false),
             child: Text('common.cancel'.tr()),
           ),
           TextButton(
             key: const ValueKey(WidgetKeys.signOutConfirm),
-            style: TextButton.styleFrom(foregroundColor: AppColors.rose),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(
-              'profile.signout_confirm'.tr(),
-              style: AppTextStyles.fig(
-                14,
-                FontWeight.w600,
-              ).copyWith(color: AppColors.rose),
-            ),
+            onPressed: () => Navigator.pop(context, true),
+            child: Text('profile.signout_confirm'.tr()),
           ),
         ],
       ),
     );
-    if (confirmed == true && context.mounted) {
-      await ref.read(authRepositoryProvider).signOut();
-    }
+    if (confirmed != true) return;
+    await ref.read(authStateProvider.notifier).signOut();
+    if (context.mounted) context.go('/welcome');
   }
 }
 
-String _subscriptionLabel(WidgetRef ref) {
-  final isPremium = ref.watch(isPremiumProvider);
-  if (!isPremium) return 'profile.subscription_free_label'.tr();
-  final type = ref.watch(currentUserProvider)?.subscriptionType;
-  return type == SubscriptionType.student
-      ? 'profile.subscription_student_label'.tr()
-      : 'profile.subscription_premium_label'.tr();
-}
+/// A card of settings under its name.
+class _Card extends StatelessWidget {
+  const _Card({required this.label, required this.children});
 
-// ── Large avatar ──────────────────────────────────────────────────────────────
-
-class _LargeAvatar extends StatelessWidget {
-  const _LargeAvatar({required this.name, this.avatarUrl});
-  final String name;
-  final String? avatarUrl;
+  final String label;
+  final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) {
-    // No name (the V1 local profile): a person icon, never a '?'.
-    if (name.isEmpty && (avatarUrl == null || avatarUrl!.isEmpty)) {
-      return Container(
-        width: 96,
-        height: 96,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          border: Border.all(color: AppColors.clay, width: 2.5),
-          color: AppColors.clay.withValues(alpha: 0.12),
-        ),
-        child: const Icon(
-          Icons.person_rounded,
-          size: 48,
-          color: AppColors.clayDeep,
-        ),
-      );
-    }
-    final initial = name.isNotEmpty ? name[0].toUpperCase() : '?';
-    return Container(
-      width: 96,
-      height: 96,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        border: Border.all(color: AppColors.clay, width: 2.5),
-        color: AppColors.clay.withValues(alpha: 0.12),
-      ),
-      child: avatarUrl != null && avatarUrl!.isNotEmpty
-          ? ClipOval(
-              child: Image.network(
-                avatarUrl!,
-                fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => Center(child: _initial(initial)),
-              ),
-            )
-          : Center(child: _initial(initial)),
-    );
-  }
-
-  Widget _initial(String letter) => Text(
-    letter,
-    style: AppTextStyles.grotesk(
-      36,
-      FontWeight.w700,
-    ).copyWith(color: AppColors.clayDeep),
+  Widget build(BuildContext context) => PondCard(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(header: true, child: PondLabel(label)),
+        const SizedBox(height: 4),
+        ...children,
+      ],
+    ),
   );
 }
 
-// ── Stat card ─────────────────────────────────────────────────────────────────
+/// Words known, rules known and days in a row, then the longest run of days. A
+/// figure that is not read is a dash, never a 0.
+class _Figures extends ConsumerWidget {
+  const _Figures({required this.pair});
 
-class _StatCard extends StatelessWidget {
-  const _StatCard({
-    required this.value,
-    required this.label,
-    required this.accent,
-    this.suffix = '',
-  });
-  final String value;
-  final String label;
-  final Color accent;
-  final String suffix;
+  final (String, String) pair;
 
   @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final muted = isDark ? AppColors.onDarkMuted : AppColors.muted;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final words = ref.watch(knownWordsProvider(pair)).valueOrNull?.known;
+    final rules = ref
+        .watch(ruleStatusesProvider(pair.$2))
+        .valueOrNull
+        ?.where((rule) => rule.availability == RuleAvailability.mastered)
+        .length;
+    final streak = ref.watch(displayedStreakProvider);
+    final best = ref.watch(bestStreakProvider).valueOrNull;
 
-    return Expanded(
-      child: FrostedBox(
-        borderRadius: BorderRadius.circular(18),
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    final figures = [
+      for (final (key, count) in [
+        ('me.words_known', words),
+        ('me.rules_known', rules),
+        ('me.streak', streak),
+      ])
+        _Figure(
+          key: ValueKey(WidgetKeys.profileFigure(key)),
+          value: count == null ? '—' : formatCount(context, count),
+          label: (count == 1 ? '${key}_one' : key).tr(),
+        ),
+    ];
+    return PondCard(
+      child: LayoutBuilder(
+        builder: (context, constraints) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
-              children: [
-                Text(
-                  value,
-                  style: AppTextStyles.grotesk(
-                    32,
-                    FontWeight.w700,
-                  ).copyWith(color: accent),
-                ),
-                if (suffix.isNotEmpty)
-                  Text(
-                    suffix,
-                    // Small text: the accent is only for the large figure.
-                    style: AppTextStyles.fig(
-                      14,
-                      FontWeight.w600,
-                    ).copyWith(color: muted),
-                  ),
-              ],
+            if (isTooNarrow(context, constraints.maxWidth, needed: 250))
+              ...figures
+            else
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final figure in figures) Expanded(child: figure),
+                ],
+              ),
+            const SizedBox(height: 8),
+            Text(
+              (best == 1 ? 'me.best_streak_one' : 'me.best_streak').tr(
+                namedArgs: {
+                  'count': best == null ? '—' : formatCount(context, best),
+                },
+              ),
+              key: const ValueKey(WidgetKeys.profileBestStreak),
+              textAlign: TextAlign.center,
+              style: PondText.caption.copyWith(color: PondPalette.inkSecondary),
             ),
-            const SizedBox(height: 2),
-            Text(label, style: AppTextStyles.caption.copyWith(color: muted)),
           ],
         ),
       ),
@@ -445,74 +315,61 @@ class _StatCard extends StatelessWidget {
   }
 }
 
-// ── Section eyebrow ───────────────────────────────────────────────────────────
+class _Figure extends StatelessWidget {
+  const _Figure({super.key, required this.value, required this.label});
 
-class _Section extends StatelessWidget {
-  const _Section({required this.label});
+  final String value;
   final String label;
 
   @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final muted = isDark ? AppColors.onDarkMuted : AppColors.muted;
-    return Text(label, style: AppTextStyles.eyebrow.copyWith(color: muted));
-  }
+  Widget build(BuildContext context) => MergeSemantics(
+    child: Column(
+      children: [
+        Text(value, style: PondText.headline.copyWith(color: PondPalette.ink)),
+        Text(
+          label,
+          textAlign: TextAlign.center,
+          style: PondText.caption.copyWith(color: PondPalette.inkSecondary),
+        ),
+      ],
+    ),
+  );
 }
 
-// ── Action tile ───────────────────────────────────────────────────────────────
+/// The language of the app, each under its own name. A tap switches it at once
+/// and keeps the dialog open, so that several can be tried: the mark follows.
+/// The button that closes follows the new language, while the name of the
+/// barrier for a screen reader is fixed when the dialog opens (recette V1, A9).
+class _LanguagePickerDialog extends StatelessWidget {
+  const _LanguagePickerDialog();
 
-class _ActionTile extends StatelessWidget {
-  const _ActionTile({
-    super.key,
-    required this.icon,
-    required this.label,
-    required this.onTap,
-    this.destructive = false,
-  });
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-  final bool destructive;
+  static const _codes = ['fr', 'en', 'es', 'de', 'it', 'ja', 'ko'];
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final isDark = cs.brightness == Brightness.dark;
-    final faint = isDark ? AppColors.onDarkFaint : AppColors.faint;
-    final color = destructive ? AppColors.rose : cs.onSurface;
-    final iconBg = destructive
-        ? AppColors.rose.withValues(alpha: 0.1)
-        : cs.outline.withValues(alpha: 0.3);
-
-    return FrostedBox(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      child: Row(
+    // Reading context.locale builds this again when the language changes.
+    final current = context.locale.languageCode;
+    return AlertDialog(
+      title: Text('settings.language_label'.tr()),
+      scrollable: true,
+      content: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: iconBg,
-              borderRadius: BorderRadius.circular(10),
+          for (final code in _codes)
+            PondChoice(
+              label: Languages.autonym(code),
+              selected: current == code,
+              onTap: () => context.setLocale(Locale(code)),
             ),
-            child: Icon(icon, color: color, size: 18),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Text(
-              label,
-              style: AppTextStyles.fig(
-                15,
-                FontWeight.w500,
-              ).copyWith(color: color),
-            ),
-          ),
-          if (!destructive)
-            Icon(Icons.chevron_right_rounded, color: faint, size: 20),
         ],
       ),
+      actions: [
+        TextButton(
+          key: const ValueKey(WidgetKeys.settingsLanguageClose),
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text('common.close'.tr()),
+        ),
+      ],
     );
   }
 }

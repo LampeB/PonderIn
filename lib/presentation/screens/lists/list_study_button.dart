@@ -12,6 +12,7 @@ import '../../../domain/usecases/quiz/get_due_cards_usecase.dart'
 import '../../navigation/shell_route_visibility.dart';
 import '../../providers/quiz/quiz_provider.dart';
 import '../../providers/quiz/session_choices_provider.dart';
+import '../../providers/settings/pond_settings_provider.dart';
 import '../../widgets/pond_card.dart';
 
 /// "24 mots".
@@ -63,7 +64,7 @@ class _ListStudyButtonState extends ConsumerState<ListStudyButton> {
           listId: list.id,
           mode: choices.mode,
           direction: QuizDirectionChoice.both,
-          cardLimit: defaultSessionCount,
+          cardLimit: ref.read(stackSizeProvider),
           distinctCardsOnly: true,
           toStudyOnly: toStudyOnly,
           langA: list.langA,
@@ -83,16 +84,15 @@ class _ListStudyButtonState extends ConsumerState<ListStudyButton> {
     final toStudy = known == null ? 0 : widget.total - known;
     // Each word gives two cards, one each way.
     final asked = toStudy > 0 ? toStudy : widget.total;
-    final whole = asked * 2 <= defaultSessionCount;
+    final stackSize = ref.watch(stackSizeProvider);
+    final whole = asked * 2 <= stackSize;
     return PondMainButton(
       key: const ValueKey(WidgetKeys.listStudy),
       label: switch (asked) {
         _ when whole && known == widget.total => 'lists.review_all'.tr(),
         1 when whole => 'lists.study_words_one'.tr(),
         _ when whole => 'lists.study_words'.tr(namedArgs: {'count': '$asked'}),
-        _ => 'lists.study_cards'.tr(
-          namedArgs: {'count': '$defaultSessionCount'},
-        ),
+        _ => 'lists.study_cards'.tr(namedArgs: {'count': '$stackSize'}),
       },
       onPressed: () => _start(toStudyOnly: toStudy > 0),
     );

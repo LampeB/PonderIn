@@ -42,37 +42,40 @@ void main() {
     await closeFlowApp(tester);
   });
 
-  // SETG-11 (V1-06): the settings have no account, subscription or sign-out
-  // section; the V1 sections are all there.
+  // SETG-11 (V1-06): Me has no account, subscription or sign-out; the V1
+  // settings are all there.
   testWidgets('the V1 settings show no account, subscription or sign-out '
       'section', (tester) async {
     await launchFlowApp(tester);
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
     await tapFlow(tester, byFlowKey(WidgetKeys.navTab('profile')));
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenProfile));
-    await tapFlow(tester, byFlowKey(WidgetKeys.profileTileSettings));
-    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenSettings));
+    for (final key in [
+      WidgetKeys.profilePair,
+      WidgetKeys.profileTileNotifications,
+      WidgetKeys.profileStackSize,
+      WidgetKeys.profileTileVoice,
+      WidgetKeys.profileRipples,
+      WidgetKeys.profileLanguage,
+    ]) {
+      expect(byFlowKey(key), findsOneWidget, reason: key);
+    }
+    Future<void> expectNoAccount() async {
+      expect(byFlowKey(WidgetKeys.profileSignOut), findsNothing);
+      for (final label in [
+        'Compte',
+        'Abonnement',
+        'Premium',
+        'Se déconnecter',
+      ]) {
+        expect(find.textContaining(label), findsNothing, reason: label);
+      }
+    }
 
-    // Each V1 section is reached by scrolling; the last one is the language.
-    for (final label in [
-      'APPARENCE',
-      'AUDIO & VOIX',
-      'NOTIFICATIONS',
-      'LANGUE',
-    ]) {
-      await _scrollSettingsTo(tester, find.text(label));
-      expect(find.text(label), findsOneWidget, reason: label);
-    }
-    // At the bottom of the screen, none of the account sections was built.
-    for (final label in [
-      'COMPTE',
-      'ABONNEMENT',
-      'Passer Premium',
-      'ACTIONS',
-      'Se déconnecter',
-    ]) {
-      expect(find.text(label), findsNothing, reason: label);
-    }
+    await expectNoAccount();
+    await tapFlow(tester, byFlowKey(WidgetKeys.profileTileVoice));
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenVoice));
+    await expectNoAccount();
     await closeFlowApp(tester);
   });
 
@@ -93,21 +96,20 @@ void main() {
     // reminders stay reachable.
     await tapFlow(tester, byFlowKey(WidgetKeys.navTab('profile')));
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenProfile));
-    expect(byFlowKey(WidgetKeys.profileTileSettings), findsOneWidget);
+    expect(byFlowKey(WidgetKeys.profileTileVoice), findsOneWidget);
     expect(byFlowKey(WidgetKeys.profileTileNotifications), findsOneWidget);
-    expect(find.text('PRÉFÉRENCES'), findsOneWidget);
     expect(byFlowKey(WidgetKeys.profileSignOut), findsNothing);
-    for (final label in ['Passer Premium', 'ABONNEMENT', 'COMPTE']) {
-      expect(find.text(label), findsNothing, reason: label);
+    for (final label in ['Premium', 'Abonnement', 'Compte']) {
+      expect(find.textContaining(label), findsNothing, reason: label);
     }
-    // No name: no @username line and an icon instead of an initial.
+    // No name: no @username line, the title is the name of the tab.
     expect(find.byKey(const Key('profile_username')), findsNothing);
     expect(find.textContaining('@'), findsNothing);
     expect(find.text('?'), findsNothing);
     expect(
       find.descendant(
         of: byFlowKey(WidgetKeys.screenProfile),
-        matching: find.byIcon(Icons.person_rounded),
+        matching: find.text('moi'),
       ),
       findsOneWidget,
     );
@@ -194,20 +196,4 @@ Future<void> _dismissMenu(WidgetTester tester, Finder item) async {
   await tester.sendKeyEvent(LogicalKeyboardKey.escape);
   await settleFlow(tester);
   expect(item, findsNothing);
-}
-
-/// Scrolls the settings list down until [target] is built and on screen.
-Future<void> _scrollSettingsTo(WidgetTester tester, Finder target) async {
-  final list = find.descendant(
-    of: byFlowKey(WidgetKeys.screenSettings),
-    matching: find.byType(Scrollable),
-  );
-  for (
-    var step = 0;
-    step < 40 && target.hitTestable().evaluate().isEmpty;
-    step++
-  ) {
-    await tester.drag(list.first, const Offset(0, -200));
-    await settleFlow(tester);
-  }
 }

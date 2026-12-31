@@ -3,6 +3,7 @@ import '../../../data/datasources/local/app_database.dart';
 import '../../../data/datasources/local/daos/quiz_session_dao.dart';
 import '../../../domain/entities/quiz_session.dart';
 import 'quiz_provider.dart';
+import 'session_words.dart';
 import '../profile/local_profile_provider.dart';
 import '../lists/vocabulary_provider.dart'
     show appDatabaseProvider, progressDaoProvider;
@@ -16,17 +17,18 @@ final quizSessionDaoProvider = Provider<QuizSessionDao>(
 // ── Totals over the whole history ────────────────────────────────────────────
 
 final statsTotalsProvider =
-    FutureProvider.autoDispose<({int sessions, int cards})>((ref) async {
+    FutureProvider.autoDispose<({int sessions, int cards, int correct})>((
+      ref,
+    ) async {
       final userId = ref.watch(localOwnerIdProvider) ?? '';
-      if (userId.isEmpty) return (sessions: 0, cards: 0);
+      if (userId.isEmpty) return (sessions: 0, cards: 0, correct: 0);
       return ref.read(quizSessionDaoProvider).getTotals(userId);
     });
 
 // ── Words mastered now ───────────────────────────────────────────────────────
 
-/// Counted live in the word progress, for Statistics and the profile: a
-/// session's summary would keep counting the words of a list reset or deleted
-/// since (STAT-03, STAT-12). An error when the count cannot be read.
+/// Counted live in the word progress, for My sessions: a session's summary
+/// would keep counting the words of a list reset or deleted since (STAT-03). An error when the count cannot be read.
 final masteredWordsProvider = StreamProvider.autoDispose<int>((ref) {
   final userId = ref.watch(localOwnerIdProvider) ?? '';
   if (userId.isEmpty) return Stream.value(0);
@@ -108,4 +110,5 @@ QuizSession _rowToSession(QuizSessionsTableData r) => QuizSession(
   durationSeconds: r.durationSeconds,
   masteredWordCount: r.masteredWordCount,
   completedAt: r.completedAt,
+  words: decodeSessionWords(r.words),
 );

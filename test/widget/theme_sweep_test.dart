@@ -36,9 +36,9 @@ import 'package:ponderin/presentation/screens/onboarding/auth_screen.dart';
 import 'package:ponderin/presentation/screens/onboarding/welcome_screen.dart';
 import 'package:ponderin/presentation/screens/profile/profile_screen.dart';
 import 'package:ponderin/presentation/screens/quiz/quiz_screen.dart';
-import 'package:ponderin/presentation/screens/settings/settings_screen.dart';
+import 'package:ponderin/presentation/screens/settings/voice_settings_screen.dart';
 import 'package:ponderin/presentation/screens/social/social_screen.dart';
-import 'package:ponderin/presentation/screens/stats/stats_screen.dart';
+import 'package:ponderin/presentation/screens/sessions/sessions_screen.dart';
 import 'package:ponderin/presentation/widgets/app_shell.dart';
 import 'package:ponderin/presentation/widgets/pond_water.dart';
 import 'package:ponderin/services/audio/audio_player_service.dart';
@@ -224,7 +224,9 @@ void main() {
     quizHistoryProvider.overrideWith((ref) async => const []),
     masteredOverTimeProvider.overrideWith((ref) async => const []),
     masteredWordsProvider.overrideWith((ref) => Stream.value(0)),
-    statsTotalsProvider.overrideWith((ref) async => (sessions: 0, cards: 0)),
+    statsTotalsProvider.overrideWith(
+      (ref) async => (sessions: 0, cards: 0, correct: 0),
+    ),
     connectivityStreamProvider.overrideWith(
       (ref) => Stream.value([ConnectivityResult.wifi]),
     ),
@@ -236,13 +238,13 @@ void main() {
       'ListDetailScreen',
       () => const ListDetailScreen(listId: 'missing'),
     ),
-    _ScreenSpec('SettingsScreen', () => const SettingsScreen()),
+    _ScreenSpec('VoiceSettingsScreen', () => const VoiceSettingsScreen()),
     _ScreenSpec(
       'NotificationSettingsScreen',
       () => const NotificationSettingsScreen(),
     ),
     _ScreenSpec('ProfileScreen', () => const ProfileScreen()),
-    _ScreenSpec('StatsScreen', () => const StatsScreen()),
+    _ScreenSpec('SessionsScreen', () => const SessionsScreen()),
     _ScreenSpec('SocialScreen', () => const SocialScreen()),
     _ScreenSpec('AuthScreen', () => const AuthScreen()),
     _ScreenSpec('WelcomeScreen', () => const WelcomeScreen(), settle: false),

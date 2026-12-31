@@ -13,6 +13,12 @@
 > **31 December 2026, pond charter PR 10.** The fourth tab is called **Pond**
 > (`/pond`) and replaces the Progress tab, at the same place. The statistics and
 > the session history (`/stats`) are opened from the profile.
+>
+> **31 December 2026, pond charter PR 11.** The tabs are Today, Path, Pond,
+> Lists, Me, in this order. **Me** (`/profile`) replaces the profile and the
+> settings page; **My sessions** (`/sessions`) replaces the statistics, and each
+> session opens its summary (`/sessions/:sessionId`). The voice settings have
+> their own page (`/voice`).
 
 ## Decided (user, 2026-08-07)
 - One GENERAL header and one GENERAL footer menu, shared components
@@ -114,7 +120,7 @@ and V2. Hiding is not the only measure: the routes are absent, the caps are not
 checked, and V1-05 removed the store SDK and the link declarations
 ([native boundary](../../decisions/2026-12-19-v1-native-boundary.md)).
 
-- **Tabs**: five equal slots (Today, Vocabulary, Path, Pond, Profile). No
+- **Tabs**: five equal slots (Today, Path, Pond, Lists, Me). No
   Friends tab.
 - **Routes**: `/social`, `/paywall` and `/import` (shared-link import) do not
   exist. The subscription offer screen left the code with the store SDK
@@ -127,12 +133,13 @@ checked, and V1-05 removed the store SDK and the link declarations
   closes the app, with no confirmation (standard Android behaviour).
 - **Links**: none. The app declares no `ponderin://` link (no Android intent
   filter, no iOS URL scheme) and does not listen for one (V1-05).
-- **Profile**: avatar with a person icon, no name and no `@username`; streak,
-  statistics, then a "Preferences" section (`profile.section_preferences`)
-  with Settings and Notifications. No subscription card and no sign-out.
-- **Settings**: Appearance, Audio & voice, Notifications, Language (plus the
-  STT lab in diagnostic builds). No Account, Subscription or Actions
-  (sign-out) section. On Android, Audio & voice has a "Speech model (142 MB)"
+- **Me**: words known, rules known, days in a row and the longest streak; My
+  sessions; learning (languages, reminders, stack size, voice and listening);
+  display (theme, ripples, app language), plus the STT lab in diagnostic builds.
+  No name, no `@username`, no subscription and no sign-out: the name and the
+  sign-out come back with accounts.
+- **Voice and listening**: speed, pitch, tolerance, listening time and speech
+  engine. On Android, it also has a "Speech model (142 MB)"
   row: the consent to the Whisper download (V1-23). It shows Off until the
   user allows the download. A voice or hands-free quiz under Race asks before
   the session starts while the model is missing and no answer is saved; a

@@ -271,6 +271,7 @@ void main() {
       expect(await container.read(statsTotalsProvider.future), (
         sessions: 101,
         cards: 1010,
+        correct: 808,
       ));
     },
   );

@@ -455,6 +455,18 @@ void main() {
       await unmountScreen(tester);
     });
 
+    testWidgets('follows the size of a stack set in Me', (tester) async {
+      SharedPreferences.setMockInitialValues({'settings_stack_size': 10});
+      await openDetail(
+        tester,
+        words: [for (var i = 0; i < 6; i++) ('mot $i', '단어 $i')],
+      );
+      await tester.tap(find.text('Étudier 10 cartes'));
+      await tester.pumpAndSettle();
+      expect(quizzes.single.cardLimit, 10);
+      await unmountScreen(tester);
+    });
+
     testWidgets('names the cards of the session when the words are more than '
         'it can hold', (tester) async {
       List<(String, String)> words(int count) => [

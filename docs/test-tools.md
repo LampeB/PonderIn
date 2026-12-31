@@ -29,7 +29,7 @@ following the [decision of 5 December](decisions/2026-12-05-test-tools-screen.md
 
 ## Opening the screen
 
-A two-finger long press on the Settings page (Profile, then Settings), and only
+A two-finger long press on Me, the last tab, and only
 there (Thomas's choice of 9 December: that way no quiz or lesson is open under
 the screen): two fingers down for 1.5 s without moving more than 20 px
 (`TwoFingerLongPress`, placed at the root by `MaterialApp.router.builder`). It
@@ -38,7 +38,7 @@ and swiping do not change. When it fires, it cancels its two pointers, so the
 tap started under the fingers does not arrive. A long press under the fingers
 (about 0.5 s) still fires first: the test screen then opens on top. A pinch, a
 two-finger scroll, a third finger or a lifted finger cancel it. Anywhere other
-than Settings, or while the local profile is not ready yet, the gesture
+than on Me, or while the local profile is not ready yet, the gesture
 does nothing. While
 "Marquer connue" (mark as known) or "Remettre à zéro" (reset) runs, the screen
 does not close. The route is `/test-tools`, outside the shell. Since V1-04 the app

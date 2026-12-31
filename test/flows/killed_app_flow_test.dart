@@ -202,11 +202,8 @@ void main() {
     expect(await _grades(app.db), graded);
     // LIFE-11: the interrupted session is not recorded as a finished one.
     expect(await app.db.select(app.db.quizSessionsTable).get(), isEmpty);
-    await openFlowStatistics(tester);
-    await pumpUntilFound(
-      tester,
-      find.text("Aucune session pour l'instant.\nCommence un quiz !"),
-    );
+    await openFlowSessions(tester);
+    await pumpUntilFound(tester, find.text('Aucune séance pour l’instant.'));
     await closeFlowApp(tester);
   });
 }
