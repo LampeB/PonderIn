@@ -109,6 +109,7 @@ void main() {
                 '/path',
                 '/pond',
                 '/profile',
+                '/stats',
               ])
                 GoRoute(path: path, builder: (_, _) => const Text('Content')),
             ],
@@ -190,6 +191,17 @@ void main() {
           closeTo(64, .1),
         );
       }
+      // The statistics are opened from the profile: its tab is the active one.
+      router.go('/stats');
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .getSemantics(find.byKey(ValueKey(WidgetKeys.navTab('profile'))))
+            .getSemanticsData()
+            .flagsCollection
+            .isSelected,
+        Tristate.isTrue,
+      );
       expect(tester.takeException(), isNull);
       semantics.dispose();
     },

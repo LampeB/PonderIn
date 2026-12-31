@@ -60,18 +60,17 @@ class _PondScreenState extends ConsumerState<PondScreen> {
   Widget build(BuildContext context) {
     final pair = ref.watch(defaultPairProvider);
     final words = _kind == PadKind.word;
-    final AsyncValue<List<_Leaf>> read = words
-        ? ref
-              .watch(pondWordsProvider(pair))
-              .whenData((words) => [for (final word in words) _word(word)])
-        : ref
-              .watch(ruleStatusesProvider(pair.$2))
-              .whenData(
-                (rules) => [
-                  for (final (i, rule) in rules.indexed) _rule(i, rule),
-                ],
-              );
-    final leaves = read.valueOrNull;
+    // While a pond is read again, its leaves stay in place.
+    final AsyncValue<List<Object>> read = words
+        ? ref.watch(pondWordsProvider(pair))
+        : ref.watch(ruleStatusesProvider(pair.$2));
+    final leaves = switch (read.valueOrNull) {
+      final List<PondWord> words => [for (final word in words) _word(word)],
+      final List<RuleStatus> rules => [
+        for (final (i, rule) in rules.indexed) _rule(i, rule),
+      ],
+      _ => null,
+    };
     final touched = leaves
         ?.where((leaf) => leaf.id == _touched[_kind])
         .firstOrNull;
@@ -201,7 +200,7 @@ class _PondScreenState extends ConsumerState<PondScreen> {
       name: status.rule.title(uiLocaleCode(context)),
       // Every lesson belongs to Level 1, as on the Path.
       under: 'pond.lesson'.tr(namedArgs: {'n': '${index + 1}', 'level': '1'}),
-      state: (known ? 'pond.rule_known' : 'list_detail.word_to_study').tr(),
+      state: (known ? 'pond.rule_known' : 'pond.rule_to_study').tr(),
       where: null,
     );
   }

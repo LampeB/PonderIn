@@ -682,7 +682,7 @@ app starts); device voice and the OS reminder scheduler are recording fakes.
   starter lists offline; for each of the six V1 directions, choosing it seeds
   its lists and a first flashcard session completes and is recorded
 - `quiz_history_flow_test.dart`: a session with mistakes shows its score, then
-  appears with that score in the Progress history
+  appears with that score in the history of the statistics
 - `grammar_lesson_flow_test.dart`: a locked lesson leads to its vocabulary;
   once that vocabulary is known, the lesson opens and its typed drill counts
   toward rule mastery
@@ -841,7 +841,7 @@ journey is a `group` of six tests (`small`, `phone`, `tablet` × `light`,
   the lists screen with its import link), then a list the learner makes (its
   form, empty, the add dialog, its words, its edit mode, its menu with export, the session set-up)
 - `session_golden_test.dart`: a card session (question, answer, summary),
-  then the home screen with its streak the statistics and the two ponds; a written
+  then the home screen with its streak, the statistics and the two ponds; a written
   session (question, right and wrong answer); a voice question; a hands-free
   session paused
 - `review_golden_test.dart`: a starter list, then its cards due on the home

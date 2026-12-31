@@ -517,6 +517,7 @@
   "pond.touch_word": "Tippe auf ein Blatt, um sein Wort zu sehen.",
   "pond.touch_rule": "Tippe auf ein Blatt, um seine Regel zu sehen.",
   "pond.rule_known": "Bekannt",
+  "pond.rule_to_study": "Zu lernen",
   "pond.lesson": "Lektion {n} von Stufe {level}",
   "pond.review_today": "heute zu wiederholen",
   "pond.review_tomorrow": "nächste Wiederholung morgen",

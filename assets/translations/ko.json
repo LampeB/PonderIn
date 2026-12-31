@@ -654,6 +654,7 @@
   "pond.touch_word": "잎을 누르면 단어가 보여요.",
   "pond.touch_rule": "잎을 누르면 문법이 보여요.",
   "pond.rule_known": "아는 문법",
+  "pond.rule_to_study": "공부할 문법",
   "pond.lesson": "{level}단계 레슨 {n}",
   "pond.review_today": "오늘 복습",
   "pond.review_tomorrow": "다음 복습은 내일",

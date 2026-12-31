@@ -654,6 +654,7 @@
   "pond.touch_word": "Touche une feuille pour voir son mot.",
   "pond.touch_rule": "Touche une feuille pour voir sa règle.",
   "pond.rule_known": "Connue",
+  "pond.rule_to_study": "À étudier",
   "pond.lesson": "Leçon {n} du niveau {level}",
   "pond.review_today": "à revoir aujourd’hui",
   "pond.review_tomorrow": "prochaine révision demain",

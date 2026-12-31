@@ -347,8 +347,8 @@ the repository) show the look and change no rule of the app by themselves:
   - The Pond is the fourth tab, at `/pond`, in the place of Progress. The
     **statistics** keep their screen (figures, chart, recent sessions), opened
     from the profile until PR 11 brings My sessions.
-  - It shows the pair on display: one leaf per word of its lists, in their
-    order, with the figures of Today (HOME-20). A rule is known once its lesson
+  - It shows the pair on display: one leaf per word of its lists, the oldest
+    list first, with the figures of Today (HOME-20). A rule is known once its lesson
     is learnt.
   - The **second sign** of a known word is the tick of the lists and of the
     Path; a word to study has none. The figures at the top show both leaves, and

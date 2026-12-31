@@ -517,6 +517,7 @@
   "pond.touch_word": "葉をタップすると単語が見えます。",
   "pond.touch_rule": "葉をタップすると文法が見えます。",
   "pond.rule_known": "覚えた",
+  "pond.rule_to_study": "これから学ぶ",
   "pond.lesson": "レベル{level}・レッスン{n}",
   "pond.review_today": "今日復習",
   "pond.review_tomorrow": "次の復習は明日",

@@ -7,6 +7,7 @@ import 'dart:ui' show PictureRecorder;
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ponderin/core/theme/pond_palette.dart';
@@ -20,6 +21,7 @@ import 'package:ponderin/presentation/screens/pond/pond_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../helpers/cut_texts.dart';
+import '../../helpers/interface_language.dart';
 import '../../helpers/pump_screen.dart';
 
 PondWord _word(
@@ -84,6 +86,7 @@ void main() {
     WidgetTester tester, {
     Stream<List<PondWord>> Function()? read,
     Future<List<RuleStatus>> Function()? readRules,
+    Override? ruleStatuses,
     ThemeMode themeMode = ThemeMode.light,
   }) => pumpScreen(
     tester,
@@ -93,9 +96,10 @@ void main() {
       pondWordsProvider.overrideWith(
         (ref, pair) => read?.call() ?? Stream.value(words),
       ),
-      ruleStatusesProvider.overrideWith(
-        (ref, lang) => readRules?.call() ?? Future.value(rules),
-      ),
+      ruleStatuses ??
+          ruleStatusesProvider.overrideWith(
+            (ref, lang) => readRules?.call() ?? Future.value(rules),
+          ),
     ],
     routes: [
       GoRoute(
@@ -159,6 +163,46 @@ void main() {
     await tester.tap(byKey(WidgetKeys.pondRules));
     await tester.pumpAndSettle();
     expect(onCard('Le présent poli'), findsOneWidget);
+  });
+
+  testWidgets('in Korean, a rule to study is not called a word', (
+    tester,
+  ) async {
+    final korean = interfaceTranslations('ko');
+    loadTestLocalization('ko', korean);
+    addTearDown(initTestLocalization);
+    await open(tester);
+    await tester.tap(byKey(WidgetKeys.pondRules));
+    await tester.pumpAndSettle();
+    await tester.tap(pad('Le présent poli'));
+    await tester.pumpAndSettle();
+    expect(onCard('공부할 문법'), findsOneWidget);
+    expect(find.textContaining(korean['pond.words']!), findsOneWidget);
+  });
+
+  testWidgets('the leaves stay in place while the rules are read again', (
+    tester,
+  ) async {
+    final progress = StateProvider((ref) => 0);
+    final again = Completer<List<RuleStatus>>();
+    await open(
+      tester,
+      ruleStatuses: ruleStatusesProvider.overrideWith(
+        (ref, lang) =>
+            ref.watch(progress) == 0 ? Future.value(rules) : again.future,
+      ),
+    );
+    await tester.tap(byKey(WidgetKeys.pondRules));
+    await tester.pumpAndSettle();
+    ProviderScope.containerOf(
+      tester.element(find.byType(PondScreen)),
+    ).read(progress.notifier).state++;
+    await tester.pump();
+    await tester.pump();
+    expect(find.byType(PondPad), findsNWidgets(3));
+    again.complete(rules.sublist(0, 2));
+    await tester.pumpAndSettle();
+    expect(find.byType(PondPad), findsNWidgets(2));
   });
 
   testWidgets('the state of a leaf is told by a screen reader', (tester) async {

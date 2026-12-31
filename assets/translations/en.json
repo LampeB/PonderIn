@@ -654,6 +654,7 @@
   "pond.touch_word": "Touch a leaf to see its word.",
   "pond.touch_rule": "Touch a leaf to see its rule.",
   "pond.rule_known": "Known",
+  "pond.rule_to_study": "To study",
   "pond.lesson": "Lesson {n} of level {level}",
   "pond.review_today": "to review today",
   "pond.review_tomorrow": "next review tomorrow",
