@@ -165,12 +165,11 @@ mean that the exit definition of the complete V0 loop is met
   for audio to stop waits to get its own route back before popping it.
 - The sign-up and sign-in actions of the welcome screen, then the form
   submission, are buttons reachable with Tab and Enter.
-- The two icon controls of the list footer have distinct localised names
-  for screen readers. Their backgrounds, like that of the welcome screen's
-  sign-in button, are explicit in both themes: the light
-  ink no longer sits on a translucent white background in dark theme.
-  Edit and Delete on each word are also focusable
-  48-pixel buttons, named in the three locales with the word concerned. The preview
+- The background of the welcome screen's sign-in button is explicit in both
+  themes: the light ink no longer sits on a translucent white background in dark
+  theme. Since 31 December the list has no footer controls; in its edit mode,
+  Edit, Delete and Move on each word are focusable 48-pixel buttons, named in the
+  three locales with the word concerned. The preview
   of an existing empty list invites the user to add words to that list.
 - Authentication errors are translated in the interface from
   language-independent patterns (credentials, username/e-mail already used,

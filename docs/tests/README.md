@@ -821,7 +821,7 @@ app starts); device voice and the OS reminder scheduler are recording fakes.
 - `v1_scope_flow_test.dart`: a first launch without an account opens on the
   home screen with a new local profile; since V1-06 no screen outside V1: the
   settings have no account, subscription or sign-out section; the profile,
-  the add-word dialog, a list's menu and the lists screen offer no sign-out,
+  the add-word dialog, a list's menu offer no sign-out,
   Premium, AI or share link; `/social`, `/paywall` and `/import` show the
   not-found page; a fourth own list is created (the word cap is checked in
   `test/integration/paywall_gate_test.dart`); since V1-05 the app makes no call to the link plugin (no `ponderin://` link listened for)

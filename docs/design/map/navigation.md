@@ -144,8 +144,8 @@ checked, and V1-05 removed the store SDK and the link declarations
   consent to send a spoken answer to the phone's speech service after the
   engine that listens on the phone failed, or when it has none (VOICE-19); told to stay offline for a language installed in it, that service needs no consent (VOICE-22). It shows "Stay offline" until the learner
   accepts, there or in the question a voice or hands-free quiz asks once.
-- **Lists**: no AI translation in the add-word dialog, no "AI suggestions" in
-  a list's menu, no "Share link" in the list of lists. Export and import of a
+- **Lists**: no AI translation in the add-word dialog, no "AI suggestions" nor
+  "Share link" in a list's menu. Export and import of a
   file stay.
 - **Caps**: no commercial cap (lists, words per list); the 4th list is
   created like the others (`commercialLimitsProvider`).

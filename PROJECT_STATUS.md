@@ -209,13 +209,8 @@ screens listed below, except social and payment, which are not in V1.
   FR/EN/KO. The audit of the other review flows is still to complete.
 - The splash still has no light variant (pond charter PR 13).
 - The scrolling of Today and Prepare a session is signalled; generalising the dive-ins is still to finish.
-- Migrate the screens not included: global library,
+- Migrate the screens not included:
   profile, settings, shell/navigation, social and payment.
-- On a phone screen, the "New list" button covers the middle of the last card
-  of the Lists tab (bottom margin too short), and a newly created list can end
-  up there (sorting to the second with no second criterion); found by the
-  `word_change_flow_test` journey on 4 December, to fix in a PR that touches
-  `lib/`.
 
 ### V1 acceptance testing on a phone (5 December 2026)
 

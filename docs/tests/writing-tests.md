@@ -367,10 +367,10 @@ When a spec needs something the steps don't cover:
 - **Fresh process**: Android Test Orchestrator gives each scenario a new
   process, without wiping the app data; `isolatedPatrolTest` resets the
   database, preferences, app folders and notifications instead. `isolatedPatrolTest` rejects process reuse.
-- **Padding**: a session started from Today or from Prepare a session never
-  repeats a card: a one-word list gives one card per direction, and N cards need
-  N words. The two buttons of a list (cards, hands-free) still repeat a short
-  list up to 10 cards. Keep N small in CI (`TEST_CARD_LIMIT`).
+- **Padding**: a session started from Today, from Prepare a session or from the
+  button of a list never repeats a card: a one-word list gives one card per direction, and N cards need
+  N words. Only Hands-free, in the menu of a list, still repeats a short list
+  up to 10 cards. Keep N small in CI (`TEST_CARD_LIMIT`).
 - **Per-card cost**: each card is real wall-clock on the emulator (~seconds).
   Don't write 50-card CI sessions — a handful proves the lifecycle.
 - **Timeouts**: the loop steps poll a bounded number of iterations and `then`

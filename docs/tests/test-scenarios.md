@@ -409,7 +409,7 @@ is a `WidgetKeys` constant wired into the widget on both sides.
 - `when.choosesCardCount(int n)` — key `startCount` already exists (4.3.14).
 - `when.switchesToKeyboardInVoice()` / `when.typesCurrentAnswer(word)` — keys `voiceKeyboard`, `ecrireInput` exist (4.3.12).
 - `when.skipsHandsFreeCard()` / `when.repeatsHandsFreeCard()` — keys `hfSkip`, `hfRepeat` exist (4.3.13).
-- `when.renamesList(old, new)` / `when.exportsList()` — need rename/export menu keys (4.2.7/4.2.9).
+- `when.renamesList(old, new)` / `when.exportsList()` — keys `listDetailRename`, `listDetailExport` exist (4.2.7/4.2.9).
 - `when.signsOut()` — outside V1, in `patrol_test/accounts/helpers/account.dart` (4.1.6).
 - `when.submitsSignUp({email, username, password})` — keys on auth fields (4.1.5).
 - `when.opensSettings()` / `when.choosesTheme()` / `when.opensNotificationSettings()` (4.5).
@@ -421,7 +421,7 @@ is a `WidgetKeys` constant wired into the widget on both sides.
 - `then.listExists(name)` (4.8); `then.statsShowRecentSession(mode, percent)` (4.6); `then.themeIs(...)` (4.5).
 
 **New `WidgetKeys` constants needed:**
-`paywallRoot`, profile `signOut`, list-menu `rename`/`export`, auth `emailField`/`usernameField`/`passwordField`/`submit`, settings `themeOption(...)`/`localeOption(...)`, notification `dailyToggle`/`streakToggle`, stats `sessionRow`/summary chips, social `tabFriends`/`tabLeaderboard`/`periodTab(...)`.
+`paywallRoot`, profile `signOut`, auth `emailField`/`usernameField`/`passwordField`/`submit`, settings `themeOption(...)`/`localeOption(...)`, notification `dailyToggle`/`streakToggle`, stats `sessionRow`/summary chips, social `tabFriends`/`tabLeaderboard`/`periodTab(...)`.
 
 **Build defines already available** (how-to §2.5): `TEST_EMAIL`, `TEST_PASSWORD`,
 `SIMULATE_SPEECH`, `TEST_LOCALE=fr`, `TEST_MODE`, `TEST_CARD_LIMIT`. A freemium
