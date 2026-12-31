@@ -729,9 +729,9 @@ void main() {
     });
   }
 
-  // STAT-09 (V1-12, fixed): Back returns to the profile when Progress was
-  // pushed from it; as a root tab there is no Back to fail.
-  group('Back from Progress', () {
+  // STAT-09 (V1-12, fixed): Back returns to the profile, from which the
+  // statistics are opened.
+  group('Back from the statistics', () {
     List<Override> overrides() => [
       ...signedInAs(_user()),
       isPremiumProvider.overrideWithValue(false),

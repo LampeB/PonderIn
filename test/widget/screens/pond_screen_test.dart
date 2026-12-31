@@ -210,6 +210,18 @@ void main() {
     await open(tester);
     await tester.tap(pad('chien'));
     await tester.pumpAndSettle();
+    // The card speaks when its leaf changes.
+    expect(
+      tester.getSemantics(
+        find
+            .descendant(
+              of: byKey(WidgetKeys.pondInfo),
+              matching: find.byType(Semantics),
+            )
+            .first,
+      ),
+      isSemantics(isLiveRegion: true),
+    );
     for (final (id, label) in [
       ('chat', '고양이, chat. Connu, prochaine révision dans 9 jours'),
       ('chien', '개, chien. À étudier'),
@@ -299,11 +311,27 @@ void main() {
     }
 
     // The two ponds, then the leaves.
-    for (var i = 0; i < 4; i++) {
+    for (var i = 0; i < 2; i++) {
       await press(LogicalKeyboardKey.tab);
     }
-    await press(LogicalKeyboardKey.enter);
-    expect(onCard('chien'), findsOneWidget);
+    for (final word in words) {
+      await press(LogicalKeyboardKey.tab);
+      await press(LogicalKeyboardKey.enter);
+      expect(onCard(word.base!), findsOneWidget);
+    }
+  });
+
+  testWidgets('while it is read for the first time, the pond says so', (
+    tester,
+  ) async {
+    final reading = StreamController<List<PondWord>>();
+    addTearDown(reading.close);
+    await open(tester, read: () => reading.stream);
+    expect(find.text('pond.loading'.tr()), findsOneWidget);
+    expect(byKey(WidgetKeys.pondRetry), findsNothing);
+    reading.add(words);
+    await tester.pumpAndSettle();
+    expect(find.byType(PondPad), findsNWidgets(4));
   });
 
   testWidgets('without a word, the pond says so and opens the lists', (

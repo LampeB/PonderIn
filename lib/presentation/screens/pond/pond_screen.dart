@@ -377,38 +377,43 @@ class _Info extends StatelessWidget {
       constraints: BoxConstraints(maxHeight: maxHeight),
       child: PondCard(
         key: const ValueKey(WidgetKeys.pondInfo),
-        child: SingleChildScrollView(
-          child: SizedBox(
-            width: double.infinity,
-            child: leaf == null
-                ? Text(
-                    hint,
-                    style: PondText.body.copyWith(
-                      color: PondPalette.inkSecondary,
-                    ),
-                  )
-                : Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      PondWordRow(
-                        target: leaf.name,
-                        base: leaf.under ?? '',
-                        known: leaf.known,
-                        sayState: false,
-                        stacked: true,
+        child: Semantics(
+          // The review and the list of a leaf are told here only.
+          container: true,
+          liveRegion: true,
+          child: SingleChildScrollView(
+            child: SizedBox(
+              width: double.infinity,
+              child: leaf == null
+                  ? Text(
+                      hint,
+                      style: PondText.body.copyWith(
+                        color: PondPalette.inkSecondary,
                       ),
-                      Text(
-                        leaf.state,
-                        style: caption.copyWith(
-                          color: leaf.known
-                              ? PondPalette.knownOnPaper
-                              : PondPalette.toStudyOnPaper,
+                    )
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        PondWordRow(
+                          target: leaf.name,
+                          base: leaf.under ?? '',
+                          known: leaf.known,
+                          sayState: false,
+                          stacked: true,
                         ),
-                      ),
-                      if (leaf.where case final where?)
-                        Text(where, style: caption),
-                    ],
-                  ),
+                        Text(
+                          leaf.state,
+                          style: caption.copyWith(
+                            color: leaf.known
+                                ? PondPalette.knownOnPaper
+                                : PondPalette.toStudyOnPaper,
+                          ),
+                        ),
+                        if (leaf.where case final where?)
+                          Text(where, style: caption),
+                      ],
+                    ),
+            ),
           ),
         ),
       ),
