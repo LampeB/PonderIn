@@ -86,7 +86,7 @@ void main() {
     expect(await _imported(app.db), isNull);
     picker.paths.add(export.path);
     await _import(tester);
-    await pumpUntilFound(tester, find.text(_market));
+    await scrollListsTo(tester, find.text(_market));
     expect(await _imported(app.db), _whole);
     await closeFlowApp(tester);
   });
@@ -142,7 +142,7 @@ void main() {
     app = await relaunchFlowApp(tester, app, killedAt: midway);
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
     await tapFlow(tester, byFlowKey(WidgetKeys.navTab('lists')));
-    await pumpUntilFound(tester, find.byKey(ValueKey(id)));
+    await scrollListsTo(tester, find.byKey(ValueKey(id)));
     await tapUncovered(tester, find.text(_market));
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenListDetail));
     for (final (french, korean) in _words) {

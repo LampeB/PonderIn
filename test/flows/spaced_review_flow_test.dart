@@ -121,7 +121,7 @@ void main() {
     app = await relaunchFlowApp(tester, app);
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
     await tapFlow(tester, byFlowKey(WidgetKeys.navTab('lists')));
-    await pumpUntilFound(tester, find.text('Au marché'));
+    await scrollListsTo(tester, find.text('Au marché'));
     await tapUncovered(tester, find.text('Au marché'));
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenListDetail));
     await _practiceOpenList(tester);

@@ -110,7 +110,7 @@ const _list = 'Au marché';
 
 Future<void> _openList(WidgetTester tester) async {
   await tapFlow(tester, byFlowKey(WidgetKeys.navTab('lists')));
-  await pumpUntilFound(tester, find.text(_list));
+  await scrollListsTo(tester, find.text(_list));
   await settleFlow(tester);
   await tapUncovered(tester, find.text(_list));
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenListDetail));

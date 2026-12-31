@@ -271,7 +271,7 @@ V1 has no account: these scenarios wait for V2 and fail until then.
 | 4.2.6 | Cancel delete leaves the word | 🆕 (add `when.cancelsWordDelete()` — key the dialog Cancel) |
 | 4.2.7 | **Rename list** in the edit mode of the list → new name shown | ✅ `lists_pond_test.dart` (host) |
 | 4.2.8 | **Add a second word** (multi-concept, not just one-word) | ✅ §4.9 (journey adds two words) |
-| 4.2.9 | **Export list** → share/export sheet appears | 🔧 `when.exportsList()`, key on export action |
+| 4.2.9 | **Export list** → share/export sheet appears | 🔧 `when.exportsList()`, key `listDetailExport` |
 
 ### 4.3 Quiz modes — `quiz_test.dart` (the main event)
 Happy/sad paths per mode are covered. Gaps are: the **KO→FR direction**, **mixed

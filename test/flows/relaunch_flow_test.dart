@@ -15,16 +15,7 @@ void main() {
   testWidgets('a new list, its words, a finished session and its review '
       'dates are all back after a relaunch', (tester) async {
     var app = await launchFlowApp(tester, databaseFile: flowDatabaseFile());
-    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
-
-    await tapFlow(tester, byFlowKey(WidgetKeys.navTab('lists')));
-    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenLists));
-    await tapFlow(tester, byFlowKey(WidgetKeys.listsFab));
-    await tester.enterText(byFlowKey(WidgetKeys.listNameField), 'Au café');
-    await tapFlow(tester, byFlowKey(WidgetKeys.listNameConfirm));
-    await pumpUntilFound(tester, find.text('Au café'));
-    await tapFlow(tester, find.text('Au café'));
-    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenListDetail));
+    await openNewFlowList(tester, 'Au café');
     for (final (french, korean) in [('café', '커피'), ('thé', '차')]) {
       await tapFlow(tester, byFlowKey(WidgetKeys.listDetailAddWord));
       await pumpUntilFound(tester, byFlowKey(WidgetKeys.addWordFr));
@@ -52,8 +43,8 @@ void main() {
 
     // LIFE-01 and LIFE-02: the list and its words show again.
     await tapFlow(tester, byFlowKey(WidgetKeys.navTab('lists')));
-    await pumpUntilFound(tester, find.text('Au café'));
-    await tapFlow(tester, find.text('Au café'));
+    await scrollListsTo(tester, find.text('Au café'));
+    await tapUncovered(tester, find.text('Au café'));
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenListDetail));
     for (final word in ['café', '커피', 'thé', '차']) {
       expect(find.text(word), findsWidgets, reason: word);
@@ -77,7 +68,7 @@ void main() {
     var app = await launchFlowApp(tester, databaseFile: flowDatabaseFile());
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
     await tapFlow(tester, byFlowKey(WidgetKeys.navTab('lists')));
-    await pumpUntilFound(tester, find.text('Salutations & politesse'));
+    await scrollListsTo(tester, find.text('Salutations & politesse'));
 
     // LIFE-08: the learner rewrites the first greeting of a starter list.
     final greetings = await _liveList(app, 'Salutations & politesse');
@@ -111,7 +102,7 @@ void main() {
     app = await relaunchFlowApp(tester, app);
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
     await tapFlow(tester, byFlowKey(WidgetKeys.navTab('lists')));
-    await pumpUntilFound(tester, find.text('Salutations & politesse'));
+    await scrollListsTo(tester, find.text('Salutations & politesse'));
     await settleFlow(tester);
 
     // LIFE-07: the same lists, none created again.

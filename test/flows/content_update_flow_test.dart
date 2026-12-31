@@ -138,7 +138,7 @@ Future<FlowApp> _learnerChangesGreetings(WidgetTester tester) async {
 Future<void> _openGreetings(WidgetTester tester) async {
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
   await tapFlow(tester, byFlowKey(WidgetKeys.navTab('lists')));
-  await pumpUntilFound(tester, find.text(_greetings));
+  await scrollListsTo(tester, find.text(_greetings));
   await settleFlow(tester);
   await tapUncovered(tester, find.text(_greetings));
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenListDetail));

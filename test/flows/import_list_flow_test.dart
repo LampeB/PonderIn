@@ -68,7 +68,7 @@ void main() {
       what: 'the import confirmation',
     );
     expect(find.textContaining('2 mots ajoutés'), findsOneWidget);
-    await pumpUntilFound(tester, find.text('Au marché'));
+    await scrollListsTo(tester, find.text('Au marché'));
 
     final imported = await (app.db.select(
       app.db.vocabularyListsTable,

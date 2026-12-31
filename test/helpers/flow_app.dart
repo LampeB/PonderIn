@@ -762,6 +762,13 @@ Future<void> pumpUntilFound(
 
 /// Creates a list from the lists tab and opens it.
 Future<void> openNewFlowList(WidgetTester tester, String name) async {
+  await createFlowList(tester, name);
+  await tapUncovered(tester, find.text(name));
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenListDetail));
+}
+
+/// Creates the list [name] from the home screen: the lists screen shows it.
+Future<void> createFlowList(WidgetTester tester, String name) async {
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
   await tapFlow(tester, byFlowKey(WidgetKeys.navTab('lists')));
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenLists));
@@ -775,8 +782,6 @@ Future<void> openNewFlowList(WidgetTester tester, String name) async {
   }
   expect(byFlowKey(WidgetKeys.listNameField), findsNothing);
   await scrollListsTo(tester, find.text(name));
-  await tapUncovered(tester, find.text(name));
-  await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenListDetail));
 }
 
 /// Taps the first point of [target] that is not under another widget, as a

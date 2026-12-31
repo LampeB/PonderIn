@@ -45,8 +45,8 @@
 - Implemented in the playground — to validate by clicking
 
 ## Decided (user, 2026-08-13) — visible CRUD on lists
-> Since 31 December 2026 (PR 9), these actions are in the list itself, behind
-> "Edit", no longer on each card.
+> Since 31 December 2026 (PR 9), renaming and deleting are in the list itself,
+> behind "Edit", with "Add a word" above its words; no longer on each card.
 
 - CRUD buttons explicitly requested: each card + the header of the
   list detail (S8) carries a "⋯" button opening Rename /

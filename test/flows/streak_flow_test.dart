@@ -89,7 +89,7 @@ Future<void> _study(WidgetTester tester, {bool firstTime = false}) async {
     await addFlowWord(tester, 'poire', '배');
   } else {
     await tapFlow(tester, byFlowKey(WidgetKeys.navTab('lists')));
-    await pumpUntilFound(tester, find.text(_list));
+    await scrollListsTo(tester, find.text(_list));
     await settleFlow(tester);
     await tapUncovered(tester, find.text(_list));
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenListDetail));

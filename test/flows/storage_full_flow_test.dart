@@ -127,7 +127,7 @@ void main() {
     storage.full = false;
     picker.paths.add(export.path);
     await _import(tester);
-    await pumpUntilFound(tester, find.text(_market));
+    await scrollListsTo(tester, find.text(_market));
     await closeFlowApp(tester);
   });
 }
