@@ -6,7 +6,7 @@ import '../../../core/number_format.dart';
 import '../../../core/theme/pond_palette.dart';
 import '../../../core/theme/pond_text.dart';
 import '../../../core/widget_keys.dart';
-import '../../providers/quiz/session_words.dart';
+import '../../../domain/entities/session_words.dart';
 import '../../widgets/hangul_text.dart';
 import '../../widgets/pond_card.dart';
 import '../../widgets/pond_water.dart';

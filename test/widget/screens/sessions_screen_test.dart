@@ -12,7 +12,7 @@ import 'package:ponderin/core/widget_keys.dart';
 import 'package:ponderin/domain/entities/quiz_session.dart';
 import 'package:ponderin/presentation/providers/quiz/quiz_history_provider.dart';
 import 'package:ponderin/presentation/providers/quiz/quiz_provider.dart';
-import 'package:ponderin/presentation/providers/quiz/session_words.dart';
+import 'package:ponderin/domain/entities/session_words.dart';
 import 'package:ponderin/presentation/providers/quiz/streak_provider.dart';
 import 'package:ponderin/presentation/screens/sessions/past_session_screen.dart';
 import 'package:ponderin/presentation/screens/sessions/sessions_screen.dart';

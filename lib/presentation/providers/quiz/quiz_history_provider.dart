@@ -3,7 +3,7 @@ import '../../../data/datasources/local/app_database.dart';
 import '../../../data/datasources/local/daos/quiz_session_dao.dart';
 import '../../../domain/entities/quiz_session.dart';
 import 'quiz_provider.dart';
-import 'session_words.dart';
+import '../../../domain/entities/session_words.dart';
 import '../profile/local_profile_provider.dart';
 import '../lists/vocabulary_provider.dart'
     show appDatabaseProvider, progressDaoProvider;

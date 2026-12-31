@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart' show AppLifecycleListener, Locale;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../../services/notifications/notification_schedule.dart';
 import '../../../services/notifications/notification_service.dart';
 import '../../../core/utils/streak.dart';
 import '../profile/local_profile_provider.dart';
@@ -41,7 +42,7 @@ class StudyNotifSettings {
   String? get nextReminderLabel => dailyReminderEnabled
       ? reminderTimeLabel
       : streakWarningEnabled
-      ? '20:00'
+      ? '$streakWarningHour:00'
       : null;
 
   String get reminderTimeLabel {

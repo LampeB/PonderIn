@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ponderin/domain/entities/session_words.dart';
 import 'package:ponderin/domain/entities/variant_progress.dart';
 import 'package:ponderin/presentation/providers/quiz/quiz_provider.dart';
 import 'package:ponderin/presentation/providers/quiz/session_words.dart';

@@ -11,6 +11,7 @@ import '../../../data/datasources/local/app_database.dart';
 import '../../../data/datasources/local/daos/quiz_session_dao.dart';
 import '../../../data/repositories/progress_repository_impl.dart';
 import '../../../data/sync/progress_write_gate.dart';
+import '../../../domain/entities/session_words.dart';
 import '../../../domain/entities/variant_progress.dart';
 import '../../../domain/repositories/progress_repository.dart';
 import '../../../domain/repositories/vocabulary_repository.dart';

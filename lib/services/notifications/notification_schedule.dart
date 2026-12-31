@@ -23,13 +23,16 @@ tz.TZDateTime nextDailyReminder(tz.TZDateTime now, int hour, int minute) {
       : slotToday;
 }
 
+/// The hour of the "streak at risk" warning.
+const streakWarningHour = 20;
+
 /// When to fire the "streak at risk" warning, or null to skip. Skipped when the
 /// user has no streak ([streakDays] <= 0) or the cutoff ([hour]:00, default 8 PM)
 /// has already passed today — no point warning about a streak after the deadline.
 tz.TZDateTime? streakWarningSlot(
   tz.TZDateTime now,
   int streakDays, {
-  int hour = 20,
+  int hour = streakWarningHour,
 }) {
   if (streakDays <= 0) return null;
   final warning = tz.TZDateTime(

@@ -1,5 +1,5 @@
 import '../../../presentation/providers/quiz/quiz_provider.dart';
-import '../../../presentation/providers/quiz/session_words.dart';
+import 'session_words.dart';
 
 class QuizSession {
   const QuizSession({
