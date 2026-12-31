@@ -272,7 +272,7 @@ grouped `given` / `when` / `then`. Each does **one** thing and is named for it.
 | `when.choosesList(name)` | Pick the list to study by name. |
 | `when.choosesQuizType(Quiz mode)` | Pick `Quiz.voice` / `.flashcard` / `.typing` / `.handsFree`. |
 | `when.startsTheSession()` | Tap **Commencer** (grants the mic on real-STT runs). |
-| `when.answersEachCardByVoice()` | Tap the mic once per card until the summary (each simulated answer auto-advances). |
+| `when.answersEachCardByVoice()` | Tap the mic, then Continue on the verdict, for each card until the summary. |
 | `when.answersEachCardAsKnown()` | Flashcards: flip + grade every card "Je savais". |
 | `when.answersEachCardAsForgotten()` | Flashcards: flip + grade every card "À revoir". |
 | `when.typesCorrectAnswerForEachCard(word)` | Typing: enter `word` + validate on every card. |

@@ -301,8 +301,8 @@ accuracy**, and **per-card verdict** assertions.
 > hands-free skip/repeat need per-card outcome control the global STT simulator
 > can’t give deterministically (hands-free also auto-advances too fast to tap
 > reliably) — mixed-accuracy maths is proven at the unit layer (1.8) instead.
-> 4.3.12 voice “Clavier” fallback needs a new widget key on the
-> `_VoiceKeyboardInput` field before it can be driven.
+> 4.3.12 voice “Clavier” fallback is proven by a widget test
+> (`quiz_screen_test.dart`, "Clavier switches the card to a typed answer").
 
 ### 4.4 Freemium → paywall — new file `paywall_test.dart`
 

@@ -95,6 +95,7 @@
 11 = [  # Write mode
   "lib/presentation/screens/quiz/quiz_screen.dart",
   "lib/presentation/screens/quiz/typing_study.dart",
+  "lib/presentation/widgets/study/written_answer.dart",
   "lib/core/utils/answer_validator.dart",
   "lib/core/utils/french_phonetics.dart",
   "lib/core/utils/hangul_decomposer.dart",
@@ -102,6 +103,7 @@
 12 = [  # Voice mode
   "lib/presentation/screens/quiz/quiz_screen.dart",
   "lib/presentation/screens/quiz/voice_study.dart",
+  "lib/presentation/widgets/study/written_answer.dart",
   "lib/presentation/widgets/mic_button.dart",
   "lib/presentation/providers/speech/**",
   "lib/services/speech/**",
@@ -113,6 +115,7 @@
 13 = [  # Hands-free mode
   "lib/presentation/screens/quiz/quiz_screen.dart",
   "lib/presentation/screens/quiz/hands_free_study.dart",
+  "lib/presentation/widgets/study/written_answer.dart",
   "lib/presentation/screens/quiz/hf_cue.dart",
   "lib/services/quiz_orchestration/**",
 ]

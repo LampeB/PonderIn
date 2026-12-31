@@ -6855,6 +6855,7 @@ void main() {
       );
       await tick(tester);
       expect(audio.spoken.skip(before), ['고양이']);
+      expect(audio.spokenLanguages.last, 'ko');
       await unmountScreen(tester);
       await tester.pump(const Duration(seconds: 8));
     });
