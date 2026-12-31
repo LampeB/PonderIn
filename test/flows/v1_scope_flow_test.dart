@@ -92,7 +92,7 @@ void main() {
     // Today shows no avatar, so no initial of a missing name ('?').
     expect(find.text('?'), findsNothing);
 
-    // Profile tab: no name, no subscription, no sign-out; the settings and
+    // Me: no name, no subscription, no sign-out; the voice settings and the
     // reminders stay reachable.
     await tapFlow(tester, byFlowKey(WidgetKeys.navTab('profile')));
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenProfile));

@@ -146,8 +146,8 @@ class _SttLabScreenState extends ConsumerState<SttLabScreen> {
       setState(() {
         _isBenchmarking = false;
         _message =
-            'Modèle Whisper absent : dans les Paramètres, autorise le modèle '
-            'vocal (142 Mo) ou touche « Réessayer », puis relance l’analyse.';
+            'Modèle Whisper absent : dans Moi, « Voix et écoute », '
+            'autorise le modèle vocal (142 Mo) ou touche « Réessayer », puis relance l’analyse.';
       });
       return;
     }

@@ -11,7 +11,6 @@ import '../../providers/settings/online_speech_consent_provider.dart';
 import '../../providers/settings/stt_engine_mode_provider.dart';
 import '../../providers/settings/whisper_consent_provider.dart';
 import '../../providers/speech/whisper_speech_provider.dart';
-import '../../widgets/pond_card.dart';
 import '../../widgets/pond_settings.dart';
 import '../../widgets/study/speech_model_status_line.dart';
 
@@ -30,7 +29,7 @@ class VoiceSettingsScreen extends ConsumerWidget {
       title: 'voice_settings.title'.tr(),
       slivers: [
         SliverToBoxAdapter(
-          child: _Card(
+          child: PondSettingCard(
             label: 'voice_settings.section_reading'.tr(),
             children: [
               PondChipSetting<double>(
@@ -58,7 +57,7 @@ class VoiceSettingsScreen extends ConsumerWidget {
         ),
         const SliverToBoxAdapter(child: SizedBox(height: 16)),
         SliverToBoxAdapter(
-          child: _Card(
+          child: PondSettingCard(
             label: 'voice_settings.section_listening'.tr(),
             children: [
               // How close a spoken answer must be: 0.55 accepts « Mauvi » for
@@ -138,24 +137,6 @@ class VoiceSettingsScreen extends ConsumerWidget {
       ref.read(whisperSpeechProvider).cancelModelDownload();
     }
   }
-}
-
-class _Card extends StatelessWidget {
-  const _Card({required this.label, required this.children});
-
-  final String label;
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) => PondCard(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Semantics(header: true, child: PondLabel(label)),
-        ...children,
-      ],
-    ),
-  );
 }
 
 /// Under the choice about the speech model: installed or not, progress, failure

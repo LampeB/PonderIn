@@ -234,3 +234,27 @@ class PondChipSetting<T> extends StatelessWidget {
     ),
   );
 }
+
+/// A paper card of settings, under its name.
+class PondSettingCard extends StatelessWidget {
+  const PondSettingCard({
+    super.key,
+    required this.label,
+    required this.children,
+  });
+
+  final String label;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => PondCard(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(header: true, child: PondLabel(label)),
+        const SizedBox(height: 4),
+        ...children,
+      ],
+    ),
+  );
+}

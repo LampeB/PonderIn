@@ -370,9 +370,11 @@ the repository) show the look and change no rule of the app by themselves:
     ([synchronization](../synchronization.md#words-of-a-past-session)). A session
     from before says that its words were not kept.
   - The **stack size** is that of the sessions started in one tap, from Today
-    and from a list; Prepare a session keeps its own last choice. The
+    and from a list; Prepare a session keeps its own last choice, and
+    hands-free from the menu of a list its 10 cards. The
     **Ripples** switch stops the rings and the sway of the pads.
-  - A **reminder** opens Today, except during a session, which goes on.
+  - A **reminder** opens Today, except during a session, a hangul exercise or a
+    lesson, which goes on.
   - The hidden **test tools** and the **STT lab** open from Me, still limited to
     test and diagnostic builds. The sign-out shows only with accounts (V2). The
     avatar and the subscription have no place in Me: V3 decides where the

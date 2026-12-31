@@ -52,7 +52,7 @@ enum Screen {
 /// Bottom-nav destinations. Names match `WidgetKeys.navTab(name)`.
 enum NavTab { home, path, pond, lists, profile }
 
-/// Tappable navigation tiles on the Profile screen.
+/// Tappable rows of Me.
 enum ProfileTile { sessions, voice, notifications, signOut }
 
 /// Maps a [Screen] to the widget-key on its root Scaffold.

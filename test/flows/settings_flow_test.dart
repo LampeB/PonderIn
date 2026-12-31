@@ -12,7 +12,7 @@ ThemeMode _appThemeMode(WidgetTester tester) =>
 
 void main() {
   testWidgets('the dark theme and the English language apply to the whole '
-      'app from the settings', (tester) async {
+      'app from Me', (tester) async {
     final app = await launchFlowApp(tester);
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
     expect(app.reminders.dailyLanguages.last, 'fr');

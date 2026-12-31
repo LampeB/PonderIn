@@ -1,10 +1,10 @@
 // Layer F — Every V1 journey in English, then in Korean (SETG-03, SETG-04,
 // UI-03, UI-04). interface_language_flow_test.dart switches the language in
-// the settings and goes through the main screens; this file starts in the
+// Me and goes through the main screens; this file starts in the
 // chosen language (the phone's choice, saved before the first launch) and
 // goes through the journeys that walk does not: the preparation of the first
 // launch, editing and deleting a word and their dialogs, the write, voice and
-// hands-free modes to their summaries, statistics with sessions, the
+// hands-free modes to their summaries, My sessions, the
 // reminder settings, a grammar lesson, the Korean Level 0, export and import
 // with their messages, and the actions of a list. The subscription screen
 // is not a V1 journey (V1-05).

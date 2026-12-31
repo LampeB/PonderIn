@@ -111,12 +111,10 @@ tiny dedicated table since Stats + summary depend on it.
 Covered by `domain/subscription_type_test.dart` (8 tests): `hasAccess` for
 free/student/premium, `displayLabel`, `fromString`. ✅
 
-### 1.8 QuizSession.accuracy getter — `domain/entities/quiz_session.dart`
+### 1.8 Removed
 
-| # | Behaviour | Layer | Status |
-|---|-----------|-------|--------|
-| 1.8.1 | `accuracy = correctCount / cardCount` as a percent; 0 cards → 0 (no divide-by-zero) | U | 🆕 |
-| 1.8.2 | Rounding matches what the summary screen shows (e.g. 2/3 → 67%) | U | 🆕 |
+The `QuizSession.accuracy` getter left the code on 31 December 2026: My sessions
+shows a count ("3 out of 4"), never a percentage.
 
 ### 1.9–1.11 Supporting utilities
 - `string_ext` (accents, isKorean/isFrench, language detection) — `core/string_ext_test.dart` ✅
@@ -289,7 +287,7 @@ accuracy**, and **per-card verdict** assertions.
 | 4.3.8 | **Per-card verdict** — a correct typed answer shows the right verdict on its card (`then.verdictIsCorrect()`). Proven via typing because its verdict waits for Continue; hands-free auto-advances. | ✅ |
 | 4.3.9 | **Per-card verdict** — a wrong typed answer shows the wrong verdict on its card (`then.verdictIsWrong()`) | ✅ |
 | 4.3.10 | **KO→FR direction** — typing the French answer → 100% (`when.choosesDirection(Dir.koToFr)`) | ✅ |
-| 4.3.11 | **Mixed accuracy** — 1 of 2 correct → 50% (proves the summary maths end-to-end, complements 1.8) | 🔧 needs a 2-word seed + per-card scripted outcomes (`given.aListWithWords`, alternating STT) |
+| 4.3.11 | **Mixed accuracy** — 1 of 2 correct → 50% (proves the summary maths end-to-end) | 🔧 needs a 2-word seed + per-card scripted outcomes (`given.aListWithWords`, alternating STT) |
 | 4.3.12 | **Voice “Clavier” fallback** — tap keyboard toggle, type the answer instead of speaking → counts as answered | 🔧 `when.switchesToKeyboardInVoice()`, `when.typesCurrentAnswer(word)` (keys `voiceKeyboard`, `ecrireInput` exist) |
 | 4.3.13 | **Hands-free skip/repeat** — `hfSkip` advances a card; `hfRepeat` re-plays/re-listens | 🔧 `when.skipsHandsFreeCard()`, `when.repeatsHandsFreeCard()` (keys `hfSkip`/`hfRepeat` exist) |
 | 4.3.14 | **Card count selection** — choosing 10 with a one-word list gives a session of that one card, completed at 100% (no card is repeated); the limit itself is proved on the host (SET-07) | ✅ |
@@ -300,7 +298,7 @@ accuracy**, and **per-card verdict** assertions.
 > **Intentionally deferred (CI-unfriendly):** 4.3.11 mixed-accuracy and 4.3.13
 > hands-free skip/repeat need per-card outcome control the global STT simulator
 > can’t give deterministically (hands-free also auto-advances too fast to tap
-> reliably) — mixed-accuracy maths is proven at the unit layer (1.8) instead.
+> reliably) — the score of a session with mistakes is proven on the host (`quiz_history_flow_test`) instead.
 > 4.3.12 voice “Clavier” fallback is proven by a widget test
 > (`quiz_screen_test.dart`, "Clavier switches the card to a typed answer").
 
@@ -324,11 +322,11 @@ accuracy**, and **per-card verdict** assertions.
 
 > Sending a real OS notification / permission prompts are **🖐️ device-only**, except the daily reminder (`patrol_test/offline/`).
 
-### 4.6 Stats after a session — new file `stats_test.dart`
+### 4.6 My sessions after a session — new file `sessions_test.dart`
 
 | # | Scenario | Status |
 |---|----------|--------|
-| 4.6.1 | Complete a quiz, open Stats → session count incremented, latest session row shows the mode + accuracy just achieved | 🔧 `when.opensStats()`, `then.statsShowRecentSession(mode, percent)` + keys on stats chips/rows |
+| 4.6.1 | Complete a quiz, open My sessions → session count incremented, latest session row shows the mode + the score just achieved | 🔧 `when.opensSessions()`, `then.sessionsShowLast(mode, score)`; keys exist on the rows |
 
 ### 4.7 Social — new file `social_test.dart` (lower priority; feature partly scaffolded)
 

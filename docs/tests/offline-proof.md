@@ -11,7 +11,7 @@ assets or its packages, because the journey crosses the whole app.
 
 | Question | Proof |
 |---|---|
-| Does a fresh install work with no network? | The script erases the app's data, turns airplane mode on and checks that the phone no longer reaches the machine that runs it. Then `no_network_test.dart` opens the app, creates a list, adds two words, does a flashcard session, imports a file through Android's file app, reads the statistics and changes the theme. |
+| Does a fresh install work with no network? | The script erases the app's data, turns airplane mode on and checks that the phone no longer reaches the machine that runs it. Then `no_network_test.dart` opens the app, creates a list, adds two words, does a flashcard session, imports a file through Android's file app, reads My sessions and changes the theme. |
 | Is everything kept? | A second test, after the app is stopped and still with no network, finds the words, the imported list, the session in My sessions, the theme and the same review dates. |
 | Does the app try to use the network? | The same journey runs on a fresh install on a phone that has a network. The phone hands everything that leaves it under the app's Android number, from Dart or native code, to an interface that leads nowhere and counts the packets. The name lookups that Android sends for the app are among them. One packet fails the test. The app therefore believes it is connected, and a request would get no answer. |
 | Does the counter see anything? | Before and after the journey, the script sends a packet by IPv4, another by IPv6, and looks up a name, all under the app's number. If the count does not rise each time, the test fails. |

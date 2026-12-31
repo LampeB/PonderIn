@@ -689,7 +689,7 @@ app starts); device voice and the OS reminder scheduler are recording fakes.
 - `reminder_flow_test.dart`: from Me, the daily reminder is moved,
   turned off and allowed; each choice reaches the scheduler and is saved; a
   reminder turned off stays off after a relaunch; a reminder touched in the open
-  app shows Today, unless a session is on
+  app shows Today, unless a session, a hangul exercise or a lesson is on
 - `own_list_flow_test.dart`: a new list gets two typed words and is studied
   at once
 - `import_list_flow_test.dart`: an exported list file is imported from the
@@ -700,7 +700,7 @@ app starts); device voice and the OS reminder scheduler are recording fakes.
   gives back the same pair and words; an empty file and another app's file
   are refused with their own translated message and add nothing (V1-10)
 - `settings_flow_test.dart`: the theme and the app language change the whole
-  app from the settings, and the daily reminder is scheduled again in the new
+  app from Me, and the daily reminder is scheduled again in the new
   language
 - `relaunch_flow_test.dart`: the app is closed cleanly (not killed) and
   opened again on the same database file and saved preferences; a new list, its words, a finished
@@ -820,8 +820,8 @@ app starts); device voice and the OS reminder scheduler are recording fakes.
   root returns to home, on home it closes the app, and on a stacked screen
   it returns to the previous one (V1-25)
 - `v1_scope_flow_test.dart`: a first launch without an account opens on the
-  home screen with a new local profile; since V1-06 no screen outside V1: the
-  settings have no account, subscription or sign-out section; the profile,
+  home screen with a new local profile; since V1-06 no screen outside V1: Me
+  has no account, subscription or sign-out section; Me,
   the add-word dialog and a list's menu offer no sign-out,
   Premium, AI or share link; `/social`, `/paywall` and `/import` show the
   not-found page; a fourth own list is created (the word cap is checked in
@@ -851,7 +851,7 @@ journey is a `group` of six tests (`small`, `phone`, `tablet` × `light`,
 - `lessons_golden_test.dart`: the Path, a grammar lesson (an example, its
   summary, a check, the set-up of its exercises), the letters of a
   hangul group, the hangul table, a hangul exercise and its verdict
-- `profile_golden_test.dart`: the profile, reminders, settings, the app
+- `profile_golden_test.dart`: Me, reminders, the voice settings, the app
   language picker and the home screen in English
 
 | Feature | Screens |

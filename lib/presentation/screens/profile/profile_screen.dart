@@ -90,7 +90,7 @@ class ProfileScreen extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(height: 16),
-                _Card(
+                PondSettingCard(
                   label: 'me.section_learning'.tr(),
                   children: [
                     PondSettingRow(
@@ -121,7 +121,7 @@ class ProfileScreen extends ConsumerWidget {
                   ],
                 ),
                 const SizedBox(height: 16),
-                _Card(
+                PondSettingCard(
                   label: 'me.section_display'.tr(),
                   children: [
                     PondChipSetting<ThemeMode>(
@@ -231,26 +231,6 @@ class ProfileScreen extends ConsumerWidget {
     await ref.read(authStateProvider.notifier).signOut();
     if (context.mounted) context.go('/welcome');
   }
-}
-
-/// A card of settings under its name.
-class _Card extends StatelessWidget {
-  const _Card({required this.label, required this.children});
-
-  final String label;
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) => PondCard(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Semantics(header: true, child: PondLabel(label)),
-        const SizedBox(height: 4),
-        ...children,
-      ],
-    ),
-  );
 }
 
 /// Words known, rules known and days in a row, then the longest run of days. A

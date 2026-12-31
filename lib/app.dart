@@ -194,11 +194,20 @@ class _PonderInAppState extends ConsumerState<PonderInApp> {
     }
   }
 
-  /// A reminder touched while the app is open, wherever it was left. A session
-  /// going on is not lost for it, and the start of the app goes on by itself.
+  /// A reminder touched while the app is open, wherever it was left. A session,
+  /// a hangul exercise or a lesson is not lost for it, nor is the hidden test
+  /// screen left while it writes; the start of the app goes on by itself.
   void _openToday() {
-    const kept = ['/quiz', '/splash', '/welcome', '/auth'];
-    if (kept.contains(_router.state.matchedLocation)) return;
+    const kept = [
+      '/quiz',
+      '/script/',
+      '/grammar/',
+      '/splash',
+      '/welcome',
+      '/auth',
+      TestToolsScreen.routePath,
+    ];
+    if (kept.any(_router.state.matchedLocation.startsWith)) return;
     _router.go('/home');
   }
 
