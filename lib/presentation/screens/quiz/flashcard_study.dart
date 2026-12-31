@@ -110,7 +110,7 @@ class _FlashcardStudyState extends State<FlashcardStudy> {
     final back = quiz.isFlipped;
     final canGrade = _canGrade;
     return StudyPage(
-      remaining: quiz.total - quiz.currentIndex,
+      quiz: quiz,
       onQuit: widget.onQuit,
       child: CallbackShortcuts(
         bindings: {
@@ -272,7 +272,7 @@ class _FlashcardStudyState extends State<FlashcardStudy> {
       color: Color.lerp(
         PondPalette.of(context).paper,
         (pull < 0 ? PondPalette.toStudyLeaves : PondPalette.knownLeaves).first,
-        pull.abs() * .28,
+        pull.abs() * PondPalette.verdictTint,
       ),
       borderRadius: const BorderRadius.all(V3Radii.card),
       clipBehavior: Clip.antiAlias,
@@ -401,24 +401,9 @@ class _GradeButtons extends StatelessWidget {
         final grade => () => grade(knew),
       },
     );
-    return LayoutBuilder(
-      builder: (context, constraints) =>
-          isTooNarrow(context, constraints.maxWidth, needed: 240)
-          ? Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                button(knew: false),
-                const SizedBox(height: 8),
-                button(knew: true),
-              ],
-            )
-          : Row(
-              children: [
-                Expanded(child: button(knew: false)),
-                const SizedBox(width: 12),
-                Expanded(child: button(knew: true)),
-              ],
-            ),
+    return PondButtonPair(
+      first: button(knew: false),
+      second: button(knew: true),
     );
   }
 }

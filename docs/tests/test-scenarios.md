@@ -192,7 +192,7 @@ for deterministic rest states. Find by key/type/icon, read rendered properties.
 
 | # | Widget / behaviour | Layer | Status |
 |---|--------------------|-------|--------|
-| 3.1 | Feedback flood — correct=teal, wrong=orange, Continue button present | W | ✅ `study_feedback_flood_test.dart` |
+| 3.1 | Verdict of a spoken answer: a card in green or brown paper, with a mark and a word | W | ✅ `quiz_screen_test.dart` |
 | 3.2 | Waveform — listening-state animation renders | W | ✅ `vk_waveform_test.dart` |
 | 3.3 | **Scheduling-feedback label** maps an interval to copy: 1d→“Demain” (tomorrow), n→“dans n jours” (in n days), soon→“Réviser bientôt” (review soon) | W | 🆕 |
 | 3.4 | **Quiz summary** renders accuracy `%`, correct/total, and restart/home actions from a given `QuizSession` | W | 🆕 |
@@ -286,7 +286,7 @@ accuracy**, and **per-card verdict** assertions.
 | 4.3.5 | Flashcard — all “À revoir” → 0% | ✅ |
 | 4.3.6 | Typing — correct typed answer → 100% | ✅ |
 | 4.3.7 | Typing — wrong typed answer → 0% | ✅ |
-| 4.3.8 | **Per-card verdict** — a correct typed answer shows the right verdict on its card (`then.verdictIsCorrect()`). Proven via typing because its verdict waits for Continue; voice/hands-free auto-advance. | ✅ |
+| 4.3.8 | **Per-card verdict** — a correct typed answer shows the right verdict on its card (`then.verdictIsCorrect()`). Proven via typing because its verdict waits for Continue; hands-free auto-advances. | ✅ |
 | 4.3.9 | **Per-card verdict** — a wrong typed answer shows the wrong verdict on its card (`then.verdictIsWrong()`) | ✅ |
 | 4.3.10 | **KO→FR direction** — typing the French answer → 100% (`when.choosesDirection(Dir.koToFr)`) | ✅ |
 | 4.3.11 | **Mixed accuracy** — 1 of 2 correct → 50% (proves the summary maths end-to-end, complements 1.8) | 🔧 needs a 2-word seed + per-card scripted outcomes (`given.aListWithWords`, alternating STT) |
@@ -301,8 +301,8 @@ accuracy**, and **per-card verdict** assertions.
 > hands-free skip/repeat need per-card outcome control the global STT simulator
 > can’t give deterministically (hands-free also auto-advances too fast to tap
 > reliably) — mixed-accuracy maths is proven at the unit layer (1.8) instead.
-> 4.3.12 voice “Clavier” fallback needs a new widget key on the
-> `_VoiceKeyboardInput` field before it can be driven.
+> 4.3.12 voice “Clavier” fallback is proven by a widget test
+> (`quiz_screen_test.dart`, "Clavier switches the card to a typed answer").
 
 ### 4.4 Freemium → paywall — new file `paywall_test.dart`
 

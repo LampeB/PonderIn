@@ -50,6 +50,19 @@ void main() {
             color,
             [palette.paper, PondPalette.innerPaper],
           ),
+        for (final (state, correct, color) in [
+          ('known', true, PondPalette.knownOnPaper),
+          ('to study', false, PondPalette.toStudyOnPaper),
+        ]) ...{
+          '$state on the card of its spoken verdict': (
+            color,
+            [palette.verdictPaper(correct: correct)],
+          ),
+          'text on the $state card of a spoken verdict': (
+            PondPalette.ink,
+            [palette.verdictPaper(correct: correct)],
+          ),
+        },
         'text on the main button': (PondPalette.onAction, [PondPalette.action]),
         'mark on a filled leaf of the Path': (
           PondPalette.ink,

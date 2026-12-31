@@ -38,8 +38,9 @@ change goes through these seams.
 [Pond charter](../charte-etang.md), PR 7: the cards and the written quiz share
 one stack, and a checked written answer shows its verdict on the card itself.
 The summary lists the words to study, then the known ones, and starts a session
-on the missed words. The "what's next" block proposed above is not built. The
-voice and hands-free modes keep their canvas until PR 8.
+on the missed words. The "what's next" block proposed above is not built. PR 8:
+the voice and hands-free modes leave the waveform canvas for one card and a
+large microphone, and for one word with a very large Pause button.
 
 ## To decide 🔴
 - Cloze, voice mode and leeches were never really mocked up

@@ -79,7 +79,7 @@ abstract final class WidgetKeys {
   static const ecrireValidate = 'study.ecrire.validate';
   static const quizPrompt = 'study.prompt';
 
-  // ── Verdict: on the card in writing, full screen in the spoken modes ───────
+  // ── Verdict: on a card, which fills the page in Hands-free ───────
   static const feedbackCorrect = 'study.feedback.correct';
   static const feedbackWrong = 'study.feedback.wrong';
   static const feedbackPlayAudio = 'feedback.play_audio';
@@ -90,6 +90,8 @@ abstract final class WidgetKeys {
   static const hfSkip = 'study.hf.skip';
   static const hfPause = 'study.hf.pause';
   static const hfResume = 'study.hf.resume';
+  static const hfQuit = 'study.hf.quit';
+  static const hfCue = 'study.hf.cue';
 
   // ── Whisper model consent (V1-23) ──────────────────────────────────────────
   static const whisperConsentDownload = 'study.whisper_consent.download';

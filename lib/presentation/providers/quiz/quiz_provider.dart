@@ -241,11 +241,6 @@ class QuizState {
   /// stalling against a growing denominator — field report 2026-07-09).
   int get displayTotal => cards.where((c) => !c.isRequeue).length;
 
-  /// User-facing position, clamped: while replaying requeued copies past
-  /// the planned count it displays as total/total.
-  int get position =>
-      currentIndex + 1 > displayTotal ? displayTotal : currentIndex + 1;
-
   double get accuracy => displayTotal == 0 ? 0 : correctCount / displayTotal;
 
   /// True once the planned cards are done and requeued skips are replaying.
@@ -981,7 +976,12 @@ class QuizNotifier extends AutoDisposeFamilyNotifier<QuizState, Object> {
     // Otherwise: advance is triggered by "Continuer" on the feedback screen.
   }
 
-  void submitVoiceAnswer(String transcript, {bool isDrivingMode = false}) {
+  /// [autoAdvance]: hands-free, whose verdict has no « Continuer » button.
+  void submitVoiceAnswer(
+    String transcript, {
+    bool isDrivingMode = false,
+    bool autoAdvance = true,
+  }) {
     if (!_canPlay) return;
     final card = state.currentCard;
     if (card == null ||
@@ -1007,7 +1007,9 @@ class QuizNotifier extends AutoDisposeFamilyNotifier<QuizState, Object> {
       isListening: false,
     );
     unawaited(_persistRating(card, rating));
-    if (isDrivingMode) _advanceAutomatically(correct: result.isCorrect);
+    if (isDrivingMode && autoAdvance) {
+      _advanceAutomatically(correct: result.isCorrect);
+    }
     // Otherwise: advance is triggered by "Continuer" on the feedback screen.
   }
 

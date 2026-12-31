@@ -2,7 +2,7 @@
 
 **Status: 🟢 decided by Thomas, target of the 13 PRs below. The app has its icon,
 palette, type scale and pond background; Today, Prepare a session, the Path, the
-hangul exercise, the lesson, the cards, the written quiz and the quiz summary use
+hangul exercise, the lesson, the quiz in its four modes and the quiz summary use
 them (31 December 2026).**
 What the other screens show today is described in
 [V3 — Card trail](v3-card-trail.md). Decision:
@@ -123,8 +123,8 @@ Four limits come out of the same computation:
   **Space Mono** in capitals for small labels and tabs, **Noto Serif KR** for
   Korean. All are [bundled](bundled-fonts.md); a new weight needs its file.
 - Text sizes: 13 (minimum), 16 (body), 20, 28, 40. Korean is never under 18 in a
-  lesson or a quiz: its styles start at 20; the letter of a hangul exercise, 96, is
-  outside the scale. The mock-ups are drawn on a phone 260 px wide: do not copy
+  lesson or a quiz: its styles start at 20; the letter of a hangul exercise, 96, and
+  the word of a hands-free card, 56, are outside the scale. The mock-ups are drawn on a phone 260 px wide: do not copy
   their pixel sizes. In the code: `PondText` (`lib/core/theme/pond_text.dart`).
 - Spacing: 4, 8, 12, 16, 24, 32, 48.
 - Cards are matt paper with a thin edge and a soft shadow: no gradient, no
@@ -169,7 +169,7 @@ Listes, Moi).
 | Quiz | The stack: touch to turn, swipe right for "I knew it" (green), left for "to study" (brown, "Not yet" today), the word doubling the colour. The answer then shows for a moment in a banner under the stack. Listen button on both faces, for the visible side (CARD-09) |
 | Written quiz and exercises | No mock-up. The same stack for the typed quiz, where the card leaves after the answer is checked; the lesson exercises keep their formats on the same paper card |
 | Aloud | One card and a large microphone with three states: ready, listening, answer. Showing the answer and switching to the keyboard stay available |
-| Hands-free | Readable from afar: one word, one state, one very large Pause button, with Repeat and Skip under it; paused, Resume and "End the session" |
+| Hands-free | Readable from afar: one word, one state, one very large Pause button, with Repeat and Skip under it; paused, Resume and "Quit the session" |
 | Quiz summary | Score bar, words to study in full first, then the known ones. One button towards the missed words: a normal session until PR 12 brings Dive |
 | Pond | Two ponds, chosen at the top: words (small pads, green or brown with a second sign) and grammar (large pads, open lotus when known, closed bud when to study). Touching a pad names it |
 | Lists | The current list as a large card with its button, the others as rows with their progress. "New list", import and export stay |
@@ -200,7 +200,7 @@ note of [map/](map/app-map.md) in the same PR.
 | 5 | Path, hangul exercise; the Lessons tab goes away | done |
 | 6 | Lesson, the set-up of its exercises | done |
 | 7 | Quiz stack, written quiz, quiz summary | done |
-| 8 | Aloud, hands-free | to do |
+| 8 | Aloud, hands-free | done |
 | 9 | Lists, list detail | to do |
 | 10 | Word pond and grammar pond; they replace the Progress tab | to do |
 | 11 | Me, My sessions, Reminders | to do |
@@ -297,8 +297,28 @@ the repository) show the look and change no rule of the app by themselves:
     tomorrow: the app does not, since the date depends on each word.
   - A word too long for its card gets smaller, down to the size of a title (20),
     so that it is not cut on a narrow screen or in large text.
-  - Aloud and Hands-free keep their look until PR 8. Only their summary, and the
-    pages shown while loading, on an error or without a card, change.
+- **PR 8** (done, 31 December), what was settled:
+  - **Aloud**: one card and one large microphone, not the stack of the other
+    modes. What the speech engines do stays under the microphone, and the words
+    being heard are on the card.
+  - The **verdict** is a card whose paper takes the green or the brown of the
+    state, with a mark and a word. In Aloud it says what the app heard, reads
+    the answer on demand and waits for "Continue", as in the mock-up (it went by
+    itself before, VOICE-25); in Hands-free it fills the page, to be seen at a
+    glance, and goes by itself. The ink and the colour of the state are the only
+    ones read on it (4.7 to 1 or more).
+  - **"Quit the session"**, in the pause of Hands-free, leaves as the cross does:
+    the answers already given are kept, there is no summary and the session is
+    not in the history (HF-26; behaviour and name decided by Thomas on 31
+    December; the mock-up said "End the session").
+  - The word of Hands-free is at 56, beyond the type scale, as it was: it is read
+    from afar. It gets smaller for a long word.
+  - Nothing pulses any more: the listening microphone has two still halos, and
+    the reading glow is gone. Only what measures moves: the bar of
+    the time left, the state of a speech engine, the download of its model.
+  - The keyboard that replaces the microphone is the field of the written quiz.
+  - The two questions about the speech engines, before the session, keep their
+    look until PR 13.
 - **PR 9**: reordering words is a new behaviour.
 - **PR 10**: choose the second sign of the word pads (a mark or a shape) and
   show it to Thomas. My sessions only arrives in PR 11. Until then the session

@@ -95,9 +95,6 @@ abstract final class AppTextStyles {
 
   // ── Named scale ───────────────────────────────────────────────────────────
 
-  /// Quiz prompt word — Space Grotesk 56/700, tight tracking.
-  static final promptWord = grotesk(56, FontWeight.w700);
-
   /// Hands-free immersive prompt — Space Grotesk 48/700.
   static final promptLarge = grotesk(48, FontWeight.w700);
 
@@ -138,9 +135,6 @@ abstract final class AppTextStyles {
   static final dataLabel = mono(12, FontWeight.w400);
 
   // Noto Sans KR — Hangul
-  /// Large Korean prompt (quiz answer reveal) — 58/700.
-  static final koreanPrompt = kr(58, FontWeight.w700, height: 1.2);
-
   /// Korean in word pairs / list rows — 17/500.
   static final koreanBody = kr(17, FontWeight.w500, height: 1.4);
 }

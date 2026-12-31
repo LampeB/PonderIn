@@ -14,8 +14,6 @@ import '../../providers/profile/local_profile_provider.dart';
 import '../../providers/speech/phone_call_provider.dart';
 import '../../../core/languages.dart';
 import '../../../core/network/connectivity_status.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_text_styles.dart';
 import '../../../core/stt_simulator.dart';
 import '../../../core/utils/answer_validator.dart';
 import '../../../core/utils/stt_debug_log.dart';
@@ -23,7 +21,6 @@ import '../../../core/utils/fsrs_algorithm.dart';
 import '../../../core/widget_keys.dart';
 import '../../../core/theme/pond_palette.dart';
 import '../../../core/theme/pond_text.dart';
-import '../../../core/theme/v3_colors.dart';
 import '../../../domain/usecases/quiz/get_due_cards_usecase.dart'
     show QuizSource;
 import '../../../services/audio/audio_ports.dart';
@@ -49,25 +46,21 @@ import '../../providers/settings/stt_engine_mode_provider.dart';
 import '../../providers/settings/whisper_consent_provider.dart';
 import '../../providers/settings/online_speech_consent_provider.dart';
 import 'flashcard_study.dart';
+import 'hands_free_study.dart';
 import 'hf_cue.dart';
 import 'quiz_summary.dart';
 import 'typing_study.dart';
+import 'voice_study.dart';
 import '../../providers/speech/whisper_speech_provider.dart';
 import '../../providers/auth/auth_provider.dart' show accountsEnabledProvider;
 import '../../providers/speech/elevenlabs_speech_provider.dart';
 import '../../providers/speech/shared_pcm_capture_provider.dart';
 import '../../providers/speech/system_speech_recognition_provider.dart';
-import '../../widgets/mic_button.dart';
 import '../../widgets/pond_card.dart';
 import '../../widgets/pond_water.dart';
 import '../../widgets/scroll_affordance.dart';
-import '../../widgets/study/study_scaffold.dart';
-import '../../widgets/study/word_in_wave.dart';
 import '../../widgets/study/speech_model_status_line.dart';
 import '../../widgets/study/stt_status_strip.dart';
-import '../../widgets/study/study_feedback_flood.dart';
-import '../../design/v3/v3_study_scaffold.dart';
-import '../../design/v3/v3_tokens.dart';
 
 // Under test, animations are frozen so Patrol's pumpAndSettle actually settles
 // (a perpetual ticker on any study screen otherwise makes every action wait out
@@ -100,8 +93,6 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
   // Null in V1 (no account server): the cloud recognizer is never built or
   // registered, so no answer can be sent to it (V1-05).
   ElevenLabsSpeechService? _elevenLabs;
-  final _answerCtrl = TextEditingController();
-  final _typingFieldKey = GlobalKey();
   AudioDirector? _sessionDirector;
   SharedPcmCapture? _sharedCapture;
   // Race adapters, created lazily on first race use. They WRAP this screen's
@@ -177,7 +168,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
   // The retry banner says « pas bien compris » rather than « pas entendu ».
   bool _hfMisheard = false;
   // Hands-free "analyse" phase: mic closed, answer captured, verdict pending.
-  // Marked by a low closing tick + pulsing status text so the user knows to
+  // Marked by a low closing tick + status text so the user knows to
   // stop talking (protocol spec, user request 2026-07-08).
   bool _hfAnalyzing = false;
   String? _hfFailureKey;
@@ -243,7 +234,6 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
     _listenToken++;
     _stopPreviousCardCapture();
     _turnMachine = null;
-    _answerCtrl.clear();
     _hfPaused = false;
     _hfAutoPausedSilence = false;
     _hfNotHeard = false;
@@ -275,7 +265,6 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
         ),
       );
     }
-    _answerCtrl.dispose();
     super.dispose();
   }
 
@@ -757,15 +746,11 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
         case GradeCorrect(:final candidate):
           _listenBarCtrl.stop();
           sttLog('[RACE][HF] ✅ "$candidate" validated — grading correct');
-          ref
-              .read(_quiz.notifier)
-              .submitVoiceAnswer(candidate, isDrivingMode: true);
+          _submitSpoken(candidate);
         case GradeWrong(:final transcript):
           _listenBarCtrl.stop();
           sttLog('[RACE][HF] ❌ "$transcript" never validated — grading wrong');
-          ref
-              .read(_quiz.notifier)
-              .submitVoiceAnswer(transcript, isDrivingMode: true);
+          _submitSpoken(transcript);
         case SkipCard():
           _listenBarCtrl.stop();
           sttLog('[RACE][HF] ⏭ silence — skipping WITHOUT grading');
@@ -782,6 +767,16 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
       }
     }
   }
+
+  /// Only hands-free goes on by itself: Aloud waits for « Continuer », with what
+  /// was heard and the listen button on the card.
+  void _submitSpoken(String answer) => ref
+      .read(_quiz.notifier)
+      .submitVoiceAnswer(
+        answer,
+        isDrivingMode: true,
+        autoAdvance: widget.args.mode == QuizMode.handsFree,
+      );
 
   /// One listen attempt. Outcomes go back to the machine for grading,
   /// retries, skipping or pausing.
@@ -1226,14 +1221,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
         'wrong' => '__wrong__',
         _ => '',
       };
-      ref
-          .read(_quiz.notifier)
-          .submitVoiceAnswer(
-            answer,
-            isDrivingMode:
-                widget.args.mode == QuizMode.handsFree ||
-                widget.args.mode == QuizMode.voice,
-          );
+      _submitSpoken(answer);
       return;
     }
 
@@ -1355,7 +1343,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
 
   /// The speech model installation, above the recognizers' strip: progress,
   /// then "installed" until the next card, or the failure with "Try again".
-  Widget _speechModelLine(int cardIndex) => Consumer(
+  Widget _speechModelLine(int cardIndex, Color color) => Consumer(
     builder: (context, ref, _) {
       final status = ref.watch(speechModelStatusProvider);
       if (ref.watch(sttEngineModeProvider) != SttEngineMode.race ||
@@ -1368,8 +1356,8 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
         return const SizedBox.shrink();
       }
       return Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: SpeechModelStatusLine(status: status),
+        padding: const EdgeInsets.only(top: 12),
+        child: SpeechModelStatusLine(status: status, color: color),
       );
     },
   );
@@ -1489,9 +1477,6 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
             unawaited(speech);
           }
         }
-        // Hands-free renders the full-screen StudyFeedbackFlood in build()
-        // (transient — the provider auto-advances in driving mode), so no
-        // separate flash overlay here.
       }
       if (widget.args.mode == QuizMode.handsFree) {
         final cardChanged = prev?.currentIndex != next.currentIndex;
@@ -1611,14 +1596,12 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
     }
 
     return switch (widget.args.mode) {
-      QuizMode.voice => _buildVoiceStudy(context, quizState, card),
+      QuizMode.voice => _buildVoiceStudy(quizState, card),
       QuizMode.flashcard => FlashcardStudy(
         quiz: quizState,
         onQuit: _quit,
         onFlip: () => ref.read(_quiz.notifier).flipCard(),
-        onGrade: (knew) => ref
-            .read(_quiz.notifier)
-            .gradeFlashcard(knew ? FsrsRating.good : FsrsRating.again),
+        onGrade: _gradeCard,
         onAdvance: _advance,
         onListen: _speakCardFace,
       ),
@@ -1630,7 +1613,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
         onAdvance: _advance,
         onListen: (card) => _speakCardFace(card, back: true),
       ),
-      QuizMode.handsFree => _buildHandsFreeStudy(context, quizState, card),
+      QuizMode.handsFree => _buildHandsFreeStudy(quizState, card),
     };
   }
 
@@ -1672,362 +1655,89 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
     );
   }
 
-  /// Hands-free (Mains libres) — eyes-off canvas: word in the wave with the
-  /// audio-I/O state machine (frozen + screen-pulse while reading vs animated
-  /// while listening), oversized Répéter/Passer, tap-centre to pause, and the
-  /// transient full-screen flood for grading.
-  Widget _buildHandsFreeStudy(
-    BuildContext context,
-    QuizState s,
-    QuizCard card,
-  ) {
-    final questionIsHangul = Languages.usesHangul(
-      card.progress.direction.questionLang,
-    );
-    final answerIsHangul = Languages.usesHangul(
-      card.progress.direction.answerLang,
-    );
-
+  Widget _buildHandsFreeStudy(QuizState s, QuizCard card) {
     if (s.answerState != QuizAnswerState.idle) {
-      final correct = s.answerState == QuizAnswerState.correct;
-      return StudyFeedbackFlood(
-        isCorrect: correct,
-        label: correct
-            ? 'quiz.feedback_correct'.tr()
-            : 'quiz.feedback_wrong'.tr(),
-        answer: correct ? null : card.answerWords.join(' / '),
-        answerIsKorean: answerIsHangul,
-        // No onContinue → transient; the provider auto-advances (driving mode).
+      return HandsFreeVerdict(quiz: s, onQuit: _quit);
+    }
+    if (_voiceKbIndex == s.currentIndex) {
+      return HandsFreeKeyboard(
+        quiz: s,
+        reason: _hfKeyboardReason,
+        modelStatus: _speechModelLine(s.currentIndex, PondPalette.inkSecondary),
+        onQuit: _quit,
+        onSubmit: (answer) => ref
+            .read(_quiz.notifier)
+            .submitTextAnswer(answer, autoAdvance: true),
+        onSkip: () => ref.read(_quiz.notifier).skipCurrentCard(),
       );
     }
-
-    if (_voiceKbIndex == s.currentIndex) {
-      return _buildHandsFreeKeyboard(s, card);
+    if (_hfPaused) {
+      return HandsFreePaused(
+        quiz: s,
+        silence: _hfAutoPausedSilence,
+        onQuit: _quit,
+        onResume: _toggleHfPause,
+      );
     }
-
-    final reduceMotion = MediaQuery.of(context).disableAnimations;
-    final listening = s.isListening && !_hfPaused;
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final foreground = dark ? V3Colors.light : V3Colors.ink;
-    final muted = dark ? V3Colors.light70 : V3Colors.ink60;
-    final rule = dark ? V3Colors.ruleDark : V3Colors.edge2;
 
     // What to tell the learner — see hfCueFor for the sequence and its
     // priorities (user requests 2026-10-02).
     final phase = _sttStatus?.phase;
     final hfCue = hfCueFor(
-      paused: _hfPaused,
       countdown: _hfCountdown,
-      micRequested: listening,
+      micRequested: s.isListening,
       phase: phase,
       verdictPending: _hfAnalyzing,
       notHeard: _hfNotHeard,
     );
-    final micLive = hfBarVisible(
-      paused: _hfPaused,
+    return HandsFreeStudy(
+      quiz: s,
+      cue: switch (hfCue) {
+        HfCue.reading when _phoneCall => 'quiz.hf_paused'.tr(),
+        HfCue.reading => 'quiz.hf_reading'.tr(),
+        HfCue.countdown => 'quiz.stt_get_ready'.tr(),
+        HfCue.opening => 'quiz.stt_opening'.tr(),
+        HfCue.listening => 'quiz.stt_listening'.tr(
+          namedArgs: {'lang': 'lang.${card.direction.answerLang}'.tr()},
+        ),
+        HfCue.hearing => 'quiz.stt_hearing'.tr(),
+        HfCue.analyzing => 'quiz.hf_analyzing'.tr(),
+        HfCue.notHeard when _hfMisheard => 'quiz.hf_misheard'.tr(),
+        HfCue.notHeard => 'quiz.hf_not_heard_retry'.tr(
+          namedArgs: {'attempt': '${_notHeardRetries + 1}', 'total': '3'},
+        ),
+      },
       countdown: _hfCountdown,
-      micRequested: listening,
-      phase: phase,
-      verdictPending: _hfAnalyzing,
-    );
-    final langName = 'lang.${_answerLangCode(card)}'.tr();
-    final cue = switch (hfCue) {
-      HfCue.none => null,
-      HfCue.reading when _phoneCall => 'quiz.hf_paused'.tr(),
-      HfCue.reading => 'quiz.hf_reading'.tr(),
-      HfCue.countdown => 'quiz.stt_get_ready'.tr(),
-      HfCue.opening => 'quiz.stt_opening'.tr(),
-      HfCue.listening => 'quiz.stt_listening'.tr(namedArgs: {'lang': langName}),
-      HfCue.hearing => 'quiz.stt_hearing'.tr(),
-      HfCue.analyzing => 'quiz.hf_analyzing'.tr(),
-      HfCue.notHeard when _hfMisheard => 'quiz.hf_misheard'.tr(),
-      HfCue.notHeard => 'quiz.hf_not_heard_retry'.tr(
-        namedArgs: {'attempt': '${_notHeardRetries + 1}', 'total': '3'},
+      micProblem: _hfFailureKey?.tr(),
+      live: hfBarVisible(
+        countdown: _hfCountdown,
+        micRequested: s.isListening,
+        phase: phase,
+        verdictPending: _hfAnalyzing,
       ),
-    };
-    final accent = dark ? V3Colors.amber : V3Colors.terraInk;
-    final cueColor = micLive || hfCue == HfCue.countdown ? accent : muted;
-
-    final failure = _hfFailureKey;
-    return V3StudyScaffold(
-      remaining: s.inReviewTail
-          ? s.total - s.currentIndex
-          : s.displayTotal - s.position + 1,
-      counterOverride: s.inReviewTail
-          ? 'quiz.review_tail'.tr(
-              namedArgs: {'n': '${s.reviewPosition}', 'm': '${s.reviewTotal}'},
-            )
-          : null,
+      timeSpent: _listenBarCtrl,
+      status: _speechStatus(s),
       onQuit: _quit,
-      child: _hfPaused
-          ? _buildPausedHandsFree(foreground)
-          : Stack(
-              children: [
-                if (hfCue == HfCue.reading && failure == null && _canRun)
-                  Positioned.fill(
-                    child: IgnorePointer(
-                      child: reduceMotion || _kTestMode
-                          ? _ReadingGlow(progress: 0.5)
-                          : const _ReadingPulse(),
-                    ),
-                  ),
-                LayoutBuilder(
-                  builder: (context, constraints) {
-                    final textScale =
-                        MediaQuery.textScalerOf(context).scale(16) / 16;
-                    final short = constraints.maxHeight < 360 * textScale;
-                    final prompt = Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        GestureDetector(
-                          onTap: _toggleHfPause,
-                          excludeFromSemantics: true,
-                          child: WordInWave(
-                            word: card.questionWord,
-                            isKorean: questionIsHangul,
-                            cue: failure == null ? cue : null,
-                            wordColor: foreground,
-                            cueColor: cueColor,
-                            waveActive: micLive,
-                          ),
-                        ),
-                        if (failure != null)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 12),
-                            child: Semantics(
-                              liveRegion: true,
-                              child: Text(
-                                failure.tr(),
-                                style: V3Text.body(14, color: muted),
-                                textAlign: TextAlign.center,
-                              ),
-                            ),
-                          ),
-                      ],
-                    );
-                    final body = Column(
-                      children: [
-                        if (short)
-                          prompt
-                        else
-                          Expanded(child: _ScrollablePrompt(child: prompt)),
-                        if (_hfCountdown != null)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 12),
-                            child: Text(
-                              '$_hfCountdown',
-                              key: const ValueKey('hf_countdown'),
-                              style: AppTextStyles.grotesk(
-                                short ? 42 : 64,
-                                FontWeight.w700,
-                              ).copyWith(color: accent),
-                            ),
-                          ),
-                        _speechModelLine(s.currentIndex),
-                        if (listening || !_sttOnline)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 12),
-                            child: SttStatusStrip(
-                              status: _sttStatus,
-                              online: _sttOnline,
-                              labels: _sttLabels(),
-                            ),
-                          ),
-                        AnimatedOpacity(
-                          duration: const Duration(milliseconds: 200),
-                          opacity: micLive ? 1.0 : 0.0,
-                          child: Padding(
-                            padding: const EdgeInsets.only(bottom: 16),
-                            child: AnimatedBuilder(
-                              animation: _listenBarCtrl,
-                              builder: (_, _) => ClipRRect(
-                                borderRadius: BorderRadius.circular(3),
-                                child: LinearProgressIndicator(
-                                  value: 1 - _listenBarCtrl.value,
-                                  minHeight: 5,
-                                  backgroundColor: rule.withValues(alpha: 0.7),
-                                  valueColor: AlwaysStoppedAnimation(accent),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: _HfButton(
-                                key: const ValueKey(WidgetKeys.hfRepeat),
-                                icon: Icons.replay_rounded,
-                                label: 'quiz.hf_repeat'.tr(),
-                                onTap: _hfRepeat,
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: _HfButton(
-                                key: const ValueKey(WidgetKeys.hfPause),
-                                icon: Icons.pause_rounded,
-                                label: 'quiz.hf_pause'.tr(),
-                                onTap: _toggleHfPause,
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: _HfButton(
-                                key: const ValueKey(WidgetKeys.hfSkip),
-                                icon: Icons.skip_next_rounded,
-                                label: 'quiz.hf_skip'.tr(),
-                                onTap: _hfSkip,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    );
-                    const padding = EdgeInsets.fromLTRB(24, 8, 24, 28);
-                    if (short) {
-                      return ScrollAffordance(
-                        key: const ValueKey(WidgetKeys.quizPrompt),
-                        hint: 'v3.scroll_hint'.tr(),
-                        padding: padding,
-                        fillViewport: true,
-                        child: body,
-                      );
-                    }
-                    return Padding(padding: padding, child: body);
-                  },
-                ),
-              ],
-            ),
+      onPause: _toggleHfPause,
+      onRepeat: _hfRepeat,
+      onSkip: _hfSkip,
     );
   }
 
-  /// Hands-free when nothing can listen to the card (VOICE-06, VOICE-20): the
-  /// reason and the text input. The session goes on by itself afterwards.
-  Widget _buildHandsFreeKeyboard(QuizState s, QuizCard card) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return V3StudyScaffold(
-      remaining: s.inReviewTail
-          ? s.total - s.currentIndex
-          : s.displayTotal - s.position + 1,
-      counterOverride: s.inReviewTail
-          ? 'quiz.review_tail'.tr(
-              namedArgs: {'n': '${s.reviewPosition}', 'm': '${s.reviewTotal}'},
-            )
-          : null,
-      onQuit: _quit,
-      child: _voiceKeyboard(
-        prompt: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            WordInWave(
-              word: card.questionWord,
-              isKorean: Languages.usesHangul(
-                card.progress.direction.questionLang,
-              ),
-              wordColor: dark ? V3Colors.light : V3Colors.ink,
-              waveActive: false,
-            ),
-            if (_hfKeyboardReason case final reason?)
-              Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: Semantics(
-                  liveRegion: true,
-                  child: Text(
-                    reason,
-                    key: const ValueKey(WidgetKeys.speechUnavailable),
-                    style: V3Text.body(
-                      14,
-                      color: dark ? V3Colors.light70 : V3Colors.ink60,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-              ),
-            const SizedBox(height: 12),
-            _speechModelLine(s.currentIndex),
-            _EscapePill(
-              key: const ValueKey(WidgetKeys.hfSkip),
-              icon: Icons.skip_next_rounded,
-              label: 'quiz.hf_skip'.tr(),
-              onTap: () {
-                _answerCtrl.clear();
-                ref.read(_quiz.notifier).skipCurrentCard();
-              },
-            ),
-          ],
-        ),
-        autoAdvance: true,
-      ),
-    );
-  }
-
-  /// The text input that replaces the microphone on a card.
-  Widget _voiceKeyboard({required Widget prompt, bool autoAdvance = false}) {
-    void submit() {
-      // An empty field is not an answer (TYPE-10): nothing happens.
-      if (_answerCtrl.text.trim().isEmpty) return;
-      ref
-          .read(_quiz.notifier)
-          .submitTextAnswer(_answerCtrl.text, autoAdvance: autoAdvance);
-      _answerCtrl.clear();
-    }
-
-    return _KeyboardStudyLayout(
-      prompt: prompt,
-      input: KeyedSubtree(
-        key: _typingFieldKey,
-        child: TextField(
-          key: const ValueKey(WidgetKeys.voiceInput),
-          controller: _answerCtrl,
-          autofocus: true,
-          textInputAction: TextInputAction.done,
-          decoration: InputDecoration(hintText: 'quiz.typing_hint'.tr()),
-          onSubmitted: (_) => submit(),
+  /// What the speech engines do, on the water: the installation of the model,
+  /// then one chip for each engine.
+  List<Widget> _speechStatus(QuizState s) => [
+    _speechModelLine(s.currentIndex, PondPalette.of(context).onWater),
+    if (s.isListening || !_sttOnline)
+      Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: SttStatusStrip(
+          status: _sttStatus,
+          online: _sttOnline,
+          labels: _sttLabels(),
         ),
       ),
-      validate: FilledButton(
-        key: const ValueKey(WidgetKeys.voiceValidate),
-        onPressed: submit,
-        child: Text('quiz.validate'.tr()),
-      ),
-    );
-  }
-
-  Widget _buildPausedHandsFree(Color foreground) => ScrollAffordance(
-    hint: 'v3.scroll_hint'.tr(),
-    padding: const EdgeInsets.fromLTRB(24, 12, 24, 16),
-    fillViewport: true,
-    child: Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Icon(
-          _hfAutoPausedSilence
-              ? Icons.hearing_disabled_rounded
-              : Icons.pause_rounded,
-          size: 56,
-          color: foreground,
-        ),
-        const SizedBox(height: 10),
-        Text(
-          (_hfAutoPausedSilence ? 'quiz.hf_paused_silence' : 'quiz.hf_paused')
-              .tr(),
-          textAlign: TextAlign.center,
-          style: AppTextStyles.grotesk(
-            28,
-            FontWeight.w700,
-          ).copyWith(color: foreground),
-        ),
-        const SizedBox(height: 18),
-        FilledButton(
-          key: const ValueKey(WidgetKeys.hfResume),
-          autofocus: true,
-          onPressed: _toggleHfPause,
-          child: Text('quiz.hf_resume'.tr(), textAlign: TextAlign.center),
-        ),
-      ],
-    ),
-  );
+  ];
 
   Future<void> _quit({String? destination}) async {
     if (_quitting || !_canInteract) return;
@@ -2051,11 +1761,6 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
       context.go('/home');
     }
   }
-
-  // Answer language code for the current card. Derived from the legacy
-  // QuizDirection enum; the generic-language-pairs task replaces this with the
-  // list's target langCode.
-  String _answerLangCode(QuizCard card) => card.progress.direction.answerLang;
 
   SttStatusLabels _sttLabels() => SttStatusLabels(
     engineName: (id) => switch (id) {
@@ -2105,151 +1810,42 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
     );
   }
 
+  void _gradeCard(bool knew) {
+    // The session is closing: too late for a grade.
+    if (_quitting) return;
+    ref
+        .read(_quiz.notifier)
+        .gradeFlashcard(knew ? FsrsRating.good : FsrsRating.again);
+  }
+
   /// The next card, once the graded one has left the stack.
   void _advance() {
     if (!_quitting) ref.read(_quiz.notifier).advance();
   }
 
-  /// Voix — the unified dark study canvas: word-in-wave + mic + escape pills,
-  /// with the full-screen flood once answered.
-  Widget _buildVoiceStudy(BuildContext context, QuizState s, QuizCard card) {
-    final questionIsHangul = Languages.usesHangul(
-      card.progress.direction.questionLang,
-    );
-    final answerIsHangul = Languages.usesHangul(
-      card.progress.direction.answerLang,
-    );
-
-    if (s.answerState != QuizAnswerState.idle) {
-      final correct = s.answerState == QuizAnswerState.correct;
-      return StudyFeedbackFlood(
-        isCorrect: correct,
-        label: correct
-            ? 'quiz.feedback_correct'.tr()
-            : 'quiz.feedback_wrong'.tr(),
-        answer: card.answerWords.join(' / '),
-        answerIsKorean: answerIsHangul, // answer is Korean when FR→KO
-        detail: _nextReviewText(s.scheduledDays),
-        continueLabel: 'quiz.continue_button'.tr(),
-        onContinue: () => ref.read(_quiz.notifier).advance(),
-      );
-    }
-
-    final cs = Theme.of(context).colorScheme;
-    final isDark = cs.brightness == Brightness.dark;
-    final cue = 'quiz.say_in_lang'.tr(
-      namedArgs: {'lang': 'lang.${_answerLangCode(card)}'.tr()},
-    );
-    final cueColor = isDark ? AppColors.clayLight : AppColors.clayText;
-    final kbOn = _voiceKbIndex == s.currentIndex;
-    final prompt = WordInWave(
-      word: card.questionWord,
-      isKorean: questionIsHangul,
-      cue: kbOn ? null : cue,
-      cueColor: cueColor,
-      waveActive: s.isListening,
-    );
-
-    return StudyScaffold(
-      current: s.position,
-      total: s.displayTotal,
-      counterOverride: s.inReviewTail
-          ? 'quiz.review_tail'.tr(
-              namedArgs: {'n': '${s.reviewPosition}', 'm': '${s.reviewTotal}'},
-            )
-          : null,
-      onQuit: _quit,
-      child: kbOn
-          ? _voiceKeyboard(prompt: prompt)
-          : ScrollAffordance(
-              key: const ValueKey(WidgetKeys.quizPrompt),
-              hint: 'v3.scroll_hint'.tr(),
-              padding: const EdgeInsets.fromLTRB(24, 8, 24, 28),
-              fillViewport: true,
-              child: Column(
-                children: [
-                  Expanded(child: prompt),
-                  if (s.isListening)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: Text(
-                        'quiz.stt_listening'.tr(
-                          namedArgs: {
-                            'lang': 'lang.${_answerLangCode(card)}'.tr(),
-                          },
-                        ),
-                        key: const ValueKey(WidgetKeys.voiceListening),
-                        textAlign: TextAlign.center,
-                        style: AppTextStyles.fig(
-                          15,
-                          FontWeight.w600,
-                        ).copyWith(color: cueColor),
-                      ),
-                    ),
-                  _speechModelLine(s.currentIndex),
-                  if (s.isListening || !_sttOnline)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: SttStatusStrip(
-                        status: _sttStatus,
-                        online: _sttOnline,
-                        labels: _sttLabels(),
-                      ),
-                    ),
-                  if (s.partialTranscript.isNotEmpty) ...[
-                    Text(
-                      s.partialTranscript,
-                      textAlign: TextAlign.center,
-                      style: AppTextStyles.fig(16, FontWeight.w500).copyWith(
-                        color: isDark ? AppColors.onDarkMuted : AppColors.muted,
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                  ],
-                  MicButton(
-                    key: const ValueKey(WidgetKeys.micButton),
-                    label: 'quiz.voice_start_microphone'.tr(),
-                    isListening: s.isListening,
-                    answerState: s.answerState,
-                    onTap: () => _startListening(card),
-                  ),
-                  const SizedBox(height: 18),
-                  Wrap(
-                    alignment: WrapAlignment.center,
-                    spacing: 12,
-                    runSpacing: 8,
-                    children: [
-                      _EscapePill(
-                        key: const ValueKey(WidgetKeys.voiceReveal),
-                        icon: Icons.visibility_outlined,
-                        label: 'quiz.voice_reveal'.tr(),
-                        onTap: () => unawaited(
-                          _afterTurnStopped(
-                            card,
-                            () =>
-                                ref.read(_quiz.notifier).submitVoiceAnswer(''),
-                          ),
-                        ),
-                      ),
-                      _EscapePill(
-                        key: const ValueKey(WidgetKeys.voiceKeyboard),
-                        icon: Icons.keyboard_outlined,
-                        label: 'quiz.voice_keyboard'.tr(),
-                        onTap: () => unawaited(
-                          _afterTurnStopped(
-                            card,
-                            () =>
-                                setState(() => _voiceKbIndex = s.currentIndex),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-    );
-  }
+  Widget _buildVoiceStudy(QuizState s, QuizCard card) => VoiceStudy(
+    quiz: s,
+    typing: _voiceKbIndex == s.currentIndex,
+    nextReview: _nextReviewText(s.scheduledDays),
+    status: _speechStatus(s),
+    onQuit: _quit,
+    onSpeak: () => _startListening(card),
+    onReveal: () => unawaited(
+      _afterTurnStopped(
+        card,
+        () => ref.read(_quiz.notifier).submitVoiceAnswer(''),
+      ),
+    ),
+    onType: () => unawaited(
+      _afterTurnStopped(
+        card,
+        () => setState(() => _voiceKbIndex = s.currentIndex),
+      ),
+    ),
+    onSubmit: ref.read(_quiz.notifier).submitTextAnswer,
+    onAdvance: _advance,
+    onListen: (card) => _speakCardFace(card, back: true),
+  );
 
   Future<void> _afterTurnStopped(
     QuizCard card,
@@ -2262,213 +1858,6 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
       await action();
     }
   }
-}
-
-// ── Voice escape pill ─────────────────────────────────────────────────────────
-
-class _EscapePill extends StatelessWidget {
-  const _EscapePill({
-    super.key,
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final isDark = cs.brightness == Brightness.dark;
-    final fg = isDark ? AppColors.onDarkMuted : AppColors.muted;
-    return OutlinedButton.icon(
-      onPressed: onTap,
-      style: OutlinedButton.styleFrom(
-        minimumSize: const Size(0, 48),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        foregroundColor: fg,
-        backgroundColor: cs.surfaceContainerHighest.withValues(
-          alpha: isDark ? 0.5 : 0.7,
-        ),
-        shape: const StadiumBorder(),
-        side: BorderSide(color: cs.outline),
-        textStyle: AppTextStyles.fig(13, FontWeight.w600),
-      ),
-      icon: Icon(icon, size: 16),
-      label: Text(label, textAlign: TextAlign.center),
-    );
-  }
-}
-
-// ── Hands-free oversized control ──────────────────────────────────────────────
-
-/// A short prompt stays centred. The scrollbar appears when a long prompt or
-/// larger system text needs more room, leaving the answer controls in place.
-class _ScrollablePrompt extends StatelessWidget {
-  const _ScrollablePrompt({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) => Scrollbar(
-      thumbVisibility: true,
-      child: SingleChildScrollView(
-        key: const ValueKey(WidgetKeys.quizPrompt),
-        primary: true,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(minHeight: constraints.maxHeight),
-          child: Center(child: child),
-        ),
-      ),
-    ),
-  );
-}
-
-class _ReadingPulse extends StatefulWidget {
-  const _ReadingPulse();
-
-  @override
-  State<_ReadingPulse> createState() => _ReadingPulseState();
-}
-
-class _ReadingPulseState extends State<_ReadingPulse>
-    with SingleTickerProviderStateMixin {
-  late final _pulse = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1900),
-  )..repeat(reverse: true);
-
-  @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    animation: _pulse,
-    builder: (_, _) => _ReadingGlow(progress: _pulse.value),
-  );
-
-  @override
-  void dispose() {
-    _pulse.dispose();
-    super.dispose();
-  }
-}
-
-class _ReadingGlow extends StatelessWidget {
-  const _ReadingGlow({required this.progress});
-
-  final double progress;
-
-  @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      gradient: RadialGradient(
-        radius: 1.1,
-        colors: [
-          AppColors.clay.withValues(alpha: 0.04 + 0.10 * progress),
-          Colors.transparent,
-        ],
-      ),
-    ),
-  );
-}
-
-class _HfButton extends StatelessWidget {
-  const _HfButton({
-    super.key,
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final surface = dark ? V3Colors.block : V3Colors.paper2;
-    final foreground = dark ? V3Colors.light : V3Colors.ink;
-    return OutlinedButton(
-      onPressed: onTap,
-      style: OutlinedButton.styleFrom(
-        foregroundColor: foreground,
-        backgroundColor: surface,
-        minimumSize: const Size(0, 104),
-        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        side: BorderSide(color: dark ? V3Colors.ruleDark : V3Colors.edge2),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 32),
-          const SizedBox(height: 8),
-          Text(
-            label,
-            textAlign: TextAlign.center,
-            style: AppTextStyles.fig(15, FontWeight.w700),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Keeps keyboard actions anchored when they fit and scrolls the entire body
-/// when the keyboard or text scaling takes away that space.
-class _KeyboardStudyLayout extends StatelessWidget {
-  const _KeyboardStudyLayout({
-    required this.prompt,
-    required this.input,
-    required this.validate,
-  });
-  final Widget prompt;
-  final Widget input;
-  final Widget validate;
-
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) {
-      final scaledInputText = MediaQuery.textScalerOf(context).scale(22);
-      final stackedControls = [
-        input,
-        const SizedBox(height: 18),
-        SizedBox(width: double.infinity, child: validate),
-      ];
-      if (constraints.maxHeight < 148 + scaledInputText) {
-        return ScrollAffordance(
-          key: const ValueKey(WidgetKeys.quizPrompt),
-          hint: 'v3.scroll_hint'.tr(),
-          padding: const EdgeInsets.fromLTRB(24, 8, 24, 12),
-          child: Column(
-            children: [
-              prompt,
-              const SizedBox(height: 12),
-              if (constraints.maxWidth >= 420)
-                Row(
-                  children: [
-                    Expanded(flex: 2, child: input),
-                    const SizedBox(width: 12),
-                    Expanded(child: validate),
-                  ],
-                )
-              else
-                ...stackedControls,
-            ],
-          ),
-        );
-      }
-      return Padding(
-        padding: const EdgeInsets.fromLTRB(24, 8, 24, 28),
-        child: Column(
-          children: [
-            Expanded(child: _ScrollablePrompt(child: prompt)),
-            ...stackedControls,
-          ],
-        ),
-      );
-    },
-  );
 }
 
 // ── Screens without a card ────────────────────────────────────────────────────

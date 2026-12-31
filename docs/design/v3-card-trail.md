@@ -38,7 +38,7 @@ The detailed rule remains [interaction-language.md](map/interaction-language.md)
 | List/prerequisite | `ListDetailScreen` | list, flashcard practice, hands-free and adding a word |
 | Configuration | `PrepareSessionScreen` | same PR: list, mode, number of cards, direction on one screen, instead of the general set-up and the plateau's sheet |
 | Grammar configuration | `StartSessionScreen` | replaced on 31 December by the pond charter, PR 6: lesson, mode, number of cards on one screen; the lesson itself too |
-| Review | `QuizScreen` in flashcards or hands-free | cards, written quiz and summary replaced on 31 December by the pond charter, PR 7; the voice and hands-free modes keep this look until PR 8 |
+| Review | `QuizScreen` in flashcards or hands-free | replaced on 31 December by the pond charter: cards, written quiz and summary in PR 7, voice and hands-free in PR 8 |
 
 The functional entry points of this slice are therefore continuous. This does not
 mean that the exit definition of the complete V0 loop is met
@@ -198,9 +198,7 @@ mean that the exit definition of the complete V0 loop is met
   List group titles meet the same threshold. The explanation
   of a rule limited to writing stays readable without being affected by the opacity of its
   disabled voice option.
-  The language instructions of the Written and Voice modes also use a
-  small-text ink suited to the textured paper in light theme, and a light ink in
-  dark theme. The shell's offline status keeps its orange background with dark text
+  The shell's offline status keeps its orange background with dark text
   and icon; the rendered text measurements reach 4.5:1 in both
   themes. These fixes do not declare the V3 migration of the shell finished.
 - The streak compares calendar dates, including on days of 23 or
@@ -290,8 +288,8 @@ mean that the exit definition of the complete V0 loop is met
   `lib/presentation/widgets/pond_water.dart`; the remaining V3 surface:
   `lib/presentation/widgets/v3_pond.dart`.
 - Review: `lib/presentation/screens/quiz/quiz_screen.dart`, with
-  `flashcard_study.dart`, `typing_study.dart` and `quiz_summary.dart` beside it;
-  `lib/presentation/design/v3/` for the voice and hands-free modes.
+  `flashcard_study.dart`, `typing_study.dart`, `voice_study.dart`,
+  `hands_free_study.dart` and `quiz_summary.dart` beside it.
 - HTML preview of the plateau: `mockups/v3-home-plateau-preview.html`.
 
 When a PR of the series migrates a screen, it follows the

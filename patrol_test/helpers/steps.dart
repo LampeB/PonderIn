@@ -471,17 +471,20 @@ class WhenSteps {
   }
 
   /// Answers every card by voice until the session ends: taps the mic once per
-  /// card (each simulated answer auto-advances). The answer's correctness comes from the
+  /// card, then Continue on its verdict. The answer's correctness comes from the
   /// `given.theLearnerWillAnswer…` step set earlier.
   Future<void> answersEachCardByVoice() async {
     final summary = find.byKey(const ValueKey(WidgetKeys.summary));
     final mic = find.byKey(const ValueKey(WidgetKeys.micButton));
+    final next = find.byKey(const ValueKey(WidgetKeys.feedbackContinue));
     await $(mic).waitUntilVisible(timeout: const Duration(seconds: 30));
     for (var i = 0; i < 120; i++) {
       if (summary.evaluate().isNotEmpty) return; // reached the summary
       if (mic.evaluate().isNotEmpty) {
         await $(mic).tap();
         await _grantMicIfAsked($);
+      } else if (next.evaluate().isNotEmpty) {
+        await $(next).tap();
       }
       await $.pump(const Duration(milliseconds: 1200));
     }

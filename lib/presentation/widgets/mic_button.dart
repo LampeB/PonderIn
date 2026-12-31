@@ -1,104 +1,64 @@
 import 'package:flutter/material.dart';
-import '../providers/quiz/quiz_provider.dart';
-import '../../../core/theme/app_colors.dart';
 
-const _kTestMode = bool.fromEnvironment('TEST_MODE');
+import '../../core/theme/pond_palette.dart';
+import 'pond_water.dart';
 
-class MicButton extends StatefulWidget {
+/// The large microphone of the "Aloud" mode. While it listens, it cannot be
+/// pressed and two still halos surround it: at rest nothing moves on the pond.
+class MicButton extends StatelessWidget {
   const MicButton({
     super.key,
     required this.label,
     required this.isListening,
-    required this.answerState,
     required this.onTap,
   });
+
   final String label;
   final bool isListening;
-  final QuizAnswerState answerState;
   final VoidCallback onTap;
 
-  @override
-  State<MicButton> createState() => _MicButtonState();
-}
+  static const _size = 96.0;
 
-class _MicButtonState extends State<MicButton>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _pulse;
-  late Animation<double> _scale;
+  /// The room of the halos, kept when there is none.
+  static const _halo = 18.0;
 
   @override
-  void initState() {
-    super.initState();
-    // Keep controller in the standard [0, 1] range.
-    // CurvedAnimation passes parent.value directly to the curve — it does NOT
-    // normalise by lowerBound/upperBound, so a non-[0,1] controller causes
-    // "parametric value outside of [0, 1]" assertion failures at 120 Hz.
-    _pulse = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 900),
-    );
-    _scale = _pulse
-        .drive(CurveTween(curve: Curves.easeInOut))
-        .drive(Tween<double>(begin: 1.0, end: 1.25));
-  }
-
-  @override
-  void didUpdateWidget(MicButton old) {
-    super.didUpdateWidget(old);
-    if (widget.isListening && !_pulse.isAnimating && !_kTestMode) {
-      _pulse.repeat(reverse: true);
-    } else if (!widget.isListening) {
-      _pulse.stop();
-      _pulse.value = 0.0; // 0 → scale 1.0 (rest, no pulse)
-    }
-  }
-
-  @override
-  void dispose() {
-    _pulse.dispose();
-    super.dispose();
-  }
-
-  Color get _color => switch (widget.answerState) {
-    QuizAnswerState.correct => AppColors.success,
-    QuizAnswerState.incorrect => AppColors.secondary,
-    _ => widget.isListening ? AppColors.secondary : AppColors.primary,
-  };
-
-  @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    animation: _scale,
-    builder: (_, child) => Transform.scale(scale: _scale.value, child: child),
-    child: DecoratedBox(
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        boxShadow: widget.isListening
-            ? [
+  Widget build(BuildContext context) {
+    final halo = PondPalette.of(context).label;
+    return Padding(
+      padding: const EdgeInsets.all(_halo),
+      child: PondTouch(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            boxShadow: [
+              if (isListening) ...[
                 BoxShadow(
-                  color: _color.withValues(alpha: 0.4),
-                  blurRadius: 20,
-                  spreadRadius: 4,
+                  color: halo.withValues(alpha: .15),
+                  spreadRadius: _halo,
                 ),
-              ]
-            : [],
-      ),
-      child: SizedBox(
-        width: 80,
-        height: 80,
-        child: IconButton.filled(
-          tooltip: widget.label,
-          iconSize: 36,
-          style: ButtonStyle(
-            backgroundColor: WidgetStatePropertyAll(_color),
-            foregroundColor: const WidgetStatePropertyAll(Colors.white),
+                BoxShadow(
+                  color: halo.withValues(alpha: .35),
+                  spreadRadius: _halo / 2,
+                ),
+              ],
+            ],
           ),
-          onPressed:
-              !widget.isListening && widget.answerState == QuizAnswerState.idle
-              ? widget.onTap
-              : null,
-          icon: Icon(widget.isListening ? Icons.mic : Icons.mic_none),
+          child: SizedBox.square(
+            dimension: _size,
+            child: IconButton.filled(
+              tooltip: label,
+              iconSize: 40,
+              style: const ButtonStyle(
+                backgroundColor: WidgetStatePropertyAll(PondPalette.action),
+                foregroundColor: WidgetStatePropertyAll(PondPalette.onAction),
+              ),
+              onPressed: isListening ? null : onTap,
+              icon: Icon(isListening ? Icons.mic : Icons.mic_none),
+            ),
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }

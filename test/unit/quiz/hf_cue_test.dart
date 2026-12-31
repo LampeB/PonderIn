@@ -3,14 +3,12 @@ import 'package:ponderin/presentation/screens/quiz/hf_cue.dart';
 import 'package:ponderin/services/speech/stt_race_status.dart';
 
 HfCue _cue({
-  bool paused = false,
   int? countdown,
   bool micRequested = true,
   SttPhase? phase,
   bool verdictPending = false,
   bool notHeard = false,
 }) => hfCueFor(
-  paused: paused,
   countdown: countdown,
   micRequested: micRequested,
   phase: phase,
@@ -30,13 +28,6 @@ void main() {
     expect(_cue(phase: SttPhase.analyzing), HfCue.analyzing);
   });
 
-  test('pause hides everything', () {
-    expect(
-      _cue(paused: true, countdown: 2, phase: SttPhase.speaking),
-      HfCue.none,
-    );
-  });
-
   test('a pending verdict (mic closed) reads as analysing', () {
     expect(_cue(phase: SttPhase.done, verdictPending: true), HfCue.analyzing);
   });
@@ -53,13 +44,11 @@ void main() {
 
   test('the time-left bar shows only while the mic is genuinely open', () {
     bool bar({
-      bool paused = false,
       int? countdown,
       bool micRequested = true,
       SttPhase? phase,
       bool verdictPending = false,
     }) => hfBarVisible(
-      paused: paused,
       countdown: countdown,
       micRequested: micRequested,
       phase: phase,
@@ -71,7 +60,6 @@ void main() {
     expect(bar(phase: SttPhase.analyzing), isFalse);
     expect(bar(phase: SttPhase.listening, verdictPending: true), isFalse);
     expect(bar(phase: SttPhase.listening, countdown: 1), isFalse);
-    expect(bar(phase: SttPhase.listening, paused: true), isFalse);
     expect(bar(phase: SttPhase.listening, micRequested: false), isFalse);
   });
 }

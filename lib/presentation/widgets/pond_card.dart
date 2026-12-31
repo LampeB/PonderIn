@@ -185,11 +185,15 @@ class PondMainButton extends StatelessWidget {
     required this.label,
     this.onPressed,
     this.autofocus = false,
+    this.large = false,
   });
 
   final String label;
   final VoidCallback? onPressed;
   final bool autofocus;
+
+  /// To be found and read from afar, hands-free.
+  final bool large;
 
   @override
   Widget build(BuildContext context) => PondTouch(
@@ -201,12 +205,14 @@ class PondMainButton extends StatelessWidget {
         foregroundColor: PondPalette.onAction,
         disabledBackgroundColor: PondPalette.innerPaper,
         disabledForegroundColor: PondPalette.inkSecondary,
-        minimumSize: const Size.fromHeight(52),
+        minimumSize: Size.fromHeight(large ? 88 : 52),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.all(V3Radii.button),
         ),
-        textStyle: PondText.button,
+        textStyle: large
+            ? PondText.button.copyWith(fontSize: PondText.title.fontSize)
+            : PondText.button,
       ),
       child: Text(label, textAlign: TextAlign.center),
     ),
@@ -253,6 +259,38 @@ class PondOutlineButton extends StatelessWidget {
         ],
       ),
     ),
+  );
+}
+
+/// Two buttons side by side, or one under the other when their texts, which
+/// need [needed] pixels at the normal size, have less.
+class PondButtonPair extends StatelessWidget {
+  const PondButtonPair({
+    super.key,
+    required this.first,
+    required this.second,
+    this.needed = 240,
+  });
+
+  final Widget first;
+  final Widget second;
+  final double needed;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) =>
+        isTooNarrow(context, constraints.maxWidth, needed: needed)
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [first, const SizedBox(height: 8), second],
+          )
+        : Row(
+            children: [
+              Expanded(child: first),
+              const SizedBox(width: 12),
+              Expanded(child: second),
+            ],
+          ),
   );
 }
 

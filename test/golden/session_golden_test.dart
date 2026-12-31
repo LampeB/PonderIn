@@ -82,7 +82,7 @@ void main() {
     });
   });
 
-  group('a voice session asks its first word', () {
+  group('a voice session asks its first word, then says what it heard', () {
     goldenJourney((camera) async {
       final tester = camera.tester;
       await _launchOnTwoWords(camera);
@@ -93,6 +93,12 @@ void main() {
       await camera.shot(
         '12-voice-question',
         ready: byFlowKey(WidgetKeys.micButton),
+      );
+      await tapFlow(tester, byFlowKey(WidgetKeys.micButton));
+      await pumpUntilFound(tester, byFlowKey(WidgetKeys.feedbackCorrect));
+      await camera.shot(
+        '12-voice-answer',
+        ready: byFlowKey(WidgetKeys.feedbackCorrect),
       );
     });
   });

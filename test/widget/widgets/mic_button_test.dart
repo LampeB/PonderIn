@@ -1,129 +1,74 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ponderin/core/theme/app_colors.dart';
-import 'package:ponderin/presentation/providers/quiz/quiz_provider.dart';
+import 'package:ponderin/core/theme/app_theme.dart';
+import 'package:ponderin/core/theme/pond_palette.dart';
 import 'package:ponderin/presentation/widgets/mic_button.dart';
 
 void main() {
   Future<void> pumpMic(
     WidgetTester tester, {
     required bool listening,
-    required QuizAnswerState answerState,
     required VoidCallback onTap,
   }) => tester.pumpWidget(
     MaterialApp(
+      theme: AppTheme.light,
       home: Center(
         child: MicButton(
           label: 'Activer le microphone',
           key: const Key('mic'),
           isListening: listening,
-          answerState: answerState,
           onTap: onTap,
         ),
       ),
     ),
   );
 
-  BoxDecoration decoration(WidgetTester tester) =>
-      tester
-              .widget<DecoratedBox>(
-                find
-                    .descendant(
-                      of: find.byKey(const Key('mic')),
-                      matching: find.byType(DecoratedBox),
-                    )
-                    .first,
-              )
-              .decoration
-          as BoxDecoration;
+  List<BoxShadow> halos(WidgetTester tester) =>
+      (tester
+                  .widget<DecoratedBox>(
+                    find
+                        .descendant(
+                          of: find.byKey(const Key('mic')),
+                          matching: find.byType(DecoratedBox),
+                        )
+                        .first,
+                  )
+                  .decoration
+              as BoxDecoration)
+          .boxShadow!;
 
-  Color? background(WidgetTester tester) {
-    final button = tester.widget<IconButton>(find.byType(IconButton));
-    return button.style!.backgroundColor!.resolve(
-      button.onPressed == null ? {WidgetState.disabled} : {},
-    );
-  }
+  Color? background(WidgetTester tester) => tester
+      .widget<IconButton>(find.byType(IconButton))
+      .style!
+      .backgroundColor!
+      .resolve({});
 
-  testWidgets('idle microphone is tappable and starts in its resting style', (
+  testWidgets('the ready microphone is large, plain and takes a tap', (
     tester,
   ) async {
     var taps = 0;
-    await pumpMic(
-      tester,
-      listening: false,
-      answerState: QuizAnswerState.idle,
-      onTap: () => taps++,
-    );
-
+    await pumpMic(tester, listening: false, onTap: () => taps++);
     expect(find.byIcon(Icons.mic_none), findsOneWidget);
-    expect(background(tester), AppColors.primary);
-    expect(decoration(tester).boxShadow, isEmpty);
+    expect(tester.getSize(find.byType(IconButton)), const Size(96, 96));
+    expect(background(tester), PondPalette.action);
+    expect(halos(tester), isEmpty);
     await tester.tap(find.byKey(const Key('mic')));
     expect(taps, 1);
   });
 
-  testWidgets('listening microphone pulses, glows, then resets when stopped', (
-    tester,
-  ) async {
-    await pumpMic(
-      tester,
-      listening: false,
-      answerState: QuizAnswerState.idle,
-      onTap: () {},
-    );
-    await pumpMic(
-      tester,
-      listening: true,
-      answerState: QuizAnswerState.idle,
-      onTap: () {},
-    );
-    await tester.pump(const Duration(milliseconds: 225));
-
-    expect(find.byIcon(Icons.mic), findsOneWidget);
-    expect(background(tester), AppColors.secondary);
-    expect(decoration(tester).boxShadow, hasLength(1));
-    final pulsingScale = tester
-        .widget<Transform>(find.byType(Transform))
-        .transform
-        .getMaxScaleOnAxis();
-    expect(pulsingScale, greaterThan(1));
-
-    await pumpMic(
-      tester,
-      listening: false,
-      answerState: QuizAnswerState.idle,
-      onTap: () {},
-    );
-    await tester.pump();
-    final restingScale = tester
-        .widget<Transform>(find.byType(Transform))
-        .transform
-        .getMaxScaleOnAxis();
-    expect(restingScale, 1);
-  });
-
-  testWidgets('answer verdict changes color and prevents a second tap', (
+  testWidgets('the listening microphone has still halos and takes no tap', (
     tester,
   ) async {
     var taps = 0;
-    await pumpMic(
-      tester,
-      listening: true,
-      answerState: QuizAnswerState.correct,
-      onTap: () => taps++,
-    );
-    expect(background(tester), AppColors.success);
+    await pumpMic(tester, listening: false, onTap: () => taps++);
+    final place = tester.getRect(find.byType(IconButton));
+    await pumpMic(tester, listening: true, onTap: () => taps++);
+    expect(find.byIcon(Icons.mic), findsOneWidget);
+    expect(halos(tester), hasLength(2));
+    expect(tester.getRect(find.byType(IconButton)), place);
     await tester.tap(find.byKey(const Key('mic')));
     expect(taps, 0);
-
-    await pumpMic(
-      tester,
-      listening: false,
-      answerState: QuizAnswerState.incorrect,
-      onTap: () => taps++,
-    );
-    expect(background(tester), AppColors.secondary);
-    await tester.tap(find.byKey(const Key('mic')));
-    expect(taps, 0);
+    // No animation is left running: the pond is still at rest.
+    await tester.pumpAndSettle();
   });
 }
