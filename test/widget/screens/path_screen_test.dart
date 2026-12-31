@@ -433,10 +433,10 @@ void main() {
       await tester.ensureVisible(example);
       await tester.tap(example);
       await tester.pumpAndSettle();
-      expect(find.byType(Dialog), findsOneWidget);
-      await tester.tap(find.text('common.close'.tr()));
+      expect(find.byType(BottomSheet), findsOneWidget);
+      await tester.tap(find.byTooltip('common.close'.tr()));
       await tester.pumpAndSettle();
-      expect(find.byType(Dialog), findsNothing);
+      expect(find.byType(BottomSheet), findsNothing);
       // The rule's authored lesson keeps its pager after the popup closes.
       expect(find.text('lesson.next'.tr()), findsOneWidget);
       await tester.tap(find.byIcon(Icons.arrow_back_ios_new_rounded));

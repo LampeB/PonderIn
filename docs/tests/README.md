@@ -32,7 +32,7 @@ each feature; the line coverage of each feature is displayed (not blocking yet).
 | 3 | Data (`D`) | `test/integration/` | every PR | 90 % of `lib/data` |
 | 4 | Flow (`F`) | `test/flows/` | every PR | every V1 journey |
 | 5 | Device E2E (`E`) | `patrol_test/` | Android nightly and on demand; also on the PRs that touch the app or its assets (offline suite: no network, reminders, hands-free) or the suites themselves (the others); iOS weekly proposed, to discuss with lot E of the behaviour plan | every critical journey |
-| 6 | Golden (`G`) | `test/golden/` | PRs that touch the app or its assets, nightly and on demand (`golden.yml`) | every V1 journey screen, 3 sizes, light and dark: 32 screens, 192 captures; dialogs not captured yet ([writing guide §5.1](writing-tests.md#51-golden-layer-testgolden)) |
+| 6 | Golden (`G`) | `test/golden/` | PRs that touch the app or its assets, nightly and on demand (`golden.yml`) | every V1 journey screen, 3 sizes, light and dark: 39 screens, 234 captures; dialogs not captured yet ([writing guide §5.1](writing-tests.md#51-golden-layer-testgolden)) |
 
 Global floor for layers 1–4: 90 % of lines without generated code.
 
@@ -847,7 +847,8 @@ journey is a `group` of six tests (`small`, `phone`, `tablet` × `light`,
 - `review_golden_test.dart`: a starter list, then its cards due on the home
   screen, the review prepared from there, and the home screen after a
   relaunch
-- `lessons_golden_test.dart`: the Path, a grammar lesson, the letters of a
+- `lessons_golden_test.dart`: the Path, a grammar lesson (an example, its
+  summary, a check, the set-up of its exercises), the letters of a
   hangul group, the hangul table, a hangul exercise and its verdict
 - `profile_golden_test.dart`: the profile, reminders, settings, the app
   language picker and the home screen in English
@@ -868,7 +869,7 @@ journey is a `group` of six tests (`small`, `phone`, `tablet` × `light`,
 | 13. Hands-free | `13-hands-free-paused` |
 | 14. Spaced review | `14-home-cards-due`, `14-prepare-review` |
 | 15. Streak | `15-home-streak` |
-| 16. Grammar | `16-path`, `16-lesson` |
+| 16. Grammar | `16-path`, `16-lesson`, `16-lesson-example`, `16-lesson-summary`, `16-lesson-check`, `16-prepare-lesson` |
 | 17. Hangul level 0 | `17-hangul-group`, `17-hangul-table`, `17-hangul-exercise`, `17-hangul-verdict` |
 | 18. Progress | `18-progress` |
 | 19. Reminders | `19-reminders` |

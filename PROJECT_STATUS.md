@@ -198,7 +198,8 @@ PR 2 (30 December), the app icon and the reminder icon, plus the shared palette
 and type scale; PR 3 (30 December), the pond background with its rings under the
 cards; PR 4 (30 December), Today and Prepare a session, the first two screens
 in this look; PR 5 (30 December), the Path, which replaces the Lessons tab, and
-the hangul exercise. The others keep the previous one until their PR. The series will also bring the light variants and migrate the
+the hangul exercise; PR 6 (31 December), the lesson, its summary and the set-up
+of its exercises. The others keep the previous one until their PR. The series will also bring the light variants and migrate the
 screens listed below, except social and payment, which are not in V1.
 
 ### V3 finish
@@ -207,7 +208,7 @@ screens listed below, except social and payment, which are not in V1.
   FR/EN/KO. The audit of the other review flows is still to complete.
 - The splash still has no light variant (pond charter PR 13).
 - The scrolling of Today and Prepare a session is signalled; generalising the dive-ins is still to finish.
-- Migrate the screens not included: global library, the lesson itself, voice/write,
+- Migrate the screens not included: global library, voice/write,
   profile, settings, shell/navigation, social and payment.
 - On a phone screen, the "New list" button covers the middle of the last card
   of the Lists tab (bottom margin too short), and a newly created list can end
@@ -262,7 +263,7 @@ even with the option given.
 
 The app's test pyramid is formalised in six levels (Unit, Widget, Data, Flow,
 Device E2E, Golden) in the [writing guide](docs/tests/writing-tests.md#1-the-test-pyramids).
-The Flow level is delivered (`test/flows/`, the whole app on the host, with no account and a local profile since V1-04), and the Golden level since 13 December (`test/golden/`, 35 screens of the V1 journeys at three sizes, light and dark, run by `golden.yml`); E2E runs every night on an emulator with no account: a whole journey with no network, the reminders, and a hands-free session through a locked screen and a call (`patrol_test/offline/`, `e2e-offline.yml`), then lists, sessions, lessons and navigation (`e2e.yml`, V1-18):
+The Flow level is delivered (`test/flows/`, the whole app on the host, with no account and a local profile since V1-04), and the Golden level since 13 December (`test/golden/`, 39 screens of the V1 journeys at three sizes, light and dark, run by `golden.yml`); E2E runs every night on an emulator with no account: a whole journey with no network, the reminders, and a hands-free session through a locked screen and a call (`patrol_test/offline/`, `e2e-offline.yml`), then lists, sessions, lessons and navigation (`e2e.yml`, V1-18):
 the [test plan](docs/plans/2026-11-30-test-pyramid.md) aimed at 90 % coverage
 excluding generated code; the target was reached in batch 3. Measurement of
 2 December in CI: **90.2 %** excluding generated code and Drift table classes
@@ -340,13 +341,13 @@ to the backend on 3 December, and the [backend inventory](docs/tests/backend-inv
 which details the state of the B2 and B3 lists.
 
 Since 2 December, the main measure is the
-[V1 behaviour catalogue](docs/tests/behaviours.md) (317 behaviours,
+[V1 behaviour catalogue](docs/tests/behaviours.md) (323 behaviours,
 [plan](docs/plans/2026-12-02-tests-by-behaviour.md)): 154 high-risk, of which
 152 verified, none partial, no recorded known defect (27 December, counted by
 `tool/check-behaviours.ps1`; V1-07 moved OFF-05, OFF-06 and OFF-07 to
 verified on 18 December, V1-06 moves OFF-12 and SETG-11, V1-23 moves VOICE-13 and VOICE-14, V1-10 moves IO-08, IO-09 and IO-10, V1-08 moves WORD-08, V1-09 moves WORD-04, the emulator moves HF-23 and HF-24, the hard-coded texts ticket moves UI-02), **none without a test** and 2
 device only. **Coverage by behaviour**
-(✅ or 🐞, excluding ⏳): 311 / 315 = 98.7 % on 30 December (the Path: GRAM-19 to GRAM-23, HAN-06 and UI-15 added as verified), 304 / 308 = 98.7 % earlier that day (Today and Prepare a session: HOME-19 to HOME-21, SET-12, SET-13 and UI-14 added as verified), 298 / 302 = 98.7 % earlier that day (UI-13, the app icon, and REM-20, the reminder icon, added as verified), 296 / 300 = 98.7 % on 27 December (VOICE-22, the offline engine of Google voice typing, added as device only), 296 / 299 = 99.0 % on 25 December (VOICE-21, another known Korean word refused by voice, added as verified), 295 / 298 = 99.0 % on 24 December (VOICE-19, the consent to the online speech service, and VOICE-20, a language the phone does not have, added as verified), 293 / 296 = 99.0 % earlier that day (VOICE-17 and VOICE-18, the speech model download shown and never repeated in a loop, added as verified), 291 / 294 = 99.0 % on 23 December (CONT-04, the cross-review of the content texts, moves from partial to verified), 290 / 294 = 98.6 % earlier that day (HF-23, a call during a hands-free session, and HF-24, the locked screen, verified on the emulator), 288 / 294 = 98.0 % before that (REM-14 to REM-16, the daily reminder on a real Android system, move from device only to verified on the emulator), 285 / 294 = 96.9 % on 22 December (STAT-12, the same "Mastered" count on the profile, added as verified), 284 / 293 = 96.9 % earlier that day (STAT-03, the live "Mastered" count, and SETG-07, the voice pitch, move from partial to verified), 282 / 293 = 96.2 % on 21 December (279 / 290 before V1-14 added REM-17 to REM-19, the approximate reminder, as verified), 277 / 290 = 95.5 % on 20 December (276 / 290 just before V1-11, as counted by `tool/check-behaviours.ps1`, the PRs since 13 December having moved the count without updating this line; V1-11 moved UI-08 from partial to verified, which adds one; UI-05 to UI-07, from known defect to verified, were already counted), 274 / 289 = 94.8 % on 13 December (260 / 284 on 8 December). Since 13 December
+(✅ or 🐞, excluding ⏳): 317 / 321 = 98.8 % on 31 December (the lesson: GRAM-24 to GRAM-29 added as verified), 311 / 315 = 98.7 % on 30 December (the Path: GRAM-19 to GRAM-23, HAN-06 and UI-15 added as verified), 304 / 308 = 98.7 % earlier that day (Today and Prepare a session: HOME-19 to HOME-21, SET-12, SET-13 and UI-14 added as verified), 298 / 302 = 98.7 % earlier that day (UI-13, the app icon, and REM-20, the reminder icon, added as verified), 296 / 300 = 98.7 % on 27 December (VOICE-22, the offline engine of Google voice typing, added as device only), 296 / 299 = 99.0 % on 25 December (VOICE-21, another known Korean word refused by voice, added as verified), 295 / 298 = 99.0 % on 24 December (VOICE-19, the consent to the online speech service, and VOICE-20, a language the phone does not have, added as verified), 293 / 296 = 99.0 % earlier that day (VOICE-17 and VOICE-18, the speech model download shown and never repeated in a loop, added as verified), 291 / 294 = 99.0 % on 23 December (CONT-04, the cross-review of the content texts, moves from partial to verified), 290 / 294 = 98.6 % earlier that day (HF-23, a call during a hands-free session, and HF-24, the locked screen, verified on the emulator), 288 / 294 = 98.0 % before that (REM-14 to REM-16, the daily reminder on a real Android system, move from device only to verified on the emulator), 285 / 294 = 96.9 % on 22 December (STAT-12, the same "Mastered" count on the profile, added as verified), 284 / 293 = 96.9 % earlier that day (STAT-03, the live "Mastered" count, and SETG-07, the voice pitch, move from partial to verified), 282 / 293 = 96.2 % on 21 December (279 / 290 before V1-14 added REM-17 to REM-19, the approximate reminder, as verified), 277 / 290 = 95.5 % on 20 December (276 / 290 just before V1-11, as counted by `tool/check-behaviours.ps1`, the PRs since 13 December having moved the count without updating this line; V1-11 moved UI-08 from partial to verified, which adds one; UI-05 to UI-07, from known defect to verified, were already counted), 274 / 289 = 94.8 % on 13 December (260 / 284 on 8 December). Since 13 December
 ([decision of 6 December](docs/decisions/2026-12-06-coverage-by-feature.md), PR 1 of its plan) the 90 % target
 applies to **each feature**: CI fails when a feature falls below it (no
 exception left since 23 December, when CONT-04 took feature 22, bundled

@@ -265,6 +265,30 @@ void main() {
       );
       await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenGrammarLesson));
       await measure('grammar lesson');
+      await tapFlow(tester, byFlowKey(WidgetKeys.lessonSummaryOpen));
+      // The same cue covers the bottom of a long summary. Then back near the
+      // top, where the close button is whole.
+      final sheet = find
+          .ancestor(
+            of: byFlowKey(WidgetKeys.lessonSummary),
+            matching: find.byType(Scrollable),
+          )
+          .first;
+      await tester.drag(sheet, const Offset(0, -50));
+      await tester.drag(sheet, const Offset(0, 40));
+      await measure('lesson summary');
+      await tester.binding.handlePopRoute();
+      await settleFlow(tester);
+      while (byFlowKey(WidgetKeys.grammarLessonNext).evaluate().isNotEmpty) {
+        await tapFlow(tester, byFlowKey(WidgetKeys.grammarLessonNext));
+      }
+      await tapFlow(tester, byFlowKey(WidgetKeys.lessonCheckChoice(0)));
+      await measure('lesson check');
+      await tapFlow(tester, byFlowKey(WidgetKeys.grammarLessonPractice));
+      await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenStartSession));
+      await measure('set-up of a lesson');
+      await tapFlow(tester, byFlowKey(WidgetKeys.startSource));
+      await measure('choice of a lesson');
       await closeFlowApp(tester);
       semantics.dispose();
 

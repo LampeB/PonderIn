@@ -1,6 +1,7 @@
-// Layer G — The Path: its lily pads, a lesson opened from it, a group of
-// Level 0, the hangul table and an exercise, captured at three sizes in the
-// light and the dark theme (features 16 and 17).
+// Layer G — The Path: its lily pads, a lesson opened from it (an example, its
+// summary, a check and the set-up of its exercises), a group of Level 0, the
+// hangul table and an exercise, captured at three sizes in the light and the
+// dark theme (features 16 and 17).
 import 'dart:async' show unawaited;
 
 import 'package:flutter/material.dart';
@@ -42,8 +43,41 @@ void main() {
       await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenGrammarLesson));
       await camera.shot(
         '16-lesson',
-        ready: find.textContaining('Les particules de sujet'),
+        ready: byFlowKey(WidgetKeys.grammarLessonNext),
       );
+      await tapFlow(
+        tester,
+        find.descendant(
+          of: byFlowKey(WidgetKeys.screenGrammarLesson),
+          matching: find.text('Voir le détail'),
+        ),
+      );
+      await camera.shot('16-lesson-example', ready: find.byType(BottomSheet));
+      await tester.binding.handlePopRoute();
+      await settleFlow(tester);
+      await tapFlow(tester, byFlowKey(WidgetKeys.lessonSummaryOpen));
+      await camera.shot(
+        '16-lesson-summary',
+        ready: byFlowKey(WidgetKeys.lessonSummary),
+      );
+      await tester.binding.handlePopRoute();
+      await settleFlow(tester);
+      while (byFlowKey(WidgetKeys.grammarLessonNext).evaluate().isNotEmpty) {
+        await tapFlow(tester, byFlowKey(WidgetKeys.grammarLessonNext));
+      }
+      // The last check, answered wrong: the right answer is the second one.
+      await tapFlow(tester, byFlowKey(WidgetKeys.lessonCheckChoice(0)));
+      await camera.shot(
+        '16-lesson-check',
+        ready: byFlowKey(WidgetKeys.lessonCheckVerdict),
+      );
+      await tapFlow(tester, byFlowKey(WidgetKeys.grammarLessonPractice));
+      await camera.shot(
+        '16-prepare-lesson',
+        ready: byFlowKey(WidgetKeys.startSessionStart),
+      );
+      await tester.binding.handlePopRoute();
+      await settleFlow(tester);
       await tester.binding.handlePopRoute();
       await settleFlow(tester);
 

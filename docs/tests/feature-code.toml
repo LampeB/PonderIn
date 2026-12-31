@@ -41,6 +41,7 @@
   "lib/presentation/widgets/v3_pond.dart",
   "lib/presentation/widgets/pond_water.dart",
   "lib/presentation/widgets/dotted_ground.dart",
+  "lib/presentation/widgets/hangul_text.dart",
   "lib/presentation/widgets/pond_card.dart",
   "lib/presentation/widgets/list_preview_sheet.dart",
   "lib/presentation/widgets/app_shell.dart",
@@ -68,6 +69,7 @@
 8 = [  # Preparing a session
   "lib/presentation/screens/quiz/start_session_screen.dart",
   "lib/presentation/screens/quiz/prepare_session_screen.dart",
+  "lib/presentation/screens/quiz/session_setup.dart",
   "lib/presentation/providers/quiz/session_choices_provider.dart",
   "lib/presentation/providers/quiz/session_assembly.dart",
   "lib/domain/usecases/quiz/get_due_cards_usecase.dart",

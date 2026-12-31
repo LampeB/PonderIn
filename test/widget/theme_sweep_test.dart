@@ -35,7 +35,6 @@ import 'package:ponderin/presentation/screens/onboarding/auth_screen.dart';
 import 'package:ponderin/presentation/screens/onboarding/welcome_screen.dart';
 import 'package:ponderin/presentation/screens/profile/profile_screen.dart';
 import 'package:ponderin/presentation/screens/quiz/quiz_screen.dart';
-import 'package:ponderin/presentation/screens/quiz/start_session_screen.dart';
 import 'package:ponderin/presentation/screens/settings/settings_screen.dart';
 import 'package:ponderin/presentation/screens/social/social_screen.dart';
 import 'package:ponderin/presentation/screens/stats/stats_screen.dart';
@@ -234,7 +233,6 @@ void main() {
       'ListDetailScreen',
       () => const ListDetailScreen(listId: 'missing'),
     ),
-    _ScreenSpec('StartSessionScreen', () => const StartSessionScreen()),
     _ScreenSpec('SettingsScreen', () => const SettingsScreen()),
     _ScreenSpec(
       'NotificationSettingsScreen',

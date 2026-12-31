@@ -55,8 +55,11 @@ final _rule = GrammarRule(
   testVectors: const [],
 );
 
+Finder _key(String key) => find.byKey(ValueKey(key));
+
 void main() {
   late GrammarRule actualRule;
+  late GrammarRule actualPlaceRule;
   late GrammarRule actualFrenchNegation;
   late Map<String, dynamic> english;
   setUpAll(() async {
@@ -74,6 +77,9 @@ void main() {
         .firstWhere(
           (rule) => rule.id == 'particules-sujet-objet-i-ga-eul-reul',
         );
+    actualPlaceRule = (catalog['rules'] as List)
+        .map((entry) => GrammarRule.fromJson(entry as Map<String, dynamic>))
+        .firstWhere((rule) => rule.id == 'particules-lieu-e-eseo');
     final frenchCatalog =
         jsonDecode(
               await rootBundle.loadString('assets/seed/grammar/fr/rules.json'),
@@ -278,10 +284,10 @@ void main() {
         expect(visibleTarget.isEmpty, isFalse);
         await tester.tapAt(visibleTarget.center);
         await tester.pumpAndSettle();
-        final dialog = find.byType(Dialog);
+        final dialog = find.byType(BottomSheet);
         final cue = find.descendant(
           of: dialog,
-          matching: find.text('lesson.scroll_hint'.tr()),
+          matching: find.text('v3.scroll_hint'.tr()),
         );
         expect(cue, findsOneWidget);
         final scroll = find.descendant(
@@ -312,7 +318,7 @@ void main() {
         expect(translatedRect.bottom, lessThanOrEqualTo(viewport.bottom));
         final close = find.descendant(
           of: dialog,
-          matching: find.text('common.close'.tr()),
+          matching: find.byTooltip('common.close'.tr()),
         );
         await tester.ensureVisible(close);
         await tester.pumpAndSettle();
@@ -389,21 +395,194 @@ void main() {
     expect(find.byIcon(Icons.arrow_back_ios_new_rounded), findsNothing);
     expect(find.text(_rule.explanation('fr')), findsOneWidget);
     await tester.tap(find.text('저는 학생이에요.'));
-    await tester.pump(const Duration(milliseconds: 250));
+    await tester.pumpAndSettle();
 
     expect(
       find.descendant(
-        of: find.byType(Dialog),
+        of: find.byType(BottomSheet),
         matching: find.text('Je suis étudiant.'),
       ),
       findsOneWidget,
     );
-    await tester.tap(find.text('common.close'.tr()));
-    await tester.pump(const Duration(milliseconds: 250));
+    await tester.tap(find.byTooltip('common.close'.tr()));
+    await tester.pumpAndSettle();
     expect(
       find.byKey(const ValueKey(WidgetKeys.screenGrammarLesson)),
       findsOneWidget,
     );
+  });
+
+  testWidgets('the summary shows the forms and the whole rule, then gives the '
+      'page back', (tester) async {
+    await pumpScreen(
+      tester,
+      screen: GrammarLessonScreen(ruleId: actualRule.id),
+      overrides: [
+        grammarRulesProvider.overrideWith(
+          (ref, lang) async => [_rule, actualRule],
+        ),
+      ],
+    );
+    // Its place on the Path, and the part being read.
+    expect(find.text('NIVEAU 1 · LEÇON 2'), findsOneWidget);
+    expect(find.text('Partie 1 sur 6'), findsOneWidget);
+    expect(_key(WidgetKeys.grammarLessonPrevious), findsNothing);
+    await tester.tap(_key(WidgetKeys.grammarLessonNext));
+    await tester.pumpAndSettle();
+    expect(find.text('Partie 2 sur 6'), findsOneWidget);
+    expect(_key(WidgetKeys.grammarLessonPrevious), findsOneWidget);
+
+    await tester.tap(_key(WidgetKeys.lessonSummaryOpen));
+    await tester.pumpAndSettle();
+    final summary = _key(WidgetKeys.lessonSummary);
+    Finder inSummary(String text) =>
+        find.descendant(of: summary, matching: find.text(text));
+    // One row a particle: its form after a vowel, then after a consonant.
+    final rows = tester
+        .widget<Table>(
+          find.descendant(of: summary, matching: find.byType(Table)),
+        )
+        .children;
+    expect(rows, hasLength(3));
+    double x(String text) => tester.getCenter(inSummary(text)).dx;
+    double y(String text) => tester.getCenter(inSummary(text)).dy;
+    for (final (name, vowel, consonant) in [
+      ('de sujet', '가', '이'),
+      ("d'objet", '를', '을'),
+    ]) {
+      expect(y(vowel), closeTo(y(name), 1));
+      expect(y(consonant), closeTo(y(name), 1));
+      expect(x(vowel), closeTo(x('Après une voyelle'), 60));
+      expect(x(consonant), greaterThan(x(vowel)));
+    }
+    expect(inSummary(actualRule.explanation('fr')), findsOneWidget);
+    for (final example in actualRule.workedExamples) {
+      expect(inSummary(example.target), findsOneWidget);
+      expect(inSummary(example.translation('fr')), findsOneWidget);
+    }
+
+    await tester.tap(find.byTooltip('common.close'.tr()));
+    await tester.pumpAndSettle();
+    expect(summary, findsNothing);
+    expect(find.text('Partie 2 sur 6'), findsOneWidget);
+    await tester.tap(_key(WidgetKeys.grammarLessonPrevious));
+    await tester.pumpAndSettle();
+    expect(find.text('Partie 1 sur 6'), findsOneWidget);
+  });
+
+  testWidgets('the summary of particles that never change has no table', (
+    tester,
+  ) async {
+    await pumpScreen(
+      tester,
+      screen: GrammarLessonScreen(ruleId: actualPlaceRule.id),
+      overrides: [
+        grammarRulesProvider.overrideWith(
+          (ref, lang) async => [actualPlaceRule],
+        ),
+      ],
+    );
+    await tester.tap(_key(WidgetKeys.lessonSummaryOpen));
+    await tester.pumpAndSettle();
+    expect(_key(WidgetKeys.lessonSummary), findsOneWidget);
+    expect(find.byType(Table), findsNothing);
+  });
+
+  testWidgets('the summary of a rule without two forms has no table', (
+    tester,
+  ) async {
+    await pumpScreen(
+      tester,
+      screen: GrammarLessonScreen(ruleId: actualFrenchNegation.id),
+      overrides: [
+        defaultPairProvider.overrideWith(_KoreanToFrenchPair.new),
+        grammarRulesProvider.overrideWith(
+          (ref, lang) async => [actualFrenchNegation],
+        ),
+      ],
+    );
+    await tester.tap(_key(WidgetKeys.lessonSummaryOpen));
+    await tester.pumpAndSettle();
+    expect(find.byType(Table), findsNothing);
+    // Explained in the learner's own language.
+    expect(
+      find.descendant(
+        of: _key(WidgetKeys.lessonSummary),
+        matching: find.text(actualFrenchNegation.explanation('ko')),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('Korean is never under 18 in a lesson', (tester) async {
+    await pumpScreen(
+      tester,
+      screen: GrammarLessonScreen(ruleId: actualRule.id),
+      overrides: [
+        grammarRulesProvider.overrideWith((ref, lang) async => [actualRule]),
+      ],
+    );
+    final hangul = RegExp('[가-힣]');
+    var read = 0, examples = 0;
+    void check() {
+      for (final text in tester.widgetList<RichText>(find.byType(RichText))) {
+        void visit(InlineSpan span, double size) {
+          if (span is! TextSpan) return;
+          final own = span.style?.fontSize ?? size;
+          if (hangul.hasMatch(span.text ?? '')) {
+            read++;
+            expect(own, greaterThanOrEqualTo(18), reason: span.text);
+          }
+          for (final child in span.children ?? const <InlineSpan>[]) {
+            visit(child, own);
+          }
+        }
+
+        visit(text.text, 14);
+      }
+    }
+
+    while (_key(WidgetKeys.grammarLessonNext).evaluate().isNotEmpty) {
+      check();
+      final example = find.text('lesson.example_open'.tr());
+      if (example.evaluate().isNotEmpty) {
+        await tester.tap(example.first);
+        await tester.pumpAndSettle();
+        check();
+        await tester.tap(find.byIcon(Icons.close_rounded).last);
+        await tester.pumpAndSettle();
+        examples++;
+      }
+      await tester.tap(_key(WidgetKeys.grammarLessonNext));
+      await tester.pumpAndSettle();
+    }
+    expect(examples, greaterThan(0));
+    await tester.tap(_key(WidgetKeys.lessonCheckChoice(0)));
+    await tester.pumpAndSettle();
+    check();
+    await tester.tap(_key(WidgetKeys.lessonSummaryOpen));
+    await tester.pumpAndSettle();
+    check();
+    expect(read, greaterThan(30));
+  });
+
+  testWidgets('with reduced motion a page turns at once', (tester) async {
+    await pumpScreen(
+      tester,
+      screen: Builder(
+        builder: (context) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(disableAnimations: true),
+          child: GrammarLessonScreen(ruleId: actualRule.id),
+        ),
+      ),
+      overrides: [
+        grammarRulesProvider.overrideWith((ref, lang) async => [actualRule]),
+      ],
+    );
+    await tester.tap(_key(WidgetKeys.grammarLessonNext));
+    await tester.pump();
+    await tester.pump();
+    expect(tester.widget<PageView>(find.byType(PageView)).controller!.page, 1);
   });
 
   testWidgets('a fixed quick check reveals the answer and its feedback', (
@@ -557,18 +736,18 @@ void main() {
     );
     expect(curriculum, 'fr');
     // Teaching follows the Korean base while navigation remains in French.
-    expect(find.text('Leçon'), findsOneWidget);
+    expect(find.text('NIVEAU 1 · LEÇON 1'), findsOneWidget);
     expect(find.text('Les articles'), findsOneWidget);
     expect(find.text('남성 명사 앞에는 le를 써요.'), findsOneWidget);
     expect(find.text('Le pour un nom masculin.'), findsNothing);
     await tester.tap(find.text('le café'));
-    await tester.pump(const Duration(milliseconds: 250));
+    await tester.pumpAndSettle();
     expect(
-      find.descendant(of: find.byType(Dialog), matching: find.text('커피')),
+      find.descendant(of: find.byType(BottomSheet), matching: find.text('커피')),
       findsOneWidget,
     );
-    await tester.tap(find.text('common.close'.tr()));
-    await tester.pump(const Duration(milliseconds: 250));
+    await tester.tap(find.byTooltip('common.close'.tr()));
+    await tester.pumpAndSettle();
     await tester.tap(
       find.byKey(const ValueKey(WidgetKeys.grammarLessonPractice)),
     );

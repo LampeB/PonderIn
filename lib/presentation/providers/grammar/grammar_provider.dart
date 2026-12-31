@@ -434,5 +434,14 @@ final ruleStatusesProvider = FutureProvider.autoDispose
       ];
     });
 
+/// Reads the lessons of [lang] again after a failure. The statuses come from
+/// several readings, and a failed one keeps its error until it starts again.
+void readLessonsAgain(WidgetRef ref, String lang) => ref
+  ..invalidate(grammarRulesProvider(lang))
+  ..invalidate(grammarPrerequisitesProvider(lang))
+  ..invalidate(grammarProgressProvider)
+  ..invalidate(drillWordsProvider(lang))
+  ..invalidate(ruleStatusesProvider(lang));
+
 /// How many correct answers master a rule — re-exported for UI progress bars.
 const ruleMasteryTarget = kRuleMasteryTarget;

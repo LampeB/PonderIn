@@ -37,7 +37,7 @@ The detailed rule remains [interaction-language.md](map/interaction-language.md)
 | Home | `TodayScreen` | replaced on 30 December by the [pond charter](charte-etang.md), PR 4: one card, one tap; it also replaces the Today's path screen |
 | List/prerequisite | `ListDetailScreen` | list, flashcard practice, hands-free and adding a word |
 | Configuration | `PrepareSessionScreen` | same PR: list, mode, number of cards, direction on one screen, instead of the general set-up and the plateau's sheet |
-| Grammar configuration | `StartSessionScreen` | rule → mode → quantity |
+| Grammar configuration | `StartSessionScreen` | replaced on 31 December by the pond charter, PR 6: lesson, mode, number of cards on one screen; the lesson itself too |
 | Review | `QuizScreen` in flashcards or hands-free | stack, flip, swipe, hands-free and summary |
 
 The functional entry points of this slice are therefore continuous. This does not
@@ -191,7 +191,7 @@ mean that the exit definition of the complete V0 loop is met
   available if the other read fails. If no card remains after
   enrichment and a read has failed, the quiz shows the loading
   error rather than a claimed empty state.
-- The lesson detail hints and the configurator's preview translations
+- The lesson detail hints and the translations in the summary of a lesson
   reach at least 4.5:1 on their actually rendered surface, in both
   themes; the contrast takes the ink and the tinted background into account.
   List group titles meet the same threshold. The explanation
@@ -226,28 +226,27 @@ mean that the exit definition of the complete V0 loop is met
   ([decision of 4 December 2026](../decisions/2026-12-04-offline-streak.md)).
 - The summary signals its scrolling before the first gesture when its content
   overflows the screen; "Restart" and "Back" stay reachable with doubled text.
-- The example popup follows the same principle: title, translation and close
+- The sheet of an example follows the same principle: title, translation and close
   scroll together with a visible signal when overflowing. The
-  deepening label wraps if needed; closing the popup
+  deepening label wraps if needed; closing the sheet
   restores the lesson's position.
 - The splash skeleton adapts to landscape. The splash and the verdict can
   scroll when the height or enlarged text requires it, with a scroll
   signal; "Continue" stays reachable at 320 × 568, doubled text.
-- The configurator's lesson preview also scrolls with an explicit signal:
-  the real content and its practice button stay accessible at 320 × 568,
-  doubled text. Section labels can wrap.
+- The summary of a lesson also scrolls with an explicit signal at 320 × 568,
+  doubled text. Until 31 December it was a preview with its own practice button.
 - The configurator's start button keeps a minimum of 52 pixels and
   grows with its label; the footer reserves its real height. The text
   "Start · 100 cards" stays whole at 320 × 568 and doubled text,
   without covering the content, then starts the chosen quantity.
 - In the lesson reader, an available height below 400 pixels
-  or a title enlarged by at least 50 % puts the title, the page and the pagination
-  in the same signalled scroll.
+  or a text enlarged by at least 50 % puts the buttons ("Previous", "Next",
+  practice) in the signalled scroll of the part, under its text.
   The content keeps a reading area in the shell in landscape with doubled
   text; horizontal swipe, "Previous"/"Next" and practice stay active.
 - The titles of the configurator and the list detail are part of the scrolling
   content: their height follows large fonts and long names, without
-  being clipped by the app bar. The Back controls of the
+  being clipped by the app bar. The Back or Close controls of the
   list/lesson/configuration flows expose a localised label to screen readers.
 - A missing prerequisite uses the catalogue's localised label. A resolved
   list keeps its name, even if its statistics are not available;
