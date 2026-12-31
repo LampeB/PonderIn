@@ -79,7 +79,7 @@ abstract final class WidgetKeys {
   static const ecrireValidate = 'study.ecrire.validate';
   static const quizPrompt = 'study.prompt';
 
-  // ── Full-screen feedback flood ─────────────────────────────────────────────
+  // ── Verdict: on the card in writing, full screen in the spoken modes ───────
   static const feedbackCorrect = 'study.feedback.correct';
   static const feedbackWrong = 'study.feedback.wrong';
   static const feedbackPlayAudio = 'feedback.play_audio';

@@ -114,12 +114,12 @@ class _FlashcardStudyState extends State<FlashcardStudy> {
       onQuit: widget.onQuit,
       child: CallbackShortcuts(
         bindings: {
-          if (canGrade) ...{
-            const SingleActivator(LogicalKeyboardKey.arrowLeft): () =>
-                unawaited(_grade(false)),
-            const SingleActivator(LogicalKeyboardKey.arrowRight): () =>
-                unawaited(_grade(true)),
-          },
+          // Also taken while the answer is hidden: an arrow would move the
+          // keyboard to the way out.
+          const SingleActivator(LogicalKeyboardKey.arrowLeft): () =>
+              unawaited(_grade(false)),
+          const SingleActivator(LogicalKeyboardKey.arrowRight): () =>
+              unawaited(_grade(true)),
         },
         child: Padding(
           padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),

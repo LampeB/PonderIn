@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/pond_palette.dart';
 import '../../../core/theme/pond_text.dart';
+import '../hangul_text.dart';
 import '../pond_water.dart';
 
 /// The effort left in a session, never a position in it.
@@ -103,6 +104,8 @@ class StudyWord extends StatelessWidget {
   const StudyWord(this.text, {super.key, required this.korean});
 
   final String text;
+
+  /// False for another language, which may still quote some Korean.
   final bool korean;
 
   @override
@@ -110,11 +113,13 @@ class StudyWord extends StatelessWidget {
     final style = (korean ? PondText.koreanDisplay : PondText.display).copyWith(
       color: PondPalette.ink,
     );
+    final mixed = !korean && HangulText.hasHangul(text);
+    TextSpan sized(TextStyle style) =>
+        mixed ? HangulText.span(context, text, style) : TextSpan(text: text);
     return LayoutBuilder(
       builder: (context, constraints) {
         final painter = TextPainter(
           text: TextSpan(
-            text: text,
             style: DefaultTextStyle.of(context).style
                 .merge(style)
                 .copyWith(
@@ -123,25 +128,29 @@ class StudyWord extends StatelessWidget {
                       ? FontWeight.bold
                       : null,
                 ),
+            children: [sized(style)],
           ),
           textDirection: Directionality.of(context),
           textScaler: MediaQuery.textScalerOf(context),
         )..layout();
         final longest = painter.minIntrinsicWidth;
         painter.dispose();
-        return Text(
-          text,
-          textAlign: TextAlign.center,
-          style: longest <= constraints.maxWidth
-              ? style
-              : style.copyWith(
-                  fontSize: math.max(
-                    PondText.title.fontSize!,
-                    (style.fontSize! * constraints.maxWidth / longest)
-                        .floorToDouble(),
-                  ),
+        final fitting = longest <= constraints.maxWidth
+            ? style
+            : style.copyWith(
+                fontSize: math.max(
+                  PondText.title.fontSize!,
+                  (style.fontSize! * constraints.maxWidth / longest)
+                      .floorToDouble(),
                 ),
-        );
+              );
+        return mixed
+            ? Text.rich(
+                sized(fitting),
+                textAlign: TextAlign.center,
+                style: fitting,
+              )
+            : Text(text, textAlign: TextAlign.center, style: fitting);
       },
     );
   }

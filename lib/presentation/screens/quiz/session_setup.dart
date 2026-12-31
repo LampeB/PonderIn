@@ -137,16 +137,6 @@ class SessionStartButton extends StatelessWidget {
   );
 }
 
-class SetupLabel extends StatelessWidget {
-  const SetupLabel(this.text, {super.key});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) =>
-      Text(text, style: PondText.label.copyWith(color: PondPalette.action));
-}
-
 class SetupHeading extends StatelessWidget {
   const SetupHeading(this.text, {super.key});
 
@@ -191,7 +181,7 @@ class SessionSourceCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    SetupLabel(label),
+                    PondLabel(label),
                     const SizedBox(height: 4),
                     HangulText(name, style: PondText.title),
                   ],
@@ -230,7 +220,7 @@ class SessionModeCard extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SetupLabel('prepare.mode'.tr()),
+        PondLabel('prepare.mode'.tr()),
         for (final mode in const [
           QuizMode.flashcard,
           QuizMode.typing,

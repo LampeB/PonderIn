@@ -37,18 +37,9 @@ class HangulText extends StatelessWidget {
 
   static bool hasHangul(String text) => _hangul.hasMatch(text);
 
-  @override
-  Widget build(BuildContext context) {
-    if (uiLocaleCode(context) == 'ko') {
-      return Text(
-        text,
-        semanticsLabel: spokenLabel,
-        textAlign: textAlign,
-        maxLines: maxLines,
-        overflow: maxLines == null ? null : TextOverflow.ellipsis,
-        style: style.copyWith(color: color),
-      );
-    }
+  /// [text] in its two scripts, to draw in [style].
+  static TextSpan span(BuildContext context, String text, TextStyle style) {
+    if (uiLocaleCode(context) == 'ko') return TextSpan(text: text);
     final korean = PondText.koreanTitle;
     final hangul = korean.copyWith(
       fontSize: math.max(korean.fontSize!, style.fontSize!),
@@ -65,13 +56,16 @@ class HangulText extends StatelessWidget {
         return '';
       },
     );
-    return Text.rich(
-      TextSpan(children: spans),
-      semanticsLabel: spokenLabel,
-      textAlign: textAlign,
-      maxLines: maxLines,
-      overflow: maxLines == null ? null : TextOverflow.ellipsis,
-      style: style.copyWith(color: color),
-    );
+    return TextSpan(children: spans);
   }
+
+  @override
+  Widget build(BuildContext context) => Text.rich(
+    span(context, text, style),
+    semanticsLabel: spokenLabel,
+    textAlign: textAlign,
+    maxLines: maxLines,
+    overflow: maxLines == null ? null : TextOverflow.ellipsis,
+    style: style.copyWith(color: color),
+  );
 }

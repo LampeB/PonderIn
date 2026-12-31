@@ -167,6 +167,17 @@ class PondArrow extends StatelessWidget {
   }
 }
 
+/// The name of a part of a card, in small capitals.
+class PondLabel extends StatelessWidget {
+  const PondLabel(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) =>
+      Text(text, style: PondText.label.copyWith(color: PondPalette.action));
+}
+
 /// The one main button of a screen.
 class PondMainButton extends StatelessWidget {
   const PondMainButton({

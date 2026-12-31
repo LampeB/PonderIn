@@ -297,7 +297,8 @@ the repository) show the look and change no rule of the app by themselves:
     tomorrow: the app does not, since the date depends on each word.
   - A word too long for its card gets smaller, down to the size of a title (20),
     so that it is not cut on a narrow screen or in large text.
-  - Aloud and Hands-free keep their look until PR 8; only their summary changes.
+  - Aloud and Hands-free keep their look until PR 8. Only their summary, and the
+    pages shown while loading, on an error or without a card, change.
 - **PR 9**: reordering words is a new behaviour.
 - **PR 10**: choose the second sign of the word pads (a mark or a shape) and
   show it to Thomas. My sessions only arrives in PR 11. Until then the session

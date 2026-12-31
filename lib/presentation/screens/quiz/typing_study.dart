@@ -261,18 +261,24 @@ class _TypingStudyState extends State<TypingStudy> {
         ),
         // Writing says "Correct!" or "Review it! Answer:" (Thomas,
         // 6 December); the spoken modes have their own words.
-        Semantics(
-          liveRegion: true,
-          child: Text(
-            (correct ? 'quiz.typing_correct' : 'quiz.typing_wrong').tr(),
-            textAlign: TextAlign.center,
-            style: PondText.title.copyWith(color: color),
+        MergeSemantics(
+          child: Semantics(
+            liveRegion: true,
+            child: Column(
+              children: [
+                Text(
+                  (correct ? 'quiz.typing_correct' : 'quiz.typing_wrong').tr(),
+                  textAlign: TextAlign.center,
+                  style: PondText.title.copyWith(color: color),
+                ),
+                const SizedBox(height: 16),
+                StudyWord(
+                  card.answerWords.join(' / '),
+                  korean: Languages.usesHangul(card.direction.answerLang),
+                ),
+              ],
+            ),
           ),
-        ),
-        const SizedBox(height: 16),
-        StudyWord(
-          card.answerWords.join(' / '),
-          korean: Languages.usesHangul(card.direction.answerLang),
         ),
         const SizedBox(height: 16),
         StudyListen(

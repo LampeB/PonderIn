@@ -11,7 +11,6 @@ import '../../widgets/hangul_text.dart';
 import '../../widgets/pond_card.dart';
 import '../../widgets/pond_water.dart';
 import '../../widgets/scroll_affordance.dart';
-import 'session_setup.dart' show SetupLabel;
 
 /// The end of a session: its score, the words to study in full, then the known
 /// ones.
@@ -139,7 +138,7 @@ class QuizSummary extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              SetupLabel(
+              PondLabel(
                 'quiz.summary_to_study'.tr(
                   namedArgs: {'count': '${toStudy.length}'},
                 ),

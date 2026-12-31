@@ -7109,6 +7109,48 @@ void main() {
       });
     }
 
+    testWidgets('flashcard: in landscape with doubled text the card can be '
+        'read, turned and graded', (tester) async {
+      await openCards(tester);
+      tester.view.physicalSize = const Size(568, 320) * 3;
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey(WidgetKeys.cartesCard)));
+      await tick(tester, times: 4);
+      expect(find.text('고양이'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey(WidgetKeys.gradeKnew)));
+      await tick(tester, times: 4);
+      expect(await storedRating(tester), (true, 'good', 'flashcard'));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('flashcard: on a wide screen an arrow never leaves the card '
+        'for the way out', (tester) async {
+      await openCards(tester);
+      tester.view.physicalSize = const Size(1000, 800) * 3;
+      await tester.pump();
+      for (final key in [
+        LogicalKeyboardKey.arrowRight,
+        LogicalKeyboardKey.arrowLeft,
+      ]) {
+        await tester.sendKeyEvent(key);
+        await tester.pump();
+      }
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tick(tester, times: 4);
+      expect(find.text('고양이'), findsOneWidget);
+      // While the graded card leaves, a second press does nothing either.
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+      await tick(tester, times: 4);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tick(tester, times: 4);
+      expect(find.text('개'), findsOneWidget);
+      expect(await storedRating(tester), (false, 'again', 'flashcard'));
+    });
+
     testWidgets('flashcard: the answer stays for a moment under the stack', (
       tester,
     ) async {
@@ -7299,6 +7341,37 @@ void main() {
           (session.correctCount, session.cardCount),
       ];
       expect(counts, unorderedEquals([(1, 3), (2, 2)]));
+    });
+
+    testWidgets('the exercises of a lesson offer no session on the missed '
+        'ones', (tester) async {
+      await pump(
+        tester,
+        mode: QuizMode.typing,
+        words: [],
+        grammar: true,
+        cardLimit: 1,
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey(WidgetKeys.ecrireInput)),
+        '틀림',
+      );
+      await tester.tap(find.byKey(const ValueKey(WidgetKeys.ecrireValidate)));
+      await tick(tester, times: 4);
+      await tester.tap(find.byKey(const ValueKey(WidgetKeys.feedbackContinue)));
+      await tick(tester, times: 4);
+      expect(
+        find.byKey(const ValueKey(WidgetKeys.summaryToStudy)),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey(WidgetKeys.summaryStudyMissed)),
+        findsNothing,
+      );
+      expect(
+        find.byKey(const ValueKey(WidgetKeys.summaryDone)),
+        findsOneWidget,
+      );
     });
 
     testWidgets('the missed words start again in hands-free mode', (
