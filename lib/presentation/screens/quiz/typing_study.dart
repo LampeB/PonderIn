@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-import '../../../core/languages.dart';
 import '../../../core/widget_keys.dart';
 import '../../providers/quiz/quiz_provider.dart';
 import '../../widgets/pond_card.dart';
@@ -111,17 +110,3 @@ class _TypingStudyState extends State<TypingStudy> {
     );
   }
 }
-
-/// What to write, and for which word.
-List<Widget> writtenQuestion(QuizCard card) => [
-  StudyCue(
-    'quiz.write_in_lang'.tr(
-      namedArgs: {'lang': 'lang.${card.direction.answerLang}'.tr()},
-    ),
-  ),
-  const SizedBox(height: 16),
-  StudyWord(
-    card.questionWord,
-    korean: Languages.usesHangul(card.direction.questionLang),
-  ),
-];

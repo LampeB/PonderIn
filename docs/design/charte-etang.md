@@ -313,7 +313,8 @@ the repository) show the look and change no rule of the app by themselves:
   - The word of Hands-free is at 56, beyond the type scale, as it was: it is read
     from afar. It gets smaller for a long word.
   - Nothing pulses any more: the listening microphone has two still halos, and
-    the reading glow is gone. Only the bar of the time left moves.
+    the reading glow is gone. Only what measures moves: the bar of the time left, the state
+    of a speech engine, the download of its model.
   - The keyboard that replaces the microphone is the field of the written quiz.
   - The two questions about the speech engines, before the session, keep their
     look until PR 13.

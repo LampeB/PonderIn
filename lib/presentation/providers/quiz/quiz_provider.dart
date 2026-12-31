@@ -241,11 +241,6 @@ class QuizState {
   /// stalling against a growing denominator — field report 2026-07-09).
   int get displayTotal => cards.where((c) => !c.isRequeue).length;
 
-  /// User-facing position, clamped: while replaying requeued copies past
-  /// the planned count it displays as total/total.
-  int get position =>
-      currentIndex + 1 > displayTotal ? displayTotal : currentIndex + 1;
-
   double get accuracy => displayTotal == 0 ? 0 : correctCount / displayTotal;
 
   /// True once the planned cards are done and requeued skips are replaying.

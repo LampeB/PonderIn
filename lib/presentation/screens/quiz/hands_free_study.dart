@@ -10,7 +10,6 @@ import '../../widgets/pond_card.dart';
 import '../../widgets/study/study_page.dart';
 import '../../widgets/study/study_verdict.dart';
 import '../../widgets/study/written_answer.dart';
-import 'typing_study.dart';
 
 /// Hands-free, readable from afar: one word, one state, one very large button.
 class HandsFreeStudy extends StatelessWidget {
@@ -270,15 +269,17 @@ class HandsFreePaused extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: PondText.display.copyWith(color: onWater),
               ),
-              const SizedBox(height: 12),
-              Text(
-                (quiz.notSaved
-                        ? 'quiz.session_not_saved'
-                        : 'quiz.hf_answers_kept')
-                    .tr(),
-                textAlign: TextAlign.center,
-                style: PondText.body.copyWith(color: onWater),
-              ),
+              if (quiz.notSaved || quiz.grades.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Text(
+                  (quiz.notSaved
+                          ? 'quiz.session_not_saved'
+                          : 'quiz.hf_answers_kept')
+                      .tr(),
+                  textAlign: TextAlign.center,
+                  style: PondText.body.copyWith(color: onWater),
+                ),
+              ],
               const SizedBox(height: 24),
             ],
           ),
@@ -400,10 +401,6 @@ class HandsFreeKeyboard extends StatelessWidget {
         inputKey: WidgetKeys.voiceInput,
         validateKey: WidgetKeys.voiceValidate,
         onSubmit: onSubmit,
-        cardBuilder: (content) => DecoratedBox(
-          decoration: pondPaper(PondPalette.of(context).paper),
-          child: content,
-        ),
       ),
     );
   }

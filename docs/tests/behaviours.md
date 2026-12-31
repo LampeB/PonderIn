@@ -439,7 +439,7 @@ That a covered row stops being covered, it does see (see above).
 | HF-25 | Bluetooth headset or car → session → sound and microphone through the headset | M | 📵 (V1-20 physical acceptance test) |  |
 | HF-26 | Paused, at least one card answered → `quiz.hf_end` ("End the session") → the summary of the cards already passed | M | ✅ (added: 31 December, pond charter PR 8) | `widget/screens/quiz_screen#ending a paused session shows the summary of the cards passed` |
 | HF-27 | Session ended from the pause → history → it is there, with the cards already passed only | M | ✅ (added: 31 December, pond charter PR 8) | `widget/screens/quiz_screen#ending a paused session shows the summary of the cards passed` |
-| HF-28 | Paused, no card answered → `quiz.hf_end` ("End the session") → back to the previous screen, nothing recorded | M | ✅ (added: 31 December, pond charter PR 8) | `widget/screens/quiz_screen#ending a paused session without any answer leaves it, with` |
+| HF-28 | Paused, no card answered → `quiz.hf_end` ("End the session") → back to the previous screen, nothing recorded | M | ✅ (added: 31 December, pond charter PR 8) | `widget/screens/quiz_screen#ending a paused session without any answer leaves it, with`, `widget/screens/quiz_screen#ending a paused session that is already closing records` |
 
 ## 14. Spaced review over time
 

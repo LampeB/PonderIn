@@ -33,7 +33,6 @@ void main() {
       expect(state.nextCard, isNull);
       expect(state.total, 3);
       expect(state.displayTotal, 2);
-      expect(state.position, 2);
       expect(state.accuracy, .5);
       expect(state.inReviewTail, isTrue);
       expect(state.reviewPosition, 1);
@@ -53,7 +52,6 @@ void main() {
       final state = QuizState(cards: [first, second]);
       expect(state.currentCard, first);
       expect(state.nextCard, second);
-      expect(state.position, 1);
       expect(state.inReviewTail, isFalse);
     },
   );

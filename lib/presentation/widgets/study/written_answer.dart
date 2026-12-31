@@ -5,6 +5,7 @@ import '../../../core/languages.dart';
 import '../../../core/theme/pond_palette.dart';
 import '../../../core/theme/pond_text.dart';
 import '../../../core/widget_keys.dart';
+import '../../providers/quiz/quiz_provider.dart';
 import '../pond_card.dart';
 import '../scroll_affordance.dart';
 import 'study_page.dart';
@@ -19,7 +20,7 @@ class WrittenAnswer extends StatefulWidget {
     required this.inputKey,
     required this.validateKey,
     required this.onSubmit,
-    required this.cardBuilder,
+    this.cardBuilder,
   });
 
   final List<Widget> question;
@@ -30,8 +31,9 @@ class WrittenAnswer extends StatefulWidget {
   /// Called with an answer that is never blank.
   final ValueChanged<String> onSubmit;
 
-  /// Lays the content on its card, when there is room for a whole one.
-  final Widget Function(Widget content) cardBuilder;
+  /// Lays the content on its card, when there is room for a whole one. A plain
+  /// card by default.
+  final Widget Function(Widget content)? cardBuilder;
 
   @override
   State<WrittenAnswer> createState() => _WrittenAnswerState();
@@ -67,7 +69,7 @@ class _WrittenAnswerState extends State<WrittenAnswer> {
         return _short(wide: constraints.maxWidth >= 420);
       }
       return StudyCardPage(
-        card: widget.cardBuilder(
+        card: (widget.cardBuilder ?? _paper)(
           Material(
             type: MaterialType.transparency,
             child: Column(
@@ -89,6 +91,11 @@ class _WrittenAnswerState extends State<WrittenAnswer> {
         button: _validate(),
       );
     },
+  );
+
+  Widget _paper(Widget content) => DecoratedBox(
+    decoration: pondPaper(PondPalette.of(context).paper),
+    child: content,
   );
 
   /// Everything on one sheet that scrolls.
@@ -157,3 +164,17 @@ class _WrittenAnswerState extends State<WrittenAnswer> {
     ),
   );
 }
+
+/// What to write, and for which word.
+List<Widget> writtenQuestion(QuizCard card) => [
+  StudyCue(
+    'quiz.write_in_lang'.tr(
+      namedArgs: {'lang': 'lang.${card.direction.answerLang}'.tr()},
+    ),
+  ),
+  const SizedBox(height: 16),
+  StudyWord(
+    card.questionWord,
+    korean: Languages.usesHangul(card.direction.questionLang),
+  ),
+];

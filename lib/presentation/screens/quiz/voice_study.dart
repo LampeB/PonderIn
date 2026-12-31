@@ -12,7 +12,6 @@ import '../../widgets/pond_card.dart';
 import '../../widgets/study/study_page.dart';
 import '../../widgets/study/study_verdict.dart';
 import '../../widgets/study/written_answer.dart';
-import 'typing_study.dart';
 
 /// The "Aloud" mode: one card and a large microphone. It is ready, then it
 /// listens, then the card takes the colour of the verdict.
@@ -70,20 +69,12 @@ class VoiceStudy extends StatelessWidget {
           inputKey: WidgetKeys.voiceInput,
           validateKey: WidgetKeys.voiceValidate,
           onSubmit: onSubmit,
-          cardBuilder: _paper,
         ),
         QuizAnswerState.idle => _question(context, card),
         final state => _verdict(card, state == QuizAnswerState.correct),
       },
     );
   }
-
-  Widget _paper(Widget content) => Builder(
-    builder: (context) => DecoratedBox(
-      decoration: pondPaper(PondPalette.of(context).paper),
-      child: content,
-    ),
-  );
 
   Widget _question(BuildContext context, QuizCard card) {
     final onWater = PondPalette.of(context).onWater;

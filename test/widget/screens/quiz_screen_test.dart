@@ -91,8 +91,8 @@ import '../../helpers/local_owner.dart';
 /// real in-memory drift DB (enrichment + FSRS persistence) with the network,
 /// audio, notification and review seams faked.
 ///
-/// The screen's breathing pulse animation runs forever in host tests
-/// (TEST_MODE is off), so no pumpAndSettle anywhere — fixed pumps only.
+/// The timers of the spoken turns run in host tests (TEST_MODE is off), so no
+/// pumpAndSettle anywhere — fixed pumps only.
 
 final _now = DateTime(2026, 7, 3);
 
@@ -5726,11 +5726,38 @@ void main() {
       final (voice, _) = await listening(tester, account: signedIn);
       await tester.tap(find.byKey(const ValueKey(WidgetKeys.hfPause)));
       await tick(tester, times: 2);
+      expect(find.text('quiz.hf_answers_kept'.tr()), findsNothing);
       await tester.tap(find.byKey(const ValueKey(WidgetKeys.hfEnd)));
       await tick(tester, times: 4);
       expect(find.byType(QuizScreen), findsNothing);
       expect(voice.systemListens, 1);
       expect(progressRepo.saved, isEmpty);
+      expect(
+        await tester.runAsync(() => db.quizSessionDao.getSessionsByUser('u')),
+        isEmpty,
+      );
+      await unmountScreen(tester);
+      await tester.pump(const Duration(seconds: 8));
+    });
+
+    testWidgets('ending a paused session that is already closing records '
+        'nothing', (tester) async {
+      final (voice, _) = await listening(tester, account: signedIn);
+      await voice.systemFinalResult('고양이');
+      await voice.systemEvent('status', {'status': 'done'});
+      for (var i = 0; i < 20 && voice.systemListens < 2; i++) {
+        await tick(tester);
+      }
+      await tester.tap(find.byKey(const ValueKey(WidgetKeys.hfPause)));
+      await tick(tester, times: 2);
+      final stop = voice.director.pendingStop = Completer<void>();
+      await tester.tap(find.byTooltip('v3.quit'.tr()));
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey(WidgetKeys.hfEnd)));
+      await tick(tester, times: 2);
+      stop.complete();
+      await tick(tester, times: 4);
+      expect(find.byType(QuizScreen), findsNothing);
       expect(
         await tester.runAsync(() => db.quizSessionDao.getSessionsByUser('u')),
         isEmpty,

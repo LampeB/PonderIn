@@ -168,7 +168,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
   // The retry banner says « pas bien compris » rather than « pas entendu ».
   bool _hfMisheard = false;
   // Hands-free "analyse" phase: mic closed, answer captured, verdict pending.
-  // Marked by a low closing tick + pulsing status text so the user knows to
+  // Marked by a low closing tick + status text so the user knows to
   // stop talking (protocol spec, user request 2026-07-08).
   bool _hfAnalyzing = false;
   String? _hfFailureKey;
@@ -1659,6 +1659,8 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
   /// "End the session", in the pause: the summary of the cards already passed,
   /// or the way out when none has an answer.
   void _hfEnd() {
+    // The learner has already left with the cross.
+    if (_quitting) return;
     if (!ref.read(_quiz.notifier).endEarly()) unawaited(_quit());
   }
 

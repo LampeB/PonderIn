@@ -281,7 +281,7 @@ grouped `given` / `when` / `then`. Each does **one** thing and is named for it.
 **then (assertions)**
 | Step | Effect |
 |------|--------|
-| `then.verdictIsCorrect()` | The verdict says *correct*: on the card in writing, full screen in the spoken modes. |
+| `then.verdictIsCorrect()` | The verdict says *correct*: on a card, which fills the page in Hands-free. |
 | `then.verdictIsWrong()` | The verdict says *wrong*, in the same places. |
 | `then.sessionScoreIs(percent: n)` | The session ended and the summary shows `n %`. |
 
@@ -309,8 +309,8 @@ referenced by both the app and the steps. **Select by these, never by text**
 | `cartesCard` | flashcard (tap to flip) |
 | `gradeAgain`, `gradeKnew` | flashcard grade buttons |
 | `ecrireInput`, `ecrireValidate` | typing field + validate |
-| `feedbackCorrect`, `feedbackWrong`, `feedbackContinue` | verdict: on the card in writing, full screen in the spoken modes |
-| `hfRepeat`, `hfSkip` | hands-free controls |
+| `feedbackCorrect`, `feedbackWrong`, `feedbackContinue` | verdict: on a card, which fills the page in Hands-free |
+| `hfRepeat`, `hfSkip`, `hfPause`, `hfResume`, `hfEnd` | hands-free controls, and those of its pause |
 | `summary` | end-of-session summary scaffold |
 | `summaryToStudy`, `summaryKnown`, `summaryStudyMissed` | its two lists of words, and the session on the missed ones |
 
