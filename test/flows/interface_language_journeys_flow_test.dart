@@ -166,7 +166,7 @@ Future<void> _smallScreenWalk(
   at('list edit mode');
   await tapFlow(tester, byFlowKey(WidgetKeys.listDetailEdit));
   at('edit word dialog');
-  await tapFlow(tester, byFlowKey(WidgetKeys.conceptEditIcon('pomme')));
+  await tapInWordMenu(tester, 'pomme', WidgetKeys.conceptEditIcon);
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.editWordFr));
   await tester.enterText(byFlowKey(WidgetKeys.editWordFr), 'pomme verte');
   await tapFlow(tester, byFlowKey(WidgetKeys.editWordConfirm));
@@ -468,11 +468,11 @@ Future<void> _journeys(WidgetTester tester, String language) async {
   await settleFlow(tester);
   await tapFlow(tester, byFlowKey(WidgetKeys.listDetailEdit));
   await french.expectNone(tester, 'list in edit mode');
-  await tapFlow(tester, byFlowKey(WidgetKeys.conceptEditIcon('pomme')));
+  await tapInWordMenu(tester, 'pomme', WidgetKeys.conceptEditIcon);
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.editWordFr));
   await french.expectNone(tester, 'edit word dialog');
   await tapFlow(tester, byFlowKey(WidgetKeys.editWordConfirm));
-  await tapFlow(tester, byFlowKey(WidgetKeys.conceptDeleteIcon('poire')));
+  await tapInWordMenu(tester, 'poire', WidgetKeys.conceptDeleteIcon);
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.deleteWordConfirm));
   await french.expectNone(tester, 'delete word dialog');
   await tapFlow(tester, find.text(t('common.cancel')));

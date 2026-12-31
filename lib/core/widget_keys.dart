@@ -151,7 +151,7 @@ abstract final class WidgetKeys {
   /// tile's current French word so a step can target a specific word.
   static String conceptEditIcon(String frWord) => 'word.tile.edit.$frWord';
   static String conceptDeleteIcon(String frWord) => 'word.tile.delete.$frWord';
-  static String conceptMoveIcon(String frWord) => 'word.tile.move.$frWord';
+  static String conceptMenu(String frWord) => 'word.tile.menu.$frWord';
 
   // ── Session setup: lesson, vocabulary sources ────────────────────────────
   static String startSmart(String name) =>

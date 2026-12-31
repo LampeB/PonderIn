@@ -123,8 +123,6 @@
   "list_detail.add_confirm": "Ajouter",
   "list_detail.edit_dialog_title": "Modifier le mot",
   "list_detail.edit_confirm": "Enregistrer",
-  "list_detail.edit_word_action": "Modifier « {word} »",
-  "list_detail.delete_word_action": "Supprimer « {word} »",
   "list_detail.delete_dialog_title": "Supprimer le mot ?",
   "list_detail.delete_dialog_body": "« {wordA} / {wordB} » sera supprimé de cette liste.",
   "list_detail.lang_fr": "FR",
@@ -630,7 +628,6 @@
   "path.test_level": "Tester ce niveau",
   "path.soon": "{action} (bientôt)",
   "path.test_level_soon": "Le test de niveau n’existe pas encore. Il arrivera dans une prochaine version.",
-  "lists.now": "EN CE MOMENT",
   "lists.known_and_study": "{known} mots connus, {study} à étudier",
   "lists.known_and_study_one": "{known} mot connu, {study} à étudier",
   "lists.known_of": "{known} connus sur {total}",
@@ -645,6 +642,6 @@
   "list_detail.word_known": "Connu",
   "list_detail.word_to_study": "À étudier",
   "list_detail.delete_list": "Supprimer la liste",
-  "list_detail.move_word_action": "Déplacer « {word} », place {n} sur {total}",
+  "list_detail.word_menu": "Options de « {word} », place {n} sur {total}",
   "common.delete_failed": "La suppression a échoué. Réessaie."
 }

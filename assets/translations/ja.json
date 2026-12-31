@@ -491,7 +491,6 @@
   "path.test_level": "このレベルをテストする",
   "path.soon": "{action}（近日公開）",
   "path.test_level_soon": "レベルテストはまだありません。今後のバージョンで追加されます。",
-  "lists.now": "今のリスト",
   "lists.known_and_study": "覚えた単語 {known}、これから学ぶ単語 {study}",
   "lists.known_and_study_one": "覚えた単語 {known}、これから学ぶ単語 {study}",
   "lists.known_of": "{total}語中{known}語を習得",
@@ -506,6 +505,6 @@
   "list_detail.word_known": "習得済み",
   "list_detail.word_to_study": "これから学ぶ",
   "list_detail.delete_list": "リストを削除",
-  "list_detail.move_word_action": "「{word}」を移動、{total}件中{n}番目",
+  "list_detail.word_menu": "「{word}」のオプション、{total}件中{n}番目",
   "common.delete_failed": "削除できませんでした。もう一度お試しください。"
 }

@@ -52,8 +52,7 @@ class PondShareBar extends StatelessWidget {
 }
 
 /// A word on paper with its state, side by side with its translation, or above
-/// it when the two do not fit. [actions], [actionsWidth] wide, follow them, or
-/// go under them when they leave too little room.
+/// it when the two do not fit or when [stacked]. [action] follows them.
 class PondWordRow extends StatelessWidget {
   const PondWordRow({
     super.key,
@@ -62,8 +61,8 @@ class PondWordRow extends StatelessWidget {
     this.known = false,
     this.showState = true,
     this.sayState = true,
-    this.actions,
-    this.actionsWidth = 0,
+    this.stacked = false,
+    this.action,
   });
 
   final String target;
@@ -76,40 +75,24 @@ class PondWordRow extends StatelessWidget {
   /// Whether a screen reader says the state. Not when the title of the card
   /// already does.
   final bool sayState;
-  final Widget? actions;
-  final double actionsWidth;
+  final bool stacked;
+  final Widget? action;
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) {
-      final width = constraints.maxWidth;
-      final beside =
-          actions != null &&
-          !isTooNarrow(context, width - actionsWidth, needed: 110);
-      final words = _words(context, width - (beside ? actionsWidth : 0));
-      if (actions == null) return words;
-      return beside
-          ? Row(
-              children: [
-                Expanded(child: words),
-                actions!,
-              ],
-            )
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                words,
-                Align(
-                  alignment: AlignmentDirectional.centerEnd,
-                  child: actions,
-                ),
-              ],
-            );
-    },
+  Widget build(BuildContext context) => Row(
+    children: [
+      Expanded(
+        child: LayoutBuilder(
+          builder: (context, constraints) => _words(
+            stacked || isTooNarrow(context, constraints.maxWidth, needed: 230),
+          ),
+        ),
+      ),
+      ?action,
+    ],
   );
 
-  Widget _words(BuildContext context, double width) {
-    final narrow = isTooNarrow(context, width, needed: 270);
+  Widget _words(bool narrow) {
     final targetText = HangulText(target, style: PondText.button);
     final baseText = HangulText(
       base,

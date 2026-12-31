@@ -123,8 +123,6 @@
   "list_detail.add_confirm": "Add",
   "list_detail.edit_dialog_title": "Edit word",
   "list_detail.edit_confirm": "Save",
-  "list_detail.edit_word_action": "Edit “{word}”",
-  "list_detail.delete_word_action": "Delete “{word}”",
   "list_detail.delete_dialog_title": "Delete word?",
   "list_detail.delete_dialog_body": "\"{wordA} / {wordB}\" will be removed from this list.",
   "list_detail.lang_fr": "FR",
@@ -630,7 +628,6 @@
   "path.test_level": "Test this level",
   "path.soon": "{action} (soon)",
   "path.test_level_soon": "The level test does not exist yet. It will come in a later version.",
-  "lists.now": "RIGHT NOW",
   "lists.known_and_study": "{known} words known, {study} to study",
   "lists.known_and_study_one": "{known} word known, {study} to study",
   "lists.known_of": "{known} of {total} known",
@@ -645,6 +642,6 @@
   "list_detail.word_known": "Known",
   "list_detail.word_to_study": "To study",
   "list_detail.delete_list": "Delete the list",
-  "list_detail.move_word_action": "Move “{word}”, place {n} of {total}",
+  "list_detail.word_menu": "Options for “{word}”, place {n} of {total}",
   "common.delete_failed": "Could not delete it. Try again."
 }

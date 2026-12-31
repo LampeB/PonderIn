@@ -123,8 +123,6 @@
   "list_detail.add_confirm": "추가",
   "list_detail.edit_dialog_title": "단어 편집",
   "list_detail.edit_confirm": "저장",
-  "list_detail.edit_word_action": "‘{word}’ 편집",
-  "list_detail.delete_word_action": "‘{word}’ 삭제",
   "list_detail.delete_dialog_title": "단어를 삭제하시겠습니까?",
   "list_detail.delete_dialog_body": "'{wordA} / {wordB}'이(가) 이 목록에서 삭제됩니다.",
   "list_detail.lang_fr": "FR",
@@ -630,7 +628,6 @@
   "path.test_level": "이 단계 테스트하기",
   "path.soon": "{action} (곧 제공)",
   "path.test_level_soon": "단계 테스트는 아직 없어요. 다음 버전에서 제공할 예정이에요.",
-  "lists.now": "지금 공부 중",
   "lists.known_and_study": "아는 단어 {known}개, 공부할 단어 {study}개",
   "lists.known_and_study_one": "아는 단어 {known}개, 공부할 단어 {study}개",
   "lists.known_of": "{total}개 중 {known}개 알아요",
@@ -645,6 +642,6 @@
   "list_detail.word_known": "아는 단어",
   "list_detail.word_to_study": "공부할 단어",
   "list_detail.delete_list": "목록 삭제",
-  "list_detail.move_word_action": "‘{word}’ 이동, {total}개 중 {n}번째",
+  "list_detail.word_menu": "‘{word}’ 옵션, {total}개 중 {n}번째",
   "common.delete_failed": "삭제하지 못했어요. 다시 시도해 주세요."
 }

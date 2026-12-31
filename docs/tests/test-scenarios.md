@@ -267,7 +267,7 @@ V1 has no account: these scenarios wait for V2 and fail until then.
 | 4.2.2 | Add word via dialog → visible in List Detail | ✅ §4.9 |
 | 4.2.3 | Word count reflected in list view | 🆕 (`then.seesText('2 mots')` — easy add) |
 | 4.2.4 | Edit a word (enter edit mode → pre-populated dialog → save) | ✅ §4.9 |
-| 4.2.5 | Delete a word (edit mode → trash + confirm) | ✅ §4.9 |
+| 4.2.5 | Delete a word (edit mode → menu of the word + confirm) | ✅ §4.9 |
 | 4.2.6 | Cancel delete leaves the word | 🆕 (add `when.cancelsWordDelete()` — key the dialog Cancel) |
 | 4.2.7 | **Rename list** in the edit mode of the list → new name shown | ✅ `lists_pond_test.dart` (host) |
 | 4.2.8 | **Add a second word** (multi-concept, not just one-word) | ✅ §4.9 (journey adds two words) |
@@ -352,13 +352,13 @@ the way a learner actually uses the app. All selectors are widget keys.
 
 | # | Flow | Status |
 |---|------|--------|
-| 4.9.1 | **Headline journey**: open the app → create a list (FAB + dialog) → add two words → edit one (enter edit mode → dialog) → delete the other (trash + confirm) → leave the list → prepare a vocabulary session: list, mode, direction, count → answer → 100% | ✅ |
+| 4.9.1 | **Headline journey**: open the app → create a list (FAB + dialog) → add two words → edit one (enter edit mode → dialog) → delete the other (menu of the word + confirm) → leave the list → prepare a vocabulary session: list, mode, direction, count → answer → 100% | ✅ |
 | 4.9.2 | **Build-then-study**: open the app → create a list → add a word → start a flashcard session → grade "known" → 100% (UI-built data flows straight into study) | ✅ |
 
 > Infra added: keys on the create/rename dialog (`listsFab`, `listNameField/Confirm`),
 > the List-Detail add link / Edit link / ⋮ menu / back, the add & edit word
-> dialogs (`addWord*` / `editWord*`), per-word edit/delete icons keyed by French
-> word (`conceptEditIcon`/`conceptDeleteIcon`), and the delete-confirm.
+> dialogs (`addWord*` / `editWord*`), the menu of a word and its edit/delete items, keyed
+> by French word (`conceptMenu`, `conceptEditIcon`/`conceptDeleteIcon`), and the delete-confirm.
 > Steps: `given.aCleanSlate` (deletes **all** lists via the data layer so the
 > free-plan quota is empty before a UI create) / `given.noListNamed`;
 > `when.createsList` / `addsWord` / `entersEditMode` / `editsWord` / `deletesWord`

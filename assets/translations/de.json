@@ -491,7 +491,6 @@
   "path.test_level": "Diese Stufe testen",
   "path.soon": "{action} (bald)",
   "path.test_level_soon": "Den Stufentest gibt es noch nicht. Er kommt in einer späteren Version.",
-  "lists.now": "GERADE DRAN",
   "lists.known_and_study": "{known} Wörter gekonnt, {study} zu lernen",
   "lists.known_and_study_one": "{known} Wort gekonnt, {study} zu lernen",
   "lists.known_of": "{known} von {total} gekonnt",
@@ -506,6 +505,6 @@
   "list_detail.word_known": "Gekonnt",
   "list_detail.word_to_study": "Zu lernen",
   "list_detail.delete_list": "Liste löschen",
-  "list_detail.move_word_action": "„{word}“ verschieben, Platz {n} von {total}",
+  "list_detail.word_menu": "Optionen für „{word}“, Platz {n} von {total}",
   "common.delete_failed": "Löschen fehlgeschlagen. Versuche es noch einmal."
 }

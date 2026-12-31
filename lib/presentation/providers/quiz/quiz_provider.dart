@@ -168,7 +168,8 @@ class QuizArgs {
   final String? ruleTitle;
   final bool distinctCardsOnly;
 
-  /// A list session without the words already known, unless all of them are.
+  /// A list session without the words already known, unless no other card
+  /// can be asked.
   final bool toStudyOnly;
 
   QuizDirection get forward =>

@@ -57,11 +57,11 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
   bool _deleted = false;
 
   /// One focus node for each word moved, so that the focus follows it.
-  final _handles = <String, FocusNode>{};
+  final _menus = <String, FocusNode>{};
 
   @override
   void dispose() {
-    for (final node in _handles.values) {
+    for (final node in _menus.values) {
       node.dispose();
     }
     super.dispose();
@@ -204,14 +204,16 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                   ],
                 ],
               );
-              if (!pinned || action == null) return page;
+              // One shape, pinned or not: the page keeps its scroll when a
+              // keyboard takes the room.
               return Column(
                 children: [
                   Expanded(child: page),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                    child: action,
-                  ),
+                  if (pinned && action != null)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                      child: action,
+                    ),
                 ],
               );
             },
@@ -360,18 +362,29 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
   ) {
     Widget row(BuildContext context, int index) {
       final word = words[index];
-      return _WordTile(
+      final tile = _WordTile(
         key: ValueKey(word.concept.id),
         word: word,
         list: list,
         known: known?.contains(word.concept.id),
         first: index == 0,
         onEdit: _editMode ? (a, b) => _showEditWordDialog(context, a, b) : null,
-        handle: _editMode ? (name) => _handle(name, words, index) : null,
+        menu: _editMode
+            ? (name, {required edit, required delete}) =>
+                  _wordMenu(name, words, index, edit: edit, delete: delete)
+            : null,
       );
+      return _editMode
+          ? ReorderableDelayedDragStartListener(
+              key: tile.key,
+              index: index,
+              // The whole row can be held, not only its texts.
+              child: MetaData(behavior: HitTestBehavior.opaque, child: tile),
+            )
+          : tile;
     }
 
-    // The menu of a handle, opened from the card, is of paper too.
+    // The menu of a word, opened from the card, is of paper too.
     return Theme(
       data: pondPaperTheme(context),
       child: DecoratedSliver(
@@ -415,67 +428,94 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     );
   }
 
-  /// Moves a word: dragged, or touched to choose where it goes.
-  Widget _handle(String name, List<ListWord> words, int index) =>
-      ReorderableDragStartListener(
-        index: index,
-        child: Builder(
-          builder: (button) => IconButton(
-            key: ValueKey(WidgetKeys.conceptMoveIcon(name)),
-            focusNode: _handles[words[index].concept.id] ??= FocusNode(),
-            tooltip: 'list_detail.move_word_action'.tr(
-              namedArgs: {
-                'word': name,
-                'n': '${index + 1}',
-                'total': '${words.length}',
-              },
-            ),
-            style: IconButton.styleFrom(
-              minimumSize: const Size.square(48),
-              visualDensity: VisualDensity.standard,
-              foregroundColor: PondPalette.inkSecondary,
-            ),
-            onPressed: words.length < 2
-                ? null
-                : () => _choosePlace(button, words, index),
-            icon: const Icon(Icons.drag_indicator_rounded, size: 20),
-          ),
-        ),
-      );
-
-  Future<void> _choosePlace(
-    BuildContext button,
+  /// What can be done with a word. Its place also changes by holding the row,
+  /// then dragging it.
+  Widget _wordMenu(
+    String name,
     List<ListWord> words,
-    int index,
-  ) async {
+    int index, {
+    required VoidCallback? edit,
+    required VoidCallback delete,
+  }) => Builder(
+    builder: (button) => IconButton(
+      key: ValueKey(WidgetKeys.conceptMenu(name)),
+      focusNode: _menus[words[index].concept.id] ??= FocusNode(),
+      tooltip: 'list_detail.word_menu'.tr(
+        namedArgs: {
+          'word': name,
+          'n': '${index + 1}',
+          'total': '${words.length}',
+        },
+      ),
+      style: IconButton.styleFrom(
+        minimumSize: const Size.square(48),
+        visualDensity: VisualDensity.standard,
+        foregroundColor: PondPalette.link,
+      ),
+      onPressed: () =>
+          _openWordMenu(button, name, words, index, edit: edit, delete: delete),
+      icon: const Icon(Icons.more_horiz_rounded),
+    ),
+  );
+
+  Future<void> _openWordMenu(
+    BuildContext button,
+    String name,
+    List<ListWord> words,
+    int index, {
+    required VoidCallback? edit,
+    required VoidCallback delete,
+  }) async {
     final texts = WidgetsLocalizations.of(context);
     final last = words.length - 1;
+    final node = _menus[words[index].concept.id];
+    void place(int to) {
+      unawaited(_move(words, index, to));
+      WidgetsBinding.instance.addPostFrameCallback((_) => node?.requestFocus());
+    }
+
     final box = button.findRenderObject()! as RenderBox;
     final overlay =
         Navigator.of(context).overlay!.context.findRenderObject()! as RenderBox;
-    PopupMenuItem<int> item(int place, String label) =>
-        PopupMenuItem(value: place, child: Text(label));
-    final to = await showMenu<int>(
+    PopupMenuItem<VoidCallback> item(
+      String label,
+      VoidCallback action, {
+      String? key,
+    }) => PopupMenuItem(
+      key: key == null ? null : ValueKey(key),
+      value: action,
+      child: Text(label),
+    );
+    final action = await showMenu<VoidCallback>(
       context: button,
       position: RelativeRect.fromRect(
         box.localToGlobal(Offset.zero, ancestor: overlay) & box.size,
         Offset.zero & overlay.size,
       ),
       items: [
+        if (edit != null)
+          item(
+            'list_detail.action_edit'.tr(),
+            edit,
+            key: WidgetKeys.conceptEditIcon(name),
+          ),
+        item(
+          'common.delete'.tr(),
+          delete,
+          key: WidgetKeys.conceptDeleteIcon(name),
+        ),
+        if (last > 0) const PopupMenuDivider(),
         if (index > 0) ...[
-          item(index - 1, texts.reorderItemUp),
-          item(0, texts.reorderItemToStart),
+          item(texts.reorderItemUp, () => place(index - 1)),
+          item(texts.reorderItemToStart, () => place(0)),
         ],
         if (index < last) ...[
-          item(index + 1, texts.reorderItemDown),
-          item(last, texts.reorderItemToEnd),
+          item(texts.reorderItemDown, () => place(index + 1)),
+          item(texts.reorderItemToEnd, () => place(last)),
         ],
       ],
     );
-    if (to == null || !mounted) return;
-    final node = _handles[words[index].concept.id];
-    unawaited(_move(words, index, to));
-    WidgetsBinding.instance.addPostFrameCallback((_) => node?.requestFocus());
+    if (mounted) action?.call();
   }
 
   /// [words] in the order just given; a word added since goes last.
@@ -1331,7 +1371,7 @@ class _WordTile extends ConsumerWidget {
     required this.known,
     required this.first,
     required this.onEdit,
-    required this.handle,
+    required this.menu,
   });
 
   final ListWord word;
@@ -1341,9 +1381,14 @@ class _WordTile extends ConsumerWidget {
   final bool? known;
   final bool first;
 
-  /// Null outside the edit mode, as [handle], which moves the word [name].
+  /// Null outside the edit mode, as [menu], the button of the word [name].
   final void Function(WordVariant, WordVariant)? onEdit;
-  final Widget Function(String name)? handle;
+  final Widget Function(
+    String name, {
+    required VoidCallback? edit,
+    required VoidCallback delete,
+  })?
+  menu;
 
   WordVariant? _variant(String lang) => word.variants
       .where((variant) => variant.langCode == lang && !variant.isDeleted)
@@ -1360,44 +1405,17 @@ class _WordTile extends ConsumerWidget {
     final edit = onEdit != null && base != null && target != null
         ? () => onEdit(base, target)
         : null;
-    final style = IconButton.styleFrom(
-      minimumSize: const Size.square(48),
-      visualDensity: VisualDensity.standard,
-      foregroundColor: PondPalette.link,
-    );
     final row = PondWordRow(
       target: targetWord,
       base: baseWord,
       known: known ?? false,
       showState: known != null,
-      actionsWidth: edit == null ? 96 : 144,
-      actions: handle == null
-          ? null
-          : Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (edit != null)
-                  IconButton(
-                    key: ValueKey(WidgetKeys.conceptEditIcon(baseWord)),
-                    tooltip: 'list_detail.edit_word_action'.tr(
-                      namedArgs: {'word': baseWord},
-                    ),
-                    style: style,
-                    onPressed: edit,
-                    icon: const Icon(Icons.edit_outlined, size: 20),
-                  ),
-                IconButton(
-                  key: ValueKey(WidgetKeys.conceptDeleteIcon(baseWord)),
-                  tooltip: 'list_detail.delete_word_action'.tr(
-                    namedArgs: {'word': name},
-                  ),
-                  style: style,
-                  onPressed: () => _delete(context, ref, baseWord, targetWord),
-                  icon: const Icon(Icons.delete_outline_rounded, size: 20),
-                ),
-                handle!(name),
-              ],
-            ),
+      stacked: true,
+      action: menu?.call(
+        name,
+        edit: edit,
+        delete: () => unawaited(_delete(context, ref, baseWord, targetWord)),
+      ),
     );
     return Material(
       type: MaterialType.transparency,

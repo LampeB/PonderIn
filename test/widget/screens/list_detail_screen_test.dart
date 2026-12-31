@@ -1,6 +1,7 @@
 // ignore_for_file: invalid_use_of_internal_member
 import 'dart:async';
 import 'dart:convert';
+import 'dart:ui' show Tristate;
 
 import 'package:drift/drift.dart'
     show ApplyInterceptor, QueryExecutor, QueryInterceptor;
@@ -517,6 +518,14 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  Future<void> openWordMenu(WidgetTester tester, String word) async {
+    final menu = byKey(WidgetKeys.conceptMenu(word));
+    await tester.ensureVisible(menu);
+    await tester.pumpAndSettle();
+    await tester.tap(menu);
+    await tester.pumpAndSettle();
+  }
+
   Future<void> openAiSheet(WidgetTester tester) async {
     await tester.tap(byKey(WidgetKeys.listDetailMenu));
     await tester.pumpAndSettle();
@@ -854,7 +863,10 @@ void main() {
           if (themed) {
             await openAiSheet(tester);
           } else {
-            if (edit) await enterEditMode(tester);
+            if (edit) {
+              await enterEditMode(tester);
+              await openWordMenu(tester, 'chat');
+            }
             await tester.tap(
               byKey(
                 edit
@@ -1015,15 +1027,18 @@ void main() {
     );
   }
 
-  for (final (locale, editLabel, deleteLabel, emptyPreview) in [
+  for (final (locale, menuLabel, emptyPreview) in [
     (
       'fr',
-      'Modifier « chat »',
-      'Supprimer « chat »',
+      'Options de « chat », place 1 sur 2',
       'Ajoute des paires de mots pour commencer à étudier.',
     ),
-    ('en', 'Edit “chat”', 'Delete “chat”', 'Add word pairs to start studying.'),
-    ('ko', '‘chat’ 편집', '‘chat’ 삭제', '학습을 시작하려면 단어 쌍을 추가하세요.'),
+    (
+      'en',
+      'Options for “chat”, place 1 of 2',
+      'Add word pairs to start studying.',
+    ),
+    ('ko', '‘chat’ 옵션, 2개 중 1번째', '학습을 시작하려면 단어 쌍을 추가하세요.'),
   ]) {
     Future<void> loadLocale(WidgetTester tester) async {
       final raw = await tester.runAsync(
@@ -1041,61 +1056,52 @@ void main() {
     }
 
     testWidgets(
-      'word row edit and delete are usable by keyboard in $locale',
+      'the menu of a word is usable by keyboard in $locale',
       (tester) async {
         await loadLocale(tester);
         await pump(tester);
         await enterEditMode(tester);
-        final edit = byKey(WidgetKeys.conceptEditIcon('chat'));
-        final delete = byKey(WidgetKeys.conceptDeleteIcon('chat'));
-        for (final (button, label) in [
-          (edit, editLabel),
-          (delete, deleteLabel),
-        ]) {
-          expect(tester.getSize(button).width, greaterThanOrEqualTo(48));
-          expect(tester.getSize(button).height, greaterThanOrEqualTo(48));
-          expect(
-            tester.getSemantics(button),
-            matchesSemantics(
-              tooltip: label,
-              isButton: true,
-              hasTapAction: true,
-              isEnabled: true,
-              hasEnabledState: true,
-              isFocusable: true,
-              hasFocusAction: true,
-            ),
-          );
-        }
+        final menu = byKey(WidgetKeys.conceptMenu('chat'));
+        expect(tester.getSize(menu).width, greaterThanOrEqualTo(48));
+        expect(tester.getSize(menu).height, greaterThanOrEqualTo(48));
+        expect(
+          tester.getSemantics(menu),
+          matchesSemantics(
+            tooltip: menuLabel,
+            isButton: true,
+            hasTapAction: true,
+            isEnabled: true,
+            hasEnabledState: true,
+            isFocusable: true,
+            hasFocusAction: true,
+          ),
+        );
 
-        Future<void> activate(Finder button) async {
-          bool containsFocus() {
-            final element = tester.element(button);
-            var focusedInside = false;
-            FocusManager.instance.primaryFocus?.context?.visitAncestorElements((
-              ancestor,
-            ) {
-              focusedInside = ancestor == element;
-              return !focusedInside;
-            });
-            return focusedInside;
-          }
-
-          for (var tabs = 0; tabs < 20 && !containsFocus(); tabs++) {
+        bool focused() =>
+            tester.getSemantics(menu).flagsCollection.isFocused ==
+            Tristate.isTrue;
+        Future<void> choose(int item) async {
+          for (var tabs = 0; tabs < 20 && !focused(); tabs++) {
             await tester.sendKeyEvent(LogicalKeyboardKey.tab);
             await tester.pumpAndSettle();
           }
-          expect(containsFocus(), isTrue);
+          expect(focused(), isTrue);
+          await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+          await tester.pumpAndSettle();
+          for (var down = 0; down < item; down++) {
+            await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+            await tester.pumpAndSettle();
+          }
           await tester.sendKeyEvent(LogicalKeyboardKey.enter);
           await tester.pumpAndSettle();
         }
 
-        await activate(edit);
+        await choose(1);
         final field = byKey(WidgetKeys.editWordFr);
         expect(tester.widget<TextFormField>(field).controller!.text, 'chat');
         await tester.tap(find.widgetWithText(TextButton, 'common.cancel'.tr()));
         await tester.pumpAndSettle();
-        await activate(delete);
+        await choose(2);
         await tester.tap(byKey(WidgetKeys.deleteWordConfirm));
         await tester.pumpAndSettle();
         expect(await storedWords(tester), unorderedEquals(['chien', '개']));
@@ -1226,7 +1232,10 @@ void main() {
           wordA: '고양이',
           wordB: 'chat',
         );
-        if (edit) await enterEditMode(tester);
+        if (edit) {
+          await enterEditMode(tester);
+          await openWordMenu(tester, '고양이');
+        }
         await tester.tap(
           edit
               ? byKey(WidgetKeys.conceptEditIcon('고양이'))
@@ -1509,6 +1518,7 @@ void main() {
           tester.platformDispatcher.textScaleFactorTestValue = 2;
           addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
           await tester.pumpAndSettle();
+          if (edit) await openWordMenu(tester, '고양이');
           final launch = edit
               ? byKey(WidgetKeys.conceptEditIcon('고양이'))
               : byKey(WidgetKeys.listDetailAddWord);
@@ -1686,6 +1696,7 @@ void main() {
         expect(find.text(pair.$3), findsOneWidget);
         expect(find.text(pair.$4), findsOneWidget);
         await enterEditMode(tester);
+        await openWordMenu(tester, pair.$3);
         await tester.tap(byKey(WidgetKeys.conceptEditIcon(pair.$3)));
         await tester.pumpAndSettle();
         expect(
@@ -1756,6 +1767,7 @@ void main() {
     await pump(tester);
     await enterEditMode(tester);
 
+    await openWordMenu(tester, 'chat');
     await tester.tap(byKey(WidgetKeys.conceptEditIcon('chat')));
     await tester.pumpAndSettle();
     await tester.enterText(byKey(WidgetKeys.editWordFr), 'chaton');
@@ -1856,6 +1868,7 @@ void main() {
     await pump(tester);
     await enterEditMode(tester);
 
+    await openWordMenu(tester, 'chien');
     await tester.tap(byKey(WidgetKeys.conceptDeleteIcon('chien')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('common.cancel'.tr()));
@@ -1879,6 +1892,7 @@ void main() {
     await pump(tester);
     await enterEditMode(tester);
 
+    await openWordMenu(tester, 'chien');
     await tester.tap(byKey(WidgetKeys.conceptDeleteIcon('chien')));
     await tester.pumpAndSettle();
     await tester.tap(byKey(WidgetKeys.deleteWordConfirm));

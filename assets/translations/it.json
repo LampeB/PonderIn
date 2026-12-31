@@ -491,7 +491,6 @@
   "path.test_level": "Verifica questo livello",
   "path.soon": "{action} (presto)",
   "path.test_level_soon": "Il test di livello non esiste ancora. Arriverà in una prossima versione.",
-  "lists.now": "IN QUESTO MOMENTO",
   "lists.known_and_study": "{known} parole note, {study} da studiare",
   "lists.known_and_study_one": "{known} parola nota, {study} da studiare",
   "lists.known_of": "{known} note su {total}",
@@ -506,6 +505,6 @@
   "list_detail.word_known": "Nota",
   "list_detail.word_to_study": "Da studiare",
   "list_detail.delete_list": "Elimina la lista",
-  "list_detail.move_word_action": "Sposta «{word}», posizione {n} di {total}",
+  "list_detail.word_menu": "Opzioni di «{word}», posto {n} di {total}",
   "common.delete_failed": "Eliminazione non riuscita. Riprova."
 }

@@ -324,6 +324,8 @@ the repository) show the look and change no rule of the app by themselves:
     latest list when that pair has none. The other lists, of every pair, are
     rows, latest studied first. The menu of each list is gone from this screen:
     rename, delete and export are in the list itself.
+  - That card stays **small** (Thomas, 31 December): the name, one line with the
+    known words and the pair, the bar and the button. An arrow opens the list.
   - A word is known by the rule of Today (HOME-20). The bar and "8 of 12 known"
     replace the percentage.
   - **One button studies the list** (LIST-18): the words to study, both ways, in
@@ -332,13 +334,14 @@ the repository) show the look and change no rule of the app by themselves:
     says "Review the list". Hands-free and the set-up with every choice stay in the
     menu and in Prepare a session.
   - **"Edit" opens the edit mode** of a list: rename, change or delete a word,
-    move it, delete the list. A word moves by dragging its handle, or with the
-    menu that a tap on the handle opens, for those who cannot drag (WORD-17).
+    move it, delete the list. Each word has one "…" button, with everything that
+    can be done with it, moving included. Its row can also be held, then dragged;
+    no text explains it (WORD-17).
   - The **order of the words** is that of the list, of its new words in a
     session and of its export. It [stays on the
     device](../synchronization.md#order-of-the-words).
-  - On a small phone, the translation of a word goes under it, so that Hangul is
-    not cut in the middle.
+  - The translation of a word is **under it**, in both modes and on every screen
+    size, so that Hangul is not cut in the middle.
 - **PR 10**: choose the second sign of the word pads (a mark or a shape) and
   show it to Thomas. My sessions only arrives in PR 11. Until then the session
   history stays reachable. The other figures of Progress (chart, sessions,

@@ -15,6 +15,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:easy_localization/src/localization.dart';
 // ignore: implementation_imports
 import 'package:easy_localization/src/translations.dart';
+import 'package:flutter/gestures.dart' show kLongPressTimeout;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -292,11 +293,9 @@ void main() {
 
       final card = byKey(WidgetKeys.listsCurrent);
       for (final text in [
-        'EN CE MOMENT',
         'Animaux',
-        '1 mot connu, 2 à étudier',
+        '1 mot connu, 2 à étudier · FR → KO',
         'Étudier les 2 mots',
-        '3 mots · FR → KO',
       ]) {
         expect(
           find.descendant(of: card, matching: find.text(text)),
@@ -519,9 +518,68 @@ void main() {
     await unmountScreen(tester);
   });
 
+  testWidgets('a word is above its translation, in both modes', (tester) async {
+    await openDetail(tester);
+    void stacked() {
+      final word = tester.getRect(find.text('고양이'));
+      final base = tester.getRect(find.text('chat'));
+      expect(base.top, greaterThanOrEqualTo(word.bottom));
+      expect(base.left, word.left);
+    }
+
+    stacked();
+    await edit(tester);
+    stacked();
+    await unmountScreen(tester);
+  });
+
+  testWidgets('both screens keep their place when the keyboard opens', (
+    tester,
+  ) async {
+    await openLists(tester, () async {
+      for (var i = 0; i < 20; i++) {
+        await seed('Liste $i', [('mot', '말')]);
+      }
+      final long = await seed('Longue', [
+        for (var i = 0; i < 40; i++) ('mot $i', '말 $i'),
+      ]);
+      await studied(long, DateTime(2026, 1, 2));
+    });
+    tester.view.physicalSize = const Size(360, 780);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetViewInsets);
+    await tester.pumpAndSettle();
+
+    Future<void> keepsPlace() async {
+      double offset() => tester
+          .state<ScrollableState>(find.byType(Scrollable).first)
+          .position
+          .pixels;
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -500));
+      await tester.pumpAndSettle();
+      final before = offset();
+      expect(before, greaterThan(300));
+      tester.view.viewInsets = const FakeViewPadding(bottom: 400);
+      await tester.pumpAndSettle();
+      expect(offset(), before);
+      tester.view.viewInsets = FakeViewPadding.zero;
+      await tester.pumpAndSettle();
+      expect(offset(), before);
+    }
+
+    await keepsPlace();
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, 3000));
+    await tester.pumpAndSettle();
+    await tester.tap(byKey(WidgetKeys.listsViewCurrent));
+    await tester.pumpAndSettle();
+    await edit(tester);
+    await keepsPlace();
+    await unmountScreen(tester);
+  });
+
   group('the order of the words', () {
     Future<void> move(WidgetTester tester, String word, String label) async {
-      await tester.tap(byKey(WidgetKeys.conceptMoveIcon(word)));
+      await tester.tap(byKey(WidgetKeys.conceptMenu(word)));
       await tester.pumpAndSettle();
       await tester.tap(find.text(label));
       await tester.pumpAndSettle();
@@ -532,14 +590,14 @@ void main() {
     ) async {
       await openDetail(tester);
       await edit(tester);
-      final from = tester.getCenter(
-        byKey(WidgetKeys.conceptMoveIcon('oiseau')),
-      );
-      final to = tester.getCenter(byKey(WidgetKeys.conceptMoveIcon('chat')));
-      final drag = await tester.startGesture(from);
-      await tester.pump(const Duration(milliseconds: 50));
+      final from = tester.getCenter(byKey(WidgetKeys.conceptMenu('oiseau')));
+      final to = tester.getCenter(byKey(WidgetKeys.conceptMenu('chat')));
+      final drag = await tester.startGesture(from.translate(-200, 0));
+      await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
       for (var step = 1; step <= 10; step++) {
-        await drag.moveTo(Offset.lerp(from, to.translate(0, -8), step / 10)!);
+        await drag.moveTo(
+          Offset.lerp(from, to.translate(0, -8), step / 10)!.translate(-200, 0),
+        );
         await tester.pump(const Duration(milliseconds: 50));
       }
       await drag.up();
@@ -552,10 +610,12 @@ void main() {
       await unmountScreen(tester);
     });
 
-    testWidgets('the handle also moves a word without a drag', (tester) async {
+    testWidgets('the menu of a word also moves it, without a drag', (
+      tester,
+    ) async {
       await openDetail(tester);
       await edit(tester);
-      await tester.tap(byKey(WidgetKeys.conceptMoveIcon('chat')));
+      await tester.tap(byKey(WidgetKeys.conceptMenu('chat')));
       await tester.pumpAndSettle();
       // The first word only goes down.
       expect(find.text('Move up'), findsNothing);
@@ -578,7 +638,7 @@ void main() {
       final semantics = tester.ensureSemantics();
       await openDetail(tester);
       await edit(tester);
-      final handle = byKey(WidgetKeys.conceptMoveIcon('chat'));
+      final handle = byKey(WidgetKeys.conceptMenu('chat'));
       bool focused() =>
           tester.getSemantics(handle).flagsCollection.isFocused ==
           Tristate.isTrue;
@@ -589,19 +649,22 @@ void main() {
       expect(focused(), isTrue);
       expect(
         tester.getSemantics(handle).tooltip,
-        'Déplacer « chat », place 1 sur 3',
+        'Options de « chat », place 1 sur 3',
       );
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pumpAndSettle();
-      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-      await tester.pumpAndSettle();
+      // Edit, delete, then move down.
+      for (var down = 0; down < 3; down++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+        await tester.pumpAndSettle();
+      }
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pumpAndSettle();
       expect(shownWords(tester).first, isNot('chat'));
       expect(focused(), isTrue);
       expect(
         tester.getSemantics(handle).tooltip,
-        isNot('Déplacer « chat », place 1 sur 3'),
+        isNot('Options de « chat », place 1 sur 3'),
       );
       semantics.dispose();
       await unmountScreen(tester);
@@ -654,12 +717,11 @@ void main() {
     testWidgets('one word alone has nowhere to go', (tester) async {
       await openDetail(tester, words: [('chat', '고양이')]);
       await edit(tester);
-      expect(
-        tester
-            .widget<IconButton>(byKey(WidgetKeys.conceptMoveIcon('chat')))
-            .onPressed,
-        isNull,
-      );
+      await tester.tap(byKey(WidgetKeys.conceptMenu('chat')));
+      await tester.pumpAndSettle();
+      expect(byKey(WidgetKeys.conceptEditIcon('chat')), findsOneWidget);
+      expect(byKey(WidgetKeys.conceptDeleteIcon('chat')), findsOneWidget);
+      expect(find.textContaining('Move'), findsNothing);
       await unmountScreen(tester);
     });
   });
@@ -742,6 +804,8 @@ void main() {
       await openDetail(tester);
       await edit(tester);
       repo.failing = true;
+      await tester.tap(byKey(WidgetKeys.conceptMenu('chat')));
+      await tester.pumpAndSettle();
       await tester.tap(byKey(WidgetKeys.conceptDeleteIcon('chat')));
       await tester.pumpAndSettle();
       await tester.tap(byKey(WidgetKeys.deleteWordConfirm));
@@ -776,8 +840,7 @@ void main() {
       await readable([
         find.text('tes listes'),
         find.text('Importer'),
-        find.text('EN CE MOMENT'),
-        find.text('1 mot connu, 2 à étudier'),
+        find.text('1 mot connu, 2 à étudier · FR → KO'),
         find.text('1 mot, pas commencée · EN → KO'),
         find.text('Nouvelle liste'),
       ]);
@@ -875,7 +938,7 @@ void main() {
       await tester.drag(find.byType(CustomScrollView), const Offset(0, 3000));
       await tester.pumpAndSettle();
       await reach(detail, WidgetKeys.listDetailRename);
-      await reach(detail, WidgetKeys.conceptMoveIcon('chat'));
+      await reach(detail, WidgetKeys.conceptMenu('chat'));
       await reach(detail, WidgetKeys.listDetailDelete);
       await unmountScreen(tester);
     });

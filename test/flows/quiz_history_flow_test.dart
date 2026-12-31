@@ -14,6 +14,7 @@ void main() {
 
     await tapFlow(tester, byFlowKey(WidgetKeys.navTab('lists')));
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenLists));
+    await scrollListsTo(tester, find.text('Salutations & politesse'));
     await tapFlow(tester, find.text('Salutations & politesse'));
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenListDetail));
     await tapFlow(tester, byFlowKey(WidgetKeys.listStudy));

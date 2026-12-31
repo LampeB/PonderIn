@@ -66,7 +66,7 @@ void main() {
     await _studyOnce(tester);
 
     await tapFlow(tester, byFlowKey(WidgetKeys.listDetailEdit));
-    await tapFlow(tester, byFlowKey(WidgetKeys.conceptEditIcon('pomme')));
+    await tapInWordMenu(tester, 'pomme', WidgetKeys.conceptEditIcon);
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.editWordFr));
     await tester.enterText(byFlowKey(WidgetKeys.editWordFr), 'pomme verte');
     await tapFlow(tester, byFlowKey(WidgetKeys.editWordConfirm));
@@ -126,7 +126,7 @@ void main() {
     expect(before['poire'], greaterThan(0));
 
     await tapFlow(tester, byFlowKey(WidgetKeys.listDetailEdit));
-    await tapFlow(tester, byFlowKey(WidgetKeys.conceptEditIcon('pomme')));
+    await tapInWordMenu(tester, 'pomme', WidgetKeys.conceptEditIcon);
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.editWordFr));
     await tester.enterText(byFlowKey(WidgetKeys.editWordFr), 'pomme verte');
     await tapFlow(tester, byFlowKey(WidgetKeys.editWordConfirm));
@@ -152,7 +152,7 @@ void main() {
     await _studyOnce(tester);
 
     await tapFlow(tester, byFlowKey(WidgetKeys.listDetailEdit));
-    await tapFlow(tester, byFlowKey(WidgetKeys.conceptDeleteIcon('poire')));
+    await tapInWordMenu(tester, 'poire', WidgetKeys.conceptDeleteIcon);
     await tapFlow(tester, byFlowKey(WidgetKeys.deleteWordConfirm));
     await pumpUntilFound(tester, find.text('pomme'));
     expect(find.text('poire'), findsNothing);

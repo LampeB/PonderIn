@@ -128,14 +128,16 @@ class ListsScreen extends ConsumerWidget {
                   ],
                 ],
               );
-              if (!pinned || empty) return page;
+              // One shape, pinned or not: the page keeps its scroll when a
+              // keyboard takes the room.
               return Column(
                 children: [
                   Expanded(child: page),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                    child: create,
-                  ),
+                  if (pinned && !empty)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                      child: create,
+                    ),
                 ],
               );
             },
@@ -231,28 +233,63 @@ class _CurrentList extends StatelessWidget {
     void open() => context.push(_location(list));
     final progress = this.progress;
     final total = progress?.total ?? list.wordCount;
-    final secondary = PondText.body.copyWith(color: PondPalette.inkSecondary);
+    // The arrow beside it says the same to a screen reader.
+    final about = GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: open,
+      excludeFromSemantics: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          HangulText(list.name, style: PondText.title),
+          Text(
+            '${total > 0 && progress != null ? knownAndToStudy(progress.known, total) : wordCountLabel(total)}'
+            ' · ${_pair(list)}',
+            style: PondText.caption.copyWith(color: PondPalette.inkSecondary),
+          ),
+        ],
+      ),
+    );
+    final view = IconButton(
+      key: const ValueKey(WidgetKeys.listsViewCurrent),
+      tooltip: 'lists.view'.tr(),
+      style: IconButton.styleFrom(
+        minimumSize: const Size.square(48),
+        padding: const EdgeInsets.all(8),
+        visualDensity: VisualDensity.standard,
+      ),
+      onPressed: open,
+      icon: const PondArrow(onPaper: true),
+    );
     return PondCard(
       key: const ValueKey(WidgetKeys.listsCurrent),
       tilted: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          PondLabel('lists.now'.tr()),
-          const SizedBox(height: 4),
-          // The link under the button says the same to a screen reader.
-          GestureDetector(
-            onTap: open,
-            excludeFromSemantics: true,
-            child: HangulText(list.name, style: nameHeadline(context)),
+          LayoutBuilder(
+            // With large text, a long word of the name needs the whole width.
+            builder: (context, constraints) =>
+                isTooNarrow(context, constraints.maxWidth, needed: 200)
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      about,
+                      Align(alignment: Alignment.centerRight, child: view),
+                    ],
+                  )
+                : Row(
+                    children: [
+                      Expanded(child: about),
+                      view,
+                    ],
+                  ),
           ),
+          const SizedBox(height: 8),
           if (total > 0 && progress != null) ...[
-            const SizedBox(height: 4),
-            Text(knownAndToStudy(progress.known, total), style: secondary),
-            const SizedBox(height: 8),
             PondShareBar(known: progress.known, total: total, onPaper: true),
+            const SizedBox(height: 12),
           ],
-          const SizedBox(height: 16),
           if (total == 0)
             PondMainButton(
               key: const ValueKey(WidgetKeys.listStudy),
@@ -261,22 +298,6 @@ class _CurrentList extends StatelessWidget {
             )
           else
             ListStudyButton(list: list, known: progress?.known, total: total),
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 12,
-            children: [
-              Text(
-                '${wordCountLabel(total)} · ${_pair(list)}',
-                style: secondary,
-              ),
-              PondLink(
-                key: const ValueKey(WidgetKeys.listsViewCurrent),
-                label: 'lists.view'.tr(),
-                onPressed: open,
-              ),
-            ],
-          ),
         ],
       ),
     );

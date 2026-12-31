@@ -78,7 +78,7 @@ void main() {
     await tapFlow(tester, find.text('Salutations & politesse'));
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenListDetail));
     await tapFlow(tester, byFlowKey(WidgetKeys.listDetailEdit));
-    await tapFlow(tester, byFlowKey(WidgetKeys.conceptEditIcon(edited)));
+    await tapInWordMenu(tester, edited, WidgetKeys.conceptEditIcon);
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.editWordFr));
     await tester.enterText(byFlowKey(WidgetKeys.editWordFr), 'salut à toi');
     await tapFlow(tester, byFlowKey(WidgetKeys.editWordConfirm));
@@ -88,11 +88,7 @@ void main() {
     // LIFE-09: the learner deletes another starter list.
     const deleted = 'La nourriture';
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenLists));
-    await tester.scrollUntilVisible(
-      find.text(deleted),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
+    await scrollListsTo(tester, find.text(deleted));
     await askToDeleteFlowList(tester, (await _liveList(app, deleted))!.id);
     await tapFlow(tester, byFlowKey(WidgetKeys.listDeleteConfirm));
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenLists));

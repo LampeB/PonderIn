@@ -122,12 +122,12 @@ Future<FlowApp> _learnerChangesGreetings(WidgetTester tester) async {
   final app = await launchFlowApp(tester, databaseFile: flowDatabaseFile());
   await _openGreetings(tester);
   await tapFlow(tester, byFlowKey(WidgetKeys.listDetailEdit));
-  await tapFlow(tester, byFlowKey(WidgetKeys.conceptEditIcon(_rewritten)));
+  await tapInWordMenu(tester, _rewritten, WidgetKeys.conceptEditIcon);
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.editWordFr));
   await tester.enterText(byFlowKey(WidgetKeys.editWordFr), _learnerForm);
   await tapFlow(tester, byFlowKey(WidgetKeys.editWordConfirm));
   await pumpUntilFound(tester, find.text(_learnerForm));
-  await tapFlow(tester, byFlowKey(WidgetKeys.conceptDeleteIcon(_deleted)));
+  await tapInWordMenu(tester, _deleted, WidgetKeys.conceptDeleteIcon);
   await tapFlow(tester, byFlowKey(WidgetKeys.deleteWordConfirm));
   await settleFlow(tester);
   expect(find.text(_deleted), findsNothing);

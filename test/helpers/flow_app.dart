@@ -718,6 +718,16 @@ Future<void> tapFlow(WidgetTester tester, Finder target) async {
   await settleFlow(tester);
 }
 
+/// Opens the menu of [word] in the edit mode of a list, then taps [key] there.
+Future<void> tapInWordMenu(
+  WidgetTester tester,
+  String word,
+  String Function(String) key,
+) async {
+  await tapFlow(tester, byFlowKey(WidgetKeys.conceptMenu(word)));
+  await tapFlow(tester, byFlowKey(key(word)));
+}
+
 /// Answers the hangul exercise on screen, right or wrong: the first choice, or
 /// for a syllable to build its first letter.
 Future<void> answerScriptExercise(WidgetTester tester) async {

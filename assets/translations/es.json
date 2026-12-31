@@ -491,7 +491,6 @@
   "path.test_level": "Probar este nivel",
   "path.soon": "{action} (pronto)",
   "path.test_level_soon": "La prueba de nivel todavía no existe. Llegará en una próxima versión.",
-  "lists.now": "AHORA MISMO",
   "lists.known_and_study": "{known} palabras sabidas, {study} por estudiar",
   "lists.known_and_study_one": "{known} palabra sabida, {study} por estudiar",
   "lists.known_of": "{known} sabidas de {total}",
@@ -506,6 +505,6 @@
   "list_detail.word_known": "Sabida",
   "list_detail.word_to_study": "Por estudiar",
   "list_detail.delete_list": "Eliminar la lista",
-  "list_detail.move_word_action": "Mover «{word}», posición {n} de {total}",
+  "list_detail.word_menu": "Opciones de «{word}», puesto {n} de {total}",
   "common.delete_failed": "No se pudo eliminar. Inténtalo de nuevo."
 }

@@ -410,6 +410,7 @@ class WhenSteps {
     required String toFr,
     required String toKo,
   }) async {
+    await $(find.byKey(ValueKey(WidgetKeys.conceptMenu(fromFr)))).tap();
     await $(find.byKey(ValueKey(WidgetKeys.conceptEditIcon(fromFr)))).tap();
     await _fills(WidgetKeys.editWordFr, toFr);
     await _fills(WidgetKeys.editWordKo, toKo);
@@ -419,9 +420,10 @@ class WhenSteps {
     );
   }
 
-  /// Deletes the word whose French side is [fr] (trash icon + confirm).
+  /// Deletes the word whose French side is [fr] (the menu of the word, then confirm).
   /// Requires edit mode (see [entersEditMode]).
   Future<void> deletesWord(String fr) async {
+    await $(find.byKey(ValueKey(WidgetKeys.conceptMenu(fr)))).tap();
     await $(find.byKey(ValueKey(WidgetKeys.conceptDeleteIcon(fr)))).tap();
     final confirm = find.byKey(const ValueKey(WidgetKeys.deleteWordConfirm));
     await $(confirm).waitUntilVisible(timeout: const Duration(seconds: 15));

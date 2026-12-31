@@ -3,8 +3,8 @@ import '../../core/errors/failure.dart';
 
 abstract interface class ProgressRepository {
   /// The cards of one list: due, then new, then scheduled ones if asked for.
-  /// With [toStudyOnly], the words already known are left out, unless every
-  /// word of the list is known.
+  /// With [toStudyOnly], the words already known are left out, unless no
+  /// other card can be asked.
   Future<Result<List<VariantProgress>>> getDueCards({
     required String userId,
     required String listId,
