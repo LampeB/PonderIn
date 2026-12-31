@@ -30,6 +30,7 @@ import 'package:path_provider_platform_interface/path_provider_platform_interfac
 import 'package:ponderin/core/stt_simulator.dart';
 import 'package:ponderin/core/widget_keys.dart';
 import 'package:ponderin/presentation/providers/quiz/quiz_provider.dart';
+import 'package:ponderin/presentation/screens/quiz/quiz_screen.dart';
 
 import '../helpers/flow_app.dart';
 import '../helpers/interface_language.dart';
@@ -92,7 +93,8 @@ void main() {
   // screen fits, the list page included (test above); the profile
   // overflowed until V1-06 removed its name and subscription card.
   // A word too long for its room does not overflow, it is cut in the middle:
-  // looked for in the lesson and the set-up of its exercises.
+  // looked for in the lesson, the set-up of its exercises, the cards, the
+  // written quiz and the summary.
   testWidgets('on a small screen with doubled text, none of the other V1 '
       'screens overflows', (tester) async {
     var screen = 'first launch';
@@ -194,21 +196,33 @@ Future<void> _smallScreenWalk(
   await _smallSession(tester, at, QuizMode.typing);
   at('write question');
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.ecrireInput));
-  while (byFlowKey(WidgetKeys.ecrireInput).evaluate().isNotEmpty) {
+  // The first answer is right, the second one wrong: the summary shows both
+  // lists of words.
+  for (var right = true; ; right = false) {
+    cut.addAll(_cutTexts(find.byType(QuizScreen)));
     await tester.enterText(
       byFlowKey(WidgetKeys.ecrireInput),
-      _answerFor(tester),
+      right ? _answerFor(tester) : 'zzz',
     );
     await tapFlow(tester, byFlowKey(WidgetKeys.ecrireValidate));
+    at('write verdict');
+    cut.addAll(_cutTexts(find.byType(QuizScreen)));
     await tapFlow(tester, byFlowKey(WidgetKeys.feedbackContinue));
+    if (byFlowKey(WidgetKeys.ecrireInput).evaluate().isEmpty) break;
+    at('write question');
   }
-  await _leaveSmallSummary(tester, at);
+  await _leaveSmallSummary(tester, at, cut);
 
   await _smallSession(tester, at, QuizMode.flashcard);
   at('card');
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.cartesCard));
+  cut.addAll(_cutTexts(find.byType(QuizScreen)));
+  await tapFlow(tester, byFlowKey(WidgetKeys.cartesCard));
+  cut.addAll(_cutTexts(find.byType(QuizScreen)));
+  await tapFlow(tester, byFlowKey(WidgetKeys.gradeKnew));
+  cut.addAll(_cutTexts(find.byType(QuizScreen)));
   await answerFlashcards(tester);
-  await _leaveSmallSummary(tester, at);
+  await _leaveSmallSummary(tester, at, cut);
 
   SttSimulator.mode = SttSimulator.correct;
   addTearDown(() => SttSimulator.mode = '');
@@ -227,13 +241,13 @@ Future<void> _smallScreenWalk(
       await settleFlow(tester);
     }
   }
-  await _leaveSmallSummary(tester, at);
+  await _leaveSmallSummary(tester, at, cut);
 
   await _smallSession(tester, at, QuizMode.handsFree);
   at('hands-free session');
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.hfPause));
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.summary), attempts: 600);
-  await _leaveSmallSummary(tester, at);
+  await _leaveSmallSummary(tester, at, cut);
   SttSimulator.mode = '';
 
   // Export from the list page, then import the file from the lists menu:
@@ -393,9 +407,11 @@ Future<void> _smallSession(
 Future<void> _leaveSmallSummary(
   WidgetTester tester,
   void Function(String) at,
+  Set<String> cut,
 ) async {
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.summary));
   at('summary');
+  cut.addAll(_cutTexts(byFlowKey(WidgetKeys.summary)));
   await tapFlow(tester, byFlowKey(WidgetKeys.summaryDone));
   await settleFlow(tester);
   at('session set-up');

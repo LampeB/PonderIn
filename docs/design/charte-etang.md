@@ -2,7 +2,8 @@
 
 **Status: 🟢 decided by Thomas, target of the 13 PRs below. The app has its icon,
 palette, type scale and pond background; Today, Prepare a session, the Path, the
-hangul exercise and the lesson use them (31 December 2026).**
+hangul exercise, the lesson, the cards, the written quiz and the quiz summary use
+them (31 December 2026).**
 What the other screens show today is described in
 [V3 — Card trail](v3-card-trail.md). Decision:
 [pond charter in 13 PRs](../decisions/2026-12-29-pond-charter.md).
@@ -198,7 +199,7 @@ note of [map/](map/app-map.md) in the same PR.
 | 4 | Today, Prepare a session | done |
 | 5 | Path, hangul exercise; the Lessons tab goes away | done |
 | 6 | Lesson, the set-up of its exercises | done |
-| 7 | Quiz stack, written quiz, quiz summary | to do |
+| 7 | Quiz stack, written quiz, quiz summary | done |
 | 8 | Aloud, hands-free | to do |
 | 9 | Lists, list detail | to do |
 | 10 | Word pond and grammar pond; they replace the Progress tab | to do |
@@ -276,11 +277,28 @@ the repository) show the look and change no rule of the app by themselves:
     the last session is not taken over.
   - In the choice of the lesson, the summary opens from an eye beside each open
     lesson; it is no longer a step to go through.
-- **PR 7**: the mock-up has no grading button under the stack, while the app has
-  two (CARD-03, CARD-04). Today these buttons are the **only** way to grade with
-  a keyboard or a screen reader. Add and test arrow keys and two named screen
-  reader actions before removing them, and ask Thomas whether a one-tap way to
-  grade stays, for those who cannot swipe.
+- **PR 7** (done, 31 December), what was settled:
+  - The two grading buttons stay under the turned card, beside the swipe
+    (CARD-03, CARD-04). Whether they stay for good is Thomas's choice. A card can
+    now also be graded with the arrow keys and with two named screen reader
+    actions, so that no one depends on the buttons.
+  - The left swipe keeps the word "Not yet". The button and the swipe say the
+    same thing.
+  - The **written quiz** has the same stack: the field is on the card, then the
+    verdict takes its place. The card leaves on "Continue". When the keyboard or
+    a large text leaves no room, everything is on one sheet that scrolls.
+  - The **summary** is the same for the four modes. A word asked in both
+    directions counts once, and is known when each of its cards was answered,
+    and rightly. The percentage, the count and "Restart" stay, although the
+    mock-up omits them.
+  - "Study the missed words" is a normal session on the missed cards: it grades
+    and is kept in the history. A grammar session does not offer it: its
+    exercises are not words. The mock-up says that these words come back
+    tomorrow: the app does not, since the date depends on each word.
+  - A word too long for its card gets smaller, down to the size of a title (20),
+    so that it is not cut on a narrow screen or in large text.
+  - Aloud and Hands-free keep their look until PR 8. Only their summary, and the
+    pages shown while loading, on an error or without a card, change.
 - **PR 9**: reordering words is a new behaviour.
 - **PR 10**: choose the second sign of the word pads (a mark or a shape) and
   show it to Thomas. My sessions only arrives in PR 11. Until then the session

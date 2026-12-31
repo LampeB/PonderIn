@@ -528,8 +528,8 @@ class WhenSteps {
   Future<void> typesWrongAnswerForEachCard() => _typeEachCard('___nope___');
 
   /// Typing: enter [text] and validate exactly ONE card, then stop on the
-  /// verdict flood (does NOT tap Continue). Pair with `then.verdictIs…` to
-  /// assert the per-card feedback. Typing's flood is manual, so it persists.
+  /// verdict (does NOT tap Continue). Pair with `then.verdictIs…` to
+  /// assert the per-card feedback. Typing's verdict waits for Continue, so it persists.
   Future<void> typesAnswerForOneCard(String text) async {
     final input = find.byKey(const ValueKey(WidgetKeys.ecrireInput));
     await $(input).waitUntilVisible(timeout: const Duration(seconds: 30));
@@ -550,7 +550,7 @@ class WhenSteps {
         await $(input).enterText(text);
         await $(validate).tap();
       } else if (cont.evaluate().isNotEmpty) {
-        await $(cont).tap(); // verdict flood → next card
+        await $(cont).tap(); // verdict → next card
       }
       await $.pump(const Duration(milliseconds: 400));
     }
@@ -592,12 +592,12 @@ class ThenSteps {
     expect(find.text(text), findsNothing);
   }
 
-  /// The verdict flood shows "correct" (teal).
+  /// The verdict says "correct".
   Future<void> verdictIsCorrect() => $(
     find.byKey(const ValueKey(WidgetKeys.feedbackCorrect)),
   ).waitUntilVisible(timeout: const Duration(seconds: 30));
 
-  /// The verdict flood shows "wrong" (orange).
+  /// The verdict says "wrong".
   Future<void> verdictIsWrong() => $(
     find.byKey(const ValueKey(WidgetKeys.feedbackWrong)),
   ).waitUntilVisible(timeout: const Duration(seconds: 30));

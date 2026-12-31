@@ -17,6 +17,8 @@ class HangulText extends StatelessWidget {
     required this.style,
     this.color = PondPalette.ink,
     this.spokenLabel,
+    this.textAlign,
+    this.maxLines,
   });
 
   final String text;
@@ -25,21 +27,19 @@ class HangulText extends StatelessWidget {
 
   /// Read by a screen reader in place of [text].
   final String? spokenLabel;
+  final TextAlign? textAlign;
+
+  /// Beyond them, the end of the text is replaced by an ellipsis.
+  final int? maxLines;
 
   static const _letters = '[가-힣ㄱ-ㆎᄀ-ᇿ]+';
   static final _hangul = RegExp('$_letters(?:[ /,.?!]+$_letters)*[.?!]?');
 
   static bool hasHangul(String text) => _hangul.hasMatch(text);
 
-  @override
-  Widget build(BuildContext context) {
-    if (uiLocaleCode(context) == 'ko') {
-      return Text(
-        text,
-        semanticsLabel: spokenLabel,
-        style: style.copyWith(color: color),
-      );
-    }
+  /// [text] in its two scripts, to draw in [style].
+  static TextSpan span(BuildContext context, String text, TextStyle style) {
+    if (uiLocaleCode(context) == 'ko') return TextSpan(text: text);
     final korean = PondText.koreanTitle;
     final hangul = korean.copyWith(
       fontSize: math.max(korean.fontSize!, style.fontSize!),
@@ -56,10 +56,16 @@ class HangulText extends StatelessWidget {
         return '';
       },
     );
-    return Text.rich(
-      TextSpan(children: spans),
-      semanticsLabel: spokenLabel,
-      style: style.copyWith(color: color),
-    );
+    return TextSpan(children: spans);
   }
+
+  @override
+  Widget build(BuildContext context) => Text.rich(
+    span(context, text, style),
+    semanticsLabel: spokenLabel,
+    textAlign: textAlign,
+    maxLines: maxLines,
+    overflow: maxLines == null ? null : TextOverflow.ellipsis,
+    style: style.copyWith(color: color),
+  );
 }

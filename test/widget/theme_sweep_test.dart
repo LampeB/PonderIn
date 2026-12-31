@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ponderin/core/errors/failure.dart';
 import 'package:ponderin/core/stt_simulator.dart';
+import 'package:ponderin/core/theme/pond_palette.dart';
 import 'package:ponderin/data/datasources/local/app_database.dart';
 import 'package:ponderin/data/datasources/remote/social_remote_datasource.dart';
 import 'package:ponderin/data/repositories/vocabulary_repository_impl.dart';
@@ -39,6 +40,7 @@ import 'package:ponderin/presentation/screens/settings/settings_screen.dart';
 import 'package:ponderin/presentation/screens/social/social_screen.dart';
 import 'package:ponderin/presentation/screens/stats/stats_screen.dart';
 import 'package:ponderin/presentation/widgets/app_shell.dart';
+import 'package:ponderin/presentation/widgets/pond_water.dart';
 import 'package:ponderin/services/audio/audio_player_service.dart';
 import 'package:ponderin/services/notifications/notification_service.dart';
 import '../helpers/fake_remote.dart';
@@ -283,9 +285,17 @@ void main() {
           // Effective background of the first Scaffold must match the theme.
           final scaffoldFinder = find.byType(Scaffold).first;
           final scaffold = tester.widget<Scaffold>(scaffoldFinder);
-          final bg =
-              scaffold.backgroundColor ??
-              Theme.of(tester.element(scaffoldFinder)).scaffoldBackgroundColor;
+          // On the pond, the Scaffold is transparent over the water.
+          final onPond = find
+              .ancestor(of: scaffoldFinder, matching: find.byType(PondWater))
+              .evaluate()
+              .isNotEmpty;
+          final bg = onPond
+              ? PondPalette.of(tester.element(scaffoldFinder)).water.first
+              : scaffold.backgroundColor ??
+                    Theme.of(
+                      tester.element(scaffoldFinder),
+                    ).scaffoldBackgroundColor;
           final luminance = bg.computeLuminance();
           expect(
             isDark ? luminance < 0.5 : luminance > 0.5,

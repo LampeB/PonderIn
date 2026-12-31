@@ -72,13 +72,14 @@ abstract final class WidgetKeys {
   static const voiceListening = 'study.voice.listening';
   static const cartesCard = 'study.cartes.card';
   static const cartesListen = 'study.cartes.listen';
+  static const cartesBanner = 'study.cartes.banner';
   static const gradeAgain = 'study.grade.again';
   static const gradeKnew = 'study.grade.knew';
   static const ecrireInput = 'study.ecrire.input';
   static const ecrireValidate = 'study.ecrire.validate';
   static const quizPrompt = 'study.prompt';
 
-  // ── Full-screen feedback flood ─────────────────────────────────────────────
+  // ── Verdict: on the card in writing, full screen in the spoken modes ───────
   static const feedbackCorrect = 'study.feedback.correct';
   static const feedbackWrong = 'study.feedback.wrong';
   static const feedbackPlayAudio = 'feedback.play_audio';
@@ -105,6 +106,9 @@ abstract final class WidgetKeys {
   static const summary = 'summary';
   static const summaryRestart = 'summary.restart';
   static const summaryDone = 'summary.done';
+  static const summaryStudyMissed = 'summary.study_missed';
+  static const summaryToStudy = 'summary.to_study';
+  static const summaryKnown = 'summary.known';
 
   // ── Lists screen + create/rename dialog ────────────────────────────────────
   static const listsFab = 'lists.fab'; // "Nouvelle liste"

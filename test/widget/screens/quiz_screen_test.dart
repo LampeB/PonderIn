@@ -12,6 +12,7 @@ import 'package:easy_localization/src/localization.dart';
 // ignore: implementation_imports
 import 'package:easy_localization/src/translations.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -36,7 +37,6 @@ import 'package:ponderin/domain/entities/variant_progress.dart';
 import 'package:ponderin/domain/repositories/auth_repository.dart';
 import 'package:ponderin/domain/repositories/progress_repository.dart';
 import 'package:ponderin/domain/usecases/quiz/get_due_cards_usecase.dart';
-import 'package:ponderin/presentation/design/v3/v3_card_stack.dart';
 import 'package:ponderin/presentation/navigation/shell_route_visibility.dart';
 import 'package:ponderin/presentation/providers/audio/audio_provider.dart';
 import 'package:ponderin/presentation/providers/auth/auth_provider.dart';
@@ -57,10 +57,13 @@ import 'package:ponderin/presentation/providers/settings/whisper_consent_provide
 import 'package:ponderin/presentation/providers/settings/online_speech_consent_provider.dart';
 import 'package:ponderin/presentation/providers/speech/whisper_speech_provider.dart';
 import 'package:ponderin/presentation/screens/quiz/quiz_screen.dart';
+import 'package:ponderin/presentation/screens/quiz/typing_study.dart';
 import 'package:ponderin/presentation/screens/home/today_screen.dart';
 import 'package:ponderin/presentation/screens/import/import_from_link_screen.dart';
 import 'package:ponderin/presentation/screens/lists/list_detail_screen.dart';
 import 'package:ponderin/presentation/widgets/mic_button.dart';
+import 'package:ponderin/presentation/widgets/pond_card.dart';
+import 'package:ponderin/presentation/widgets/pond_card_stack.dart';
 import 'package:ponderin/presentation/widgets/study/study_feedback_flood.dart';
 import 'package:ponderin/presentation/widgets/study/stt_status_strip.dart';
 import 'package:ponderin/presentation/widgets/study/word_in_wave.dart';
@@ -1322,7 +1325,6 @@ void main() {
       grammar: true,
       cardLimit: 2,
     );
-    final stack = find.byType(V3CardStack);
     await tester.tap(find.byKey(const ValueKey(WidgetKeys.cartesCard)));
     await tick(tester, times: 4);
     await tester.tap(find.byKey(const ValueKey(WidgetKeys.gradeKnew)));
@@ -1330,11 +1332,10 @@ void main() {
     await tester.pump(const Duration(milliseconds: 460));
     await tester.pump();
     expect(find.byKey(const ValueKey(WidgetKeys.summary)), findsNothing);
-    final slide = find.descendant(
-      of: stack,
-      matching: find.byType(SlideTransition),
+    expect(
+      tester.getCenter(find.byKey(const ValueKey(WidgetKeys.cartesCard))).dx,
+      closeTo(tester.getCenter(find.byType(PondCardStack)).dx, 8),
     );
-    expect(tester.widget<SlideTransition>(slide).position.value, Offset.zero);
     expect(progressRepo.saved, isEmpty);
     await unmountScreen(tester);
   });
@@ -1351,7 +1352,7 @@ void main() {
     await tick(tester, times: 4);
     expect(
       tester
-          .widget<OutlinedButton>(
+          .widget<PondOutlineButton>(
             find.byKey(const ValueKey(WidgetKeys.gradeAgain)),
           )
           .onPressed,
@@ -1359,7 +1360,7 @@ void main() {
     );
     expect(
       tester
-          .widget<FilledButton>(
+          .widget<PondOutlineButton>(
             find.byKey(const ValueKey(WidgetKeys.gradeKnew)),
           )
           .onPressed,
@@ -1469,26 +1470,19 @@ void main() {
       await tester.tap(find.byKey(const ValueKey(WidgetKeys.cartesCard)));
       await tick(tester, times: 4);
 
-      final button = find.byKey(const ValueKey(WidgetKeys.gradeAgain));
-      final label = find.descendant(of: button, matching: find.byType(Text));
-      final foreground = DefaultTextStyle.of(
-        tester.element(label),
-      ).style.color!;
-      final material = find.descendant(
-        of: button,
-        matching: find.byType(Material),
-      );
-      final background = tester.widget<Material>(material).color!;
-      final luminances = [
-        foreground.computeLuminance(),
-        background.computeLuminance(),
-      ]..sort();
-
-      expect(background.a, 1);
-      expect(
-        (luminances.last + .05) / (luminances.first + .05),
-        greaterThanOrEqualTo(4.5),
-      );
+      for (final key in [WidgetKeys.gradeAgain, WidgetKeys.gradeKnew]) {
+        final label = find.descendant(
+          of: find.byKey(ValueKey(key)),
+          matching: find.descendant(
+            of: find.byType(Text),
+            matching: find.byType(RichText),
+          ),
+        );
+        expect(
+          await renderedTextContrast(tester, label),
+          greaterThanOrEqualTo(4.5),
+        );
+      }
     });
   }
 
@@ -1618,16 +1612,21 @@ void main() {
       );
       await tester.tap(find.byKey(const ValueKey(WidgetKeys.ecrireValidate)));
       await tester.pump();
-      final verdict = find.byType(StudyFeedbackFlood);
-      expect(tester.widget<StudyFeedbackFlood>(verdict).isCorrect, isTrue);
-      expect(tester.widget<StudyFeedbackFlood>(verdict).detail, isNull);
+      final interval = find.descendant(
+        of: find.byKey(const ValueKey(WidgetKeys.feedbackCorrect)),
+        matching: find.text(
+          'quiz.next_review_in_days'.tr(namedArgs: {'days': '37'}),
+        ),
+      );
+      expect(
+        find.byKey(const ValueKey(WidgetKeys.feedbackCorrect)),
+        findsOneWidget,
+      );
+      expect(interval, findsNothing);
 
       commit.complete();
       await tester.pump();
-      expect(
-        tester.widget<StudyFeedbackFlood>(verdict).detail,
-        'quiz.next_review_in_days'.tr(namedArgs: {'days': '37'}),
-      );
+      expect(interval, findsOneWidget);
       expect(progressRepo.saved.single.scheduledDays, 37);
     },
   );
@@ -1648,12 +1647,23 @@ void main() {
         await tester.pump(const Duration(milliseconds: 800));
       }
       await tester.pump();
-      expect(
-        tester
-            .widget<StudyFeedbackFlood>(find.byType(StudyFeedbackFlood))
-            .detail,
-        isNull,
-      );
+      if (mode == QuizMode.typing) {
+        expect(
+          find.byKey(const ValueKey(WidgetKeys.feedbackWrong)),
+          findsOneWidget,
+        );
+        expect(
+          tester.widget<TypingStudy>(find.byType(TypingStudy)).nextReview,
+          isNull,
+        );
+      } else {
+        expect(
+          tester
+              .widget<StudyFeedbackFlood>(find.byType(StudyFeedbackFlood))
+              .detail,
+          isNull,
+        );
+      }
       expect(progressRepo.saved, isEmpty);
       await unmountScreen(tester);
       // Voice schedules a feedback delay before the next card.
@@ -2259,10 +2269,10 @@ void main() {
         await tester.pump();
 
         final scroll = find.byKey(const ValueKey(WidgetKeys.quizPrompt));
-        final scrollable = find.descendant(
-          of: scroll,
-          matching: find.byType(Scrollable),
-        );
+        // The first one: the field on the same sheet scrolls by itself too.
+        final scrollable = find
+            .descendant(of: scroll, matching: find.byType(Scrollable))
+            .first;
         final position = tester.state<ScrollableState>(scrollable).position;
         expect(position.maxScrollExtent, greaterThan(0));
         expect(
@@ -2277,7 +2287,8 @@ void main() {
             : [WidgetKeys.ecrireInput, WidgetKeys.ecrireValidate];
         for (final key in keys) {
           final control = find.byKey(ValueKey(key));
-          if (mode == QuizMode.handsFree) await tester.ensureVisible(control);
+          await tester.ensureVisible(control);
+          await tester.pump();
           expect(control.hitTestable(), findsOneWidget);
         }
         expect(tester.takeException(), isNull);
@@ -2333,8 +2344,8 @@ void main() {
         voice.capture.session!.answer();
         await tick(tester, times: 6);
         expect(
-          tester.widget<Text>(find.text('100\u00a0%')).style!.color,
-          accent,
+          await renderedTextContrast(tester, find.text('100\u00a0%')),
+          greaterThanOrEqualTo(4.5),
         );
         await unmountScreen(tester);
         await tester.pump(const Duration(seconds: 3));
@@ -2392,14 +2403,15 @@ void main() {
       expect(find.byKey(const ValueKey(WidgetKeys.summary)), findsOneWidget);
     }
 
+    // The way back comes first, then "Restart".
     await finish();
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tick(tester, times: 4);
     expect(find.byKey(const ValueKey(WidgetKeys.cartesCard)), findsOneWidget);
 
     await finish();
-    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tick(tester, times: 4);
@@ -7009,6 +7021,171 @@ void main() {
       expect(await storedRating(tester), (false, 'again', 'flashcard'));
       expect(progressRepo.saved.single.timesCorrect, 0);
     });
+
+    for (final (key, word, stored) in [
+      (LogicalKeyboardKey.arrowRight, 'v3.card_knew', (true, 'good')),
+      (LogicalKeyboardKey.arrowLeft, 'v3.card_again', (false, 'again')),
+    ]) {
+      testWidgets('flashcard: the keyboard turns the card, then grades it '
+          'with an arrow (${stored.$2})', (tester) async {
+        await openCards(tester);
+        // The answer is hidden: an arrow grades nothing.
+        await tester.sendKeyEvent(key);
+        await tick(tester, times: 4);
+        expect(find.text('chat'), findsOneWidget);
+        expect(progressRepo.saved, isEmpty);
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tick(tester, times: 4);
+        expect(find.text('고양이'), findsOneWidget);
+        await tester.sendKeyEvent(key);
+        await tick(tester, times: 4);
+        expect(await storedRating(tester), (stored.$1, stored.$2, 'flashcard'));
+
+        // The keyboard is already on the next card.
+        expect(find.text('chien'), findsOneWidget);
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tick(tester, times: 4);
+        expect(find.text('개'), findsOneWidget);
+      });
+
+      testWidgets('flashcard: a screen reader grades the answer with a named '
+          'action (${stored.$2})', (tester) async {
+        final semantics = tester.ensureSemantics();
+        await openCards(tester);
+        final action = CustomSemanticsAction(label: word.tr());
+        final id = CustomSemanticsAction.getIdentifier(action);
+        bool offered(SemanticsNode node) =>
+            node.getSemanticsData().customSemanticsActionIds?.contains(id) ??
+            false;
+        expect(
+          find.semantics.byPredicate(offered).evaluate(),
+          isEmpty,
+          reason: 'the answer is hidden',
+        );
+        await tester.tap(find.byKey(const ValueKey(WidgetKeys.cartesCard)));
+        await tick(tester, times: 4);
+        final answer = find.semantics.byPredicate(offered).evaluate().single;
+        expect(answer.getSemanticsData().label, contains('고양이'));
+        tester.binding.performSemanticsAction(
+          SemanticsActionEvent(
+            type: SemanticsAction.customAction,
+            viewId: tester.view.viewId,
+            nodeId: answer.id,
+            arguments: id,
+          ),
+        );
+        await tick(tester, times: 4);
+        expect(await storedRating(tester), (stored.$1, stored.$2, 'flashcard'));
+        semantics.dispose();
+      });
+
+      testWidgets('flashcard: the card being swiped shows its grade in words '
+          '(${stored.$2})', (tester) async {
+        await openCards(tester);
+        final card = find.byKey(const ValueKey(WidgetKeys.cartesCard));
+        await tester.tap(card);
+        await tick(tester, times: 4);
+        final onCard = find.descendant(
+          of: card,
+          matching: find.text(word.tr()),
+        );
+        expect(onCard, findsNothing);
+        final gesture = await tester.startGesture(tester.getCenter(card));
+        final side = stored.$1 ? 1.0 : -1.0;
+        for (var i = 0; i < 6; i++) {
+          await gesture.moveBy(Offset(side * 20, 0));
+          await tester.pump();
+        }
+        expect(onCard, findsOneWidget);
+        // Back to the middle: nothing is graded.
+        for (var i = 0; i < 6; i++) {
+          await gesture.moveBy(Offset(side * -20, 0));
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+        await gesture.up();
+        await tick(tester, times: 4);
+        expect(progressRepo.saved, isEmpty);
+      });
+    }
+
+    testWidgets('flashcard: in landscape with doubled text the card can be '
+        'read, turned and graded', (tester) async {
+      await openCards(tester);
+      tester.view.physicalSize = const Size(568, 320) * 3;
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey(WidgetKeys.cartesCard)));
+      await tick(tester, times: 4);
+      expect(find.text('고양이'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey(WidgetKeys.gradeKnew)));
+      await tick(tester, times: 4);
+      expect(await storedRating(tester), (true, 'good', 'flashcard'));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('flashcard: on a wide screen an arrow never leaves the card '
+        'for the way out', (tester) async {
+      await openCards(tester);
+      tester.view.physicalSize = const Size(1000, 800) * 3;
+      await tester.pump();
+      for (final key in [
+        LogicalKeyboardKey.arrowRight,
+        LogicalKeyboardKey.arrowLeft,
+      ]) {
+        await tester.sendKeyEvent(key);
+        await tester.pump();
+      }
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tick(tester, times: 4);
+      expect(find.text('고양이'), findsOneWidget);
+      // While the graded card leaves, a second press does nothing either.
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+      await tick(tester, times: 4);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tick(tester, times: 4);
+      expect(find.text('개'), findsOneWidget);
+      expect(await storedRating(tester), (false, 'again', 'flashcard'));
+    });
+
+    testWidgets('flashcard: the answer stays for a moment under the stack', (
+      tester,
+    ) async {
+      await openCards(tester);
+      await tester.tap(find.byKey(const ValueKey(WidgetKeys.cartesCard)));
+      await tick(tester, times: 4);
+      await tester.tap(find.byKey(const ValueKey(WidgetKeys.gradeAgain)));
+      await tick(tester, times: 4);
+      expect(find.text('chien'), findsOneWidget);
+      expect(find.text('고양이 · chat'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pump();
+      expect(find.text('고양이 · chat'), findsNothing);
+      expect(find.text('chien'), findsOneWidget);
+    });
+
+    testWidgets('flashcard: under reduced motion the card leaves without '
+        'moving', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await openCards(tester);
+      final card = find.byKey(const ValueKey(WidgetKeys.cartesCard));
+      await tester.tap(card);
+      await tick(tester, times: 4);
+      final place = tester.getCenter(card);
+      await tester.tap(find.byKey(const ValueKey(WidgetKeys.gradeKnew)));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(tester.getCenter(card), place);
+      await tick(tester, times: 4);
+      expect(find.text('chien'), findsOneWidget);
+    });
   });
 
   group('session course', () {
@@ -7109,6 +7286,120 @@ void main() {
       );
       final session = (await sessions(tester)).single;
       expect((session.correctCount, session.cardCount), (2, 3));
+    });
+
+    testWidgets('the summary lists the words to study, then the known ones', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        mode: QuizMode.flashcard,
+        words: [('chat', '고양이'), ('chien', '개'), ('pomme', '사과')],
+        account: signedIn,
+      );
+      for (final known in [true, false, true]) {
+        await knowCard(tester, known: known);
+      }
+      final toStudy = find.byKey(const ValueKey(WidgetKeys.summaryToStudy));
+      final known = find.byKey(const ValueKey(WidgetKeys.summaryKnown));
+      Finder inside(Finder part, String text) =>
+          find.descendant(of: part, matching: find.text(text));
+      expect(inside(toStudy, '개'), findsOneWidget);
+      expect(inside(toStudy, 'chien'), findsOneWidget);
+      expect(inside(known, '고양이 · 사과'), findsOneWidget);
+      expect(
+        tester.getTopLeft(toStudy).dy,
+        lessThan(tester.getTopLeft(known).dy),
+      );
+    });
+
+    testWidgets('the missed words start a session of their own, recorded like '
+        'any other', (tester) async {
+      await pump(
+        tester,
+        mode: QuizMode.flashcard,
+        words: [('chat', '고양이'), ('chien', '개'), ('pomme', '사과')],
+        account: signedIn,
+      );
+      for (final known in [false, true, false]) {
+        await knowCard(tester, known: known);
+      }
+      final again = find.byKey(const ValueKey(WidgetKeys.summaryStudyMissed));
+      await tester.tap(again);
+      await tick(tester, times: 4);
+      expect(find.text('chat'), findsOneWidget);
+      await knowCard(tester);
+      expect(find.text('pomme'), findsOneWidget);
+      await knowCard(tester);
+
+      // Both are known now: nothing is left to study.
+      expect(find.byKey(const ValueKey(WidgetKeys.summary)), findsOneWidget);
+      expect(again, findsNothing);
+      expect(await grades(tester), 5);
+      final counts = [
+        for (final session in await sessions(tester))
+          (session.correctCount, session.cardCount),
+      ];
+      expect(counts, unorderedEquals([(1, 3), (2, 2)]));
+    });
+
+    testWidgets('the exercises of a lesson offer no session on the missed '
+        'ones', (tester) async {
+      await pump(
+        tester,
+        mode: QuizMode.typing,
+        words: [],
+        grammar: true,
+        cardLimit: 1,
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey(WidgetKeys.ecrireInput)),
+        '틀림',
+      );
+      await tester.tap(find.byKey(const ValueKey(WidgetKeys.ecrireValidate)));
+      await tick(tester, times: 4);
+      await tester.tap(find.byKey(const ValueKey(WidgetKeys.feedbackContinue)));
+      await tick(tester, times: 4);
+      expect(
+        find.byKey(const ValueKey(WidgetKeys.summaryToStudy)),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey(WidgetKeys.summaryStudyMissed)),
+        findsNothing,
+      );
+      expect(
+        find.byKey(const ValueKey(WidgetKeys.summaryDone)),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('the missed words start again in hands-free mode', (
+      tester,
+    ) async {
+      final voice = _VoiceHarness();
+      await pump(
+        tester,
+        mode: QuizMode.handsFree,
+        words: [('chat', '고양이')],
+        voice: voice,
+      );
+      // Passed twice without an answer, the word is still to study.
+      for (var i = 0; i < 2; i++) {
+        await tick(tester, times: 8);
+        await tester.tap(find.byKey(const ValueKey(WidgetKeys.hfSkip)));
+        await tick(tester, times: 4);
+      }
+      expect(progressRepo.saved, isEmpty);
+      final opened = voice.capture.opens;
+      await tester.tap(
+        find.byKey(const ValueKey(WidgetKeys.summaryStudyMissed)),
+      );
+      await tick(tester, times: 12);
+      expect(find.byType(WordInWave), findsOneWidget);
+      expect(voice.capture.opens, greaterThan(opened));
+      await unmountScreen(tester);
+      await tester.pump(const Duration(seconds: 8));
     });
 
     testWidgets('a finished session is recorded with its mode and direction', (

@@ -5,14 +5,14 @@ import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widget_keys.dart';
 import '../scroll_affordance.dart';
 
-/// The unified grading feedback used by every study mode: a held, **full-screen
+/// The grading feedback of the spoken modes: a held, **full-screen
 /// colour flood** (not a tint) so it's catchable peripherally — bright teal for
 /// "Juste !", bright orange for "À revoir" — with a contrasted icon and label.
 ///
 /// Theme-independent by design (the floods are identical in light and dark).
 /// Generalises the old per-screen `_triggerFlash` / `_AnswerFeedback`.
 ///
-/// - Tap modes (Voix / Cartes / Écrire) pass [onContinue] to show a Continuer
+/// - Voix passes [onContinue] to show a Continuer
 ///   button and advance manually.
 /// - Hands-free passes [onContinue] = null — a transient flood that the screen
 ///   dismisses on its own timer.
@@ -26,7 +26,6 @@ class StudyFeedbackFlood extends StatelessWidget {
     this.detail,
     this.continueLabel,
     this.onContinue,
-    this.onPlayAudio,
   });
 
   /// Correct → teal flood + check; wrong → orange flood + ✕.
@@ -50,10 +49,6 @@ class StudyFeedbackFlood extends StatelessWidget {
   /// When non-null, show a Continuer button that calls this; otherwise the flood
   /// is transient (hands-free dismisses it itself).
   final VoidCallback? onContinue;
-
-  /// When non-null, a speaker button plays the answer audio on demand
-  /// (replaces auto-play so a fast Continuer can't overlap audio).
-  final VoidCallback? onPlayAudio;
 
   @override
   Widget build(BuildContext context) {
@@ -112,19 +107,6 @@ class StudyFeedbackFlood extends StatelessWidget {
                               : AppTextStyles.grotesk(40, FontWeight.w700))
                           .copyWith(color: AppColors.ink),
                 ),
-                if (onPlayAudio != null) ...[
-                  const SizedBox(height: 8),
-                  IconButton(
-                    key: const ValueKey(WidgetKeys.feedbackPlayAudio),
-                    onPressed: onPlayAudio,
-                    iconSize: 32,
-                    icon: const Icon(
-                      Icons.volume_up_rounded,
-                      color: AppColors.ink,
-                    ),
-                    tooltip: 'quiz.play_audio'.tr(),
-                  ),
-                ],
               ],
               if (detail != null && detail!.isNotEmpty) ...[
                 const SizedBox(height: 10),

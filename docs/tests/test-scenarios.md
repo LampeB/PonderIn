@@ -286,8 +286,8 @@ accuracy**, and **per-card verdict** assertions.
 | 4.3.5 | Flashcard — all “À revoir” → 0% | ✅ |
 | 4.3.6 | Typing — correct typed answer → 100% | ✅ |
 | 4.3.7 | Typing — wrong typed answer → 0% | ✅ |
-| 4.3.8 | **Per-card verdict** — a correct typed answer flashes teal (`then.verdictIsCorrect()`). Proven via typing because its flood is manual (persists); voice/hands-free auto-advance. | ✅ |
-| 4.3.9 | **Per-card verdict** — a wrong typed answer flashes orange (`then.verdictIsWrong()`) | ✅ |
+| 4.3.8 | **Per-card verdict** — a correct typed answer shows the right verdict on its card (`then.verdictIsCorrect()`). Proven via typing because its verdict waits for Continue; voice/hands-free auto-advance. | ✅ |
+| 4.3.9 | **Per-card verdict** — a wrong typed answer shows the wrong verdict on its card (`then.verdictIsWrong()`) | ✅ |
 | 4.3.10 | **KO→FR direction** — typing the French answer → 100% (`when.choosesDirection(Dir.koToFr)`) | ✅ |
 | 4.3.11 | **Mixed accuracy** — 1 of 2 correct → 50% (proves the summary maths end-to-end, complements 1.8) | 🔧 needs a 2-word seed + per-card scripted outcomes (`given.aListWithWords`, alternating STT) |
 | 4.3.12 | **Voice “Clavier” fallback** — tap keyboard toggle, type the answer instead of speaking → counts as answered | 🔧 `when.switchesToKeyboardInVoice()`, `when.typesCurrentAnswer(word)` (keys `voiceKeyboard`, `ecrireInput` exist) |

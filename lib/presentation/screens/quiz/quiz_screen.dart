@@ -1,5 +1,4 @@
 import 'dart:async' show FutureOr, unawaited;
-import 'dart:math' as math;
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
@@ -9,12 +8,12 @@ import 'package:go_router/go_router.dart';
 import '../../navigation/shell_route_visibility.dart';
 import '../../providers/quiz/quiz_provider.dart';
 import '../../providers/quiz/session_choices_provider.dart';
+import '../../providers/quiz/session_words.dart';
 import '../../providers/audio/audio_provider.dart';
 import '../../providers/profile/local_profile_provider.dart';
 import '../../providers/speech/phone_call_provider.dart';
 import '../../../core/languages.dart';
 import '../../../core/network/connectivity_status.dart';
-import '../../../core/number_format.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/stt_simulator.dart';
@@ -22,6 +21,8 @@ import '../../../core/utils/answer_validator.dart';
 import '../../../core/utils/stt_debug_log.dart';
 import '../../../core/utils/fsrs_algorithm.dart';
 import '../../../core/widget_keys.dart';
+import '../../../core/theme/pond_palette.dart';
+import '../../../core/theme/pond_text.dart';
 import '../../../core/theme/v3_colors.dart';
 import '../../../domain/usecases/quiz/get_due_cards_usecase.dart'
     show QuizSource;
@@ -47,14 +48,18 @@ import '../../providers/settings/audio_settings_provider.dart';
 import '../../providers/settings/stt_engine_mode_provider.dart';
 import '../../providers/settings/whisper_consent_provider.dart';
 import '../../providers/settings/online_speech_consent_provider.dart';
+import 'flashcard_study.dart';
 import 'hf_cue.dart';
+import 'quiz_summary.dart';
+import 'typing_study.dart';
 import '../../providers/speech/whisper_speech_provider.dart';
 import '../../providers/auth/auth_provider.dart' show accountsEnabledProvider;
 import '../../providers/speech/elevenlabs_speech_provider.dart';
 import '../../providers/speech/shared_pcm_capture_provider.dart';
 import '../../providers/speech/system_speech_recognition_provider.dart';
-import '../../widgets/vk_waveform.dart';
 import '../../widgets/mic_button.dart';
+import '../../widgets/pond_card.dart';
+import '../../widgets/pond_water.dart';
 import '../../widgets/scroll_affordance.dart';
 import '../../widgets/study/study_scaffold.dart';
 import '../../widgets/study/word_in_wave.dart';
@@ -62,8 +67,6 @@ import '../../widgets/study/speech_model_status_line.dart';
 import '../../widgets/study/stt_status_strip.dart';
 import '../../widgets/study/study_feedback_flood.dart';
 import '../../design/v3/v3_study_scaffold.dart';
-import '../../design/v3/v3_card_stack.dart';
-import '../../design/v3/v3_pond.dart';
 import '../../design/v3/v3_tokens.dart';
 
 // Under test, animations are frozen so Patrol's pumpAndSettle actually settles
@@ -183,12 +186,6 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
   // The "analysis started" bip plays once per listen attempt.
   bool _analysisBipPlayed = false;
   bool _hfAutoPausedSilence = false;
-  // Flashcards are self-graded by a directional swipe. Keeping this state in
-  // the screen (rather than in the quiz provider) makes the physical exit an
-  // animation concern and leaves the stack anchored in one place.
-  bool _flashcardExiting = false;
-  int _flashcardExitDirection = 1;
-  double _flashcardDragProgress = 0;
   // Listening-window countdown bar: fills left→right over the mic's
   // listenFor window; a full bar means the attempt timed out. Restarted on
   // every mic open (retries included).
@@ -240,7 +237,8 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
     });
   }
 
-  Future<void> _loadSession() {
+  /// Starts the session, or one on the cards that the last one [missedOnly].
+  Future<void> _loadSession({bool missedOnly = false}) {
     _sessionStarted = true;
     _listenToken++;
     _stopPreviousCardCapture();
@@ -254,14 +252,11 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
     _hfFailureKey = null;
     _hfCountdown = null;
     _voiceKbIndex = null;
-    _flashcardExiting = false;
-    _flashcardDragProgress = 0;
     _foregroundApplied = _canRun;
     final quiz = ref.read(_quiz.notifier);
-    final loading = quiz.loadCards(
-      widget.args,
-      promptLocale: uiLocaleCode(context),
-    );
+    final loading = missedOnly
+        ? quiz.studyMissedCards()
+        : quiz.loadCards(widget.args, promptLocale: uiLocaleCode(context));
     quiz.setForeground(_foregroundApplied);
     return loading;
   }
@@ -1546,14 +1541,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
     });
 
     if (!_sessionStarted || quizState.isLoading) {
-      return const Scaffold(
-        body: Center(
-          child: CircularProgressIndicator(
-            color: AppColors.clay,
-            strokeWidth: 2,
-          ),
-        ),
-      );
+      return const _QuizLoading();
     }
 
     if (quizState.errorMessage case final error?) {
@@ -1576,96 +1564,72 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
         _ when error == 'grammar.written_only'.tr() => 'grammar.written_only',
         _ => 'quiz.load_failed',
       };
-      return Scaffold(
-        body: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(32),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    grammarBlocked ? Icons.lock_outline : Icons.error_outline,
-                    size: 48,
-                    color: AppColors.rose,
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    key.tr(),
-                    textAlign: TextAlign.center,
-                    style: AppTextStyles.body.copyWith(
-                      color: Theme.of(context).colorScheme.onSurface,
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  FilledButton(
-                    onPressed: () => _quit(destination: destination),
-                    child: Text(actionLabel.tr()),
-                  ),
-                ],
-              ),
-            ),
+      return _QuizMessage(
+        icon: grammarBlocked ? Icons.lock_outline : Icons.error_outline,
+        message: key.tr(),
+        actions: [
+          PondMainButton(
+            label: actionLabel.tr(),
+            onPressed: () => _quit(destination: destination),
           ),
-        ),
+        ],
       );
     }
 
     if (quizState.isEmpty) {
-      return Scaffold(
-        body: SafeArea(
-          child: ScrollAffordance(
-            hint: 'v3.scroll_hint'.tr(),
-            padding: const EdgeInsets.all(32),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.inbox_outlined, size: 48),
-                const SizedBox(height: 16),
-                Text(
-                  'quiz.no_cards_available'.tr(),
-                  textAlign: TextAlign.center,
-                  style: AppTextStyles.body,
-                ),
-                const SizedBox(height: 24),
-                FilledButton(
-                  onPressed: _loadSession,
-                  child: Text('common.retry'.tr()),
-                ),
-                TextButton(onPressed: _quit, child: Text('common.back'.tr())),
-              ],
-            ),
-          ),
-        ),
+      return _QuizMessage(
+        icon: Icons.inbox_outlined,
+        message: 'quiz.no_cards_available'.tr(),
+        actions: [
+          PondMainButton(label: 'common.retry'.tr(), onPressed: _loadSession),
+          PondLink(label: 'common.back'.tr(), onPressed: _quit, onWater: true),
+        ],
       );
     }
 
     if (quizState.isComplete) {
-      return _SummaryScreen(
+      final words = sessionWords(quizState, target: widget.args.langB);
+      return QuizSummary(
         correct: quizState.correctCount,
         total: quizState.displayTotal,
+        toStudy: words.toStudy,
+        known: words.known,
         notSaved: quizState.notSaved,
         onDone: _quit,
         onRestart: _loadSession,
+        // The exercises of a lesson are drawn again each time: no word to
+        // take up.
+        onStudyMissed: widget.args.source == QuizSource.grammar
+            ? null
+            : () => _loadSession(missedOnly: true),
       );
     }
 
     final card = quizState.currentCard;
     if (card == null) {
-      return const Scaffold(
-        body: Center(
-          child: CircularProgressIndicator(
-            color: AppColors.clay,
-            strokeWidth: 2,
-          ),
-        ),
-      );
+      return const _QuizLoading();
     }
 
-    // Every mode renders on the unified dark/paper study canvas.
     return switch (widget.args.mode) {
       QuizMode.voice => _buildVoiceStudy(context, quizState, card),
-      QuizMode.flashcard => _buildCartesStudy(context, quizState, card),
-      QuizMode.typing => _buildEcrireStudy(context, quizState, card),
+      QuizMode.flashcard => FlashcardStudy(
+        quiz: quizState,
+        onQuit: _quit,
+        onFlip: () => ref.read(_quiz.notifier).flipCard(),
+        onGrade: (knew) => ref
+            .read(_quiz.notifier)
+            .gradeFlashcard(knew ? FsrsRating.good : FsrsRating.again),
+        onAdvance: _advance,
+        onListen: _speakCardFace,
+      ),
+      QuizMode.typing => TypingStudy(
+        quiz: quizState,
+        nextReview: _nextReviewText(quizState.scheduledDays),
+        onQuit: _quit,
+        onSubmit: ref.read(_quiz.notifier).submitTextAnswer,
+        onAdvance: _advance,
+        onListen: (card) => _speakCardFace(card, back: true),
+      ),
       QuizMode.handsFree => _buildHandsFreeStudy(context, quizState, card),
     };
   }
@@ -2116,35 +2080,6 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
     final days => 'quiz.next_review_in_days'.tr(namedArgs: {'days': '$days'}),
   };
 
-  Future<void> _dismissFlashcard({required bool knew}) async {
-    final quiz = ref.read(_quiz);
-    if (_flashcardExiting ||
-        _quitting ||
-        !quiz.isFlipped ||
-        quiz.answerState != QuizAnswerState.idle) {
-      return;
-    }
-    setState(() {
-      _flashcardExiting = true;
-      _flashcardExitDirection = knew ? 1 : -1;
-    });
-    HapticFeedback.selectionClick();
-    ref
-        .read(_quiz.notifier)
-        .gradeFlashcard(knew ? FsrsRating.good : FsrsRating.again);
-    await Future<void>.delayed(const Duration(milliseconds: 460));
-    if (!mounted || _quitting) return;
-    final current = ref.read(_quiz);
-    if (identical(current.currentCard, quiz.currentCard) &&
-        current.currentIndex == quiz.currentIndex) {
-      ref.read(_quiz.notifier).advance();
-    }
-    setState(() {
-      _flashcardExiting = false;
-      _flashcardDragProgress = 0;
-    });
-  }
-
   /// Cartes « Écouter » (CARD-09): reads the visible face's word in its own
   /// language.
   void _speakCardFace(QuizCard card, {required bool back}) {
@@ -2170,323 +2105,9 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
     );
   }
 
-  /// Cartes — one stable physical stack: tap to turn, swipe to peel away.
-  Widget _buildCartesStudy(BuildContext context, QuizState s, QuizCard card) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final questionIsHangul = Languages.usesHangul(
-      card.progress.direction.questionLang,
-    );
-    final answerIsHangul = Languages.usesHangul(
-      card.progress.direction.answerLang,
-    );
-
-    final showBack = s.isFlipped;
-    final dragAmount = _flashcardDragProgress.abs();
-    final tint = _flashcardDragProgress < 0
-        ? V3Colors.cardAgainTint
-        : V3Colors.cardKnownTint;
-    final paperColor = Color.lerp(V3Colors.paper, tint, dragAmount * 0.28)!;
-    Widget face({required bool back}) {
-      final word = back ? card.answerWords.join(' / ') : card.questionWord;
-      final wordIsKorean = back ? answerIsHangul : questionIsHangul;
-      return Material(
-        color: paperColor,
-        borderRadius: const BorderRadius.all(V3Radii.card),
-        clipBehavior: Clip.antiAlias,
-        child: Semantics(
-          // The front turns on a tap: a button with a name for screen
-          // readers, the word itself is read inside (V1-11).
-          button: !back,
-          label: back ? null : 'quiz.card_flip_hint'.tr(),
-          child: InkWell(
-            onTap: back || _flashcardExiting
-                ? null
-                : () => ref.read(_quiz.notifier).flipCard(),
-            borderRadius: const BorderRadius.all(V3Radii.card),
-            child: LayoutBuilder(
-              builder: (context, constraints) => Scrollbar(
-                thumbVisibility: true,
-                child: SingleChildScrollView(
-                  primary: true,
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      minHeight: constraints.maxHeight,
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            back ? 'v3.card_answer'.tr() : 'v3.card_take'.tr(),
-                            textAlign: TextAlign.center,
-                            style: V3Text.mono(12),
-                          ),
-                          const SizedBox(height: 26),
-                          Text(
-                            word,
-                            textAlign: TextAlign.center,
-                            style: wordIsKorean
-                                ? V3Text.korean(40)
-                                : V3Text.title(38),
-                          ),
-                          const SizedBox(height: 24),
-                          Text(
-                            back
-                                ? 'v3.card_grade_hint'.tr()
-                                : 'quiz.card_flip_hint'.tr(),
-                            textAlign: TextAlign.center,
-                            style: V3Text.body(14, color: V3Colors.ink60),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-
-    return V3StudyScaffold(
-      remaining: (s.displayTotal - s.position + 1).clamp(1, s.displayTotal),
-      onQuit: _quit,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 8, 24, 28),
-        child: Column(
-          children: [
-            Expanded(
-              child: Center(
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final cardWidth = constraints.maxWidth > 350
-                        ? 350.0
-                        : constraints.maxWidth;
-                    return SizedBox(
-                      width: cardWidth,
-                      height: math.min(380, constraints.maxHeight),
-                      child: GestureDetector(
-                        onHorizontalDragUpdate: !showBack || _flashcardExiting
-                            ? null
-                            : (details) => setState(() {
-                                _flashcardDragProgress =
-                                    (_flashcardDragProgress +
-                                            details.delta.dx / cardWidth)
-                                        .clamp(-1.0, 1.0);
-                              }),
-                        onHorizontalDragCancel: !showBack || _flashcardExiting
-                            ? null
-                            : () => setState(() => _flashcardDragProgress = 0),
-                        onHorizontalDragEnd: !showBack || _flashcardExiting
-                            ? null
-                            : (details) {
-                                final velocity = details.primaryVelocity ?? 0;
-                                final progress = _flashcardDragProgress;
-                                if (progress.abs() < 0.25 &&
-                                    velocity.abs() < 240) {
-                                  setState(() => _flashcardDragProgress = 0);
-                                  return;
-                                }
-                                unawaited(
-                                  _dismissFlashcard(
-                                    knew: progress.abs() >= 0.05
-                                        ? progress > 0
-                                        : velocity > 0,
-                                  ),
-                                );
-                              },
-                        child: V3CardStack(
-                          remaining: (s.displayTotal - s.position + 1).clamp(
-                            1,
-                            s.displayTotal,
-                          ),
-                          total: s.displayTotal,
-                          cardId: card.grammarCardIndex == null
-                              ? card.progress.variantId
-                              : 'grammar:${card.grammarCardIndex}',
-                          isExiting: _flashcardExiting,
-                          exitDirection: _flashcardExitDirection,
-                          dragProgress: _flashcardDragProgress,
-                          child: _FlashcardSurface(
-                            key: const ValueKey(WidgetKeys.cartesCard),
-                            isBack: showBack,
-                            front: face(back: false),
-                            back: face(back: true),
-                          ),
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-            ),
-            if (card.grammarCardIndex == null)
-              TextButton.icon(
-                key: const ValueKey(WidgetKeys.cartesListen),
-                onPressed: () => _speakCardFace(card, back: showBack),
-                icon: const Icon(Icons.volume_up_rounded),
-                label: Text('quiz.play_audio'.tr()),
-              ),
-            if (showBack) ...[
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      key: const ValueKey(WidgetKeys.gradeAgain),
-                      onPressed: _flashcardExiting
-                          ? null
-                          : () => unawaited(_dismissFlashcard(knew: false)),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: dark ? V3Colors.light : V3Colors.ink,
-                        backgroundColor: dark
-                            ? V3Colors.block
-                            : V3Colors.paper2,
-                        side: BorderSide(
-                          color: dark ? V3Colors.ruleDark : V3Colors.edge2,
-                        ),
-                      ),
-                      child: Text(
-                        'v3.card_again'.tr(),
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: FilledButton(
-                      key: const ValueKey(WidgetKeys.gradeKnew),
-                      onPressed: _flashcardExiting
-                          ? null
-                          : () => unawaited(_dismissFlashcard(knew: true)),
-                      child: Text(
-                        'v3.card_knew'.tr(),
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-
-  /// Écrire — word-in-wave + native text input + Valider, with the flood.
-  Widget _buildEcrireStudy(BuildContext context, QuizState s, QuizCard card) {
-    final questionIsHangul = Languages.usesHangul(
-      card.progress.direction.questionLang,
-    );
-    final answerIsHangul = Languages.usesHangul(
-      card.progress.direction.answerLang,
-    );
-
-    if (s.answerState != QuizAnswerState.idle) {
-      final correct = s.answerState == QuizAnswerState.correct;
-      return StudyFeedbackFlood(
-        isCorrect: correct,
-        onPlayAudio: card.answerWords.isEmpty
-            ? null
-            : () => unawaited(
-                ref
-                    .read(audioDirectorProvider)
-                    .speak(
-                      card.answerWords.first,
-                      card.progress.direction.answerLang,
-                      audioPath: card.answerAudioPath,
-                      keepGoing: () =>
-                          mounted &&
-                          _canInteract &&
-                          !_quitting &&
-                          identical(ref.read(_quiz).currentCard, card),
-                    ),
-              ),
-        // Écrire says « Correct ! » / « À revoir ! Réponse : » (Thomas,
-        // 6 December); the other modes keep « Juste ! » / « À revoir ».
-        label: correct ? 'quiz.typing_correct'.tr() : 'quiz.typing_wrong'.tr(),
-        answer: card.answerWords.join(' / '),
-        answerIsKorean: answerIsHangul,
-        detail: _nextReviewText(s.scheduledDays),
-        continueLabel: 'quiz.continue_button'.tr(),
-        onContinue: () => ref.read(_quiz.notifier).advance(),
-      );
-    }
-
-    final cs = Theme.of(context).colorScheme;
-    final isDark = cs.brightness == Brightness.dark;
-    final cue = 'quiz.write_in_lang'.tr(
-      namedArgs: {'lang': 'lang.${_answerLangCode(card)}'.tr()},
-    );
-    final cueColor = isDark ? AppColors.clayLight : AppColors.clayText;
-
-    void submit() {
-      // An empty field is not an answer (TYPE-10): nothing happens.
-      if (_answerCtrl.text.trim().isEmpty) return;
-      ref.read(_quiz.notifier).submitTextAnswer(_answerCtrl.text);
-      _answerCtrl.clear();
-    }
-
-    final prompt = WordInWave(
-      word: card.questionWord,
-      isKorean: questionIsHangul,
-      cue: cue,
-      cueColor: cueColor,
-      waveActive: false,
-    );
-    // Retain the editable element and its keyboard connection when the inset
-    // switches this layout between its anchored and scrolling controls.
-    final input = KeyedSubtree(
-      key: _typingFieldKey,
-      child: TextField(
-        key: const ValueKey(WidgetKeys.ecrireInput),
-        controller: _answerCtrl,
-        autofocus: true,
-        textAlign: TextAlign.center,
-        textInputAction: TextInputAction.done,
-        cursorColor: AppColors.clay,
-        style: AppTextStyles.fig(
-          22,
-          FontWeight.w600,
-        ).copyWith(color: cs.onSurface),
-        decoration: InputDecoration(
-          filled: false,
-          hintText: 'quiz.typing_hint'.tr(),
-          border: const UnderlineInputBorder(),
-          enabledBorder: UnderlineInputBorder(
-            borderSide: BorderSide(color: cs.outline),
-          ),
-          focusedBorder: const UnderlineInputBorder(
-            borderSide: BorderSide(color: AppColors.clay, width: 2),
-          ),
-        ),
-        onSubmitted: (_) => submit(),
-      ),
-    );
-    final validate = FilledButton(
-      key: const ValueKey(WidgetKeys.ecrireValidate),
-      onPressed: submit,
-      child: Text('quiz.validate'.tr()),
-    );
-
-    return StudyScaffold(
-      current: s.position,
-      total: s.displayTotal,
-      counterOverride: s.inReviewTail
-          ? 'quiz.review_tail'.tr(
-              namedArgs: {'n': '${s.reviewPosition}', 'm': '${s.reviewTotal}'},
-            )
-          : null,
-      onQuit: _quit,
-      child: _KeyboardStudyLayout(
-        prompt: prompt,
-        input: input,
-        validate: validate,
-      ),
-    );
+  /// The next card, once the graded one has left the stack.
+  void _advance() {
+    if (!_quitting) ref.read(_quiz.notifier).advance();
   }
 
   /// Voix — the unified dark study canvas: word-in-wave + mic + escape pills,
@@ -2680,45 +2301,6 @@ class _EscapePill extends StatelessWidget {
   }
 }
 
-/// A real two-sided turn: the answer stays hidden until the card passes its
-/// edge, rather than swapping text in place.
-class _FlashcardSurface extends StatelessWidget {
-  const _FlashcardSurface({
-    super.key,
-    required this.isBack,
-    required this.front,
-    required this.back,
-  });
-
-  final bool isBack;
-  final Widget front;
-  final Widget back;
-
-  @override
-  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
-    tween: Tween(end: isBack ? 1 : 0),
-    duration: const Duration(milliseconds: 360),
-    curve: Curves.easeInOutCubic,
-    builder: (context, value, _) {
-      final backFace = value >= 0.5;
-      final transform = Matrix4.identity()
-        ..setEntry(3, 2, 0.001)
-        ..rotateY(value * math.pi);
-      return Transform(
-        alignment: Alignment.center,
-        transform: transform,
-        child: backFace
-            ? Transform(
-                alignment: Alignment.center,
-                transform: Matrix4.rotationY(math.pi),
-                child: back,
-              )
-            : front,
-      );
-    },
-  );
-}
-
 // ── Hands-free oversized control ──────────────────────────────────────────────
 
 /// A short prompt stays centred. The scrollbar appears when a long prompt or
@@ -2889,146 +2471,62 @@ class _KeyboardStudyLayout extends StatelessWidget {
   );
 }
 
-// ── Summary screen ────────────────────────────────────────────────────────────
+// ── Screens without a card ────────────────────────────────────────────────────
 
-class _SummaryScreen extends StatelessWidget {
-  const _SummaryScreen({
-    required this.correct,
-    required this.total,
-    required this.notSaved,
-    required this.onDone,
-    required this.onRestart,
+class _QuizLoading extends StatelessWidget {
+  const _QuizLoading();
+
+  @override
+  Widget build(BuildContext context) => PondWater(
+    child: Scaffold(
+      backgroundColor: Colors.transparent,
+      body: Center(
+        child: CircularProgressIndicator(
+          color: PondPalette.of(context).label,
+          strokeWidth: 2,
+        ),
+      ),
+    ),
+  );
+}
+
+/// Why there is no card, and what to do then.
+class _QuizMessage extends StatelessWidget {
+  const _QuizMessage({
+    required this.icon,
+    required this.message,
+    required this.actions,
   });
-  final int correct;
-  final int total;
-  final bool notSaved;
-  final VoidCallback onDone;
-  final VoidCallback onRestart;
+
+  final IconData icon;
+  final String message;
+  final List<Widget> actions;
 
   @override
   Widget build(BuildContext context) {
-    final pct = total == 0 ? 0 : (correct / total * 100).round();
-    final isGreat = pct >= 80;
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final foreground = dark ? V3Colors.light : V3Colors.ink;
-    final muted = dark ? V3Colors.light70 : V3Colors.ink60;
-    final surface = dark ? V3Colors.block : V3Colors.paper2;
-    final accent = dark ? V3Colors.amber : V3Colors.terraInk;
-    final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(12),
-    );
-    const padding = EdgeInsets.symmetric(vertical: 12, horizontal: 8);
-    const buttonSize = Size(0, 52);
-
-    return Scaffold(
-      key: const ValueKey(WidgetKeys.summary),
-      backgroundColor: dark ? V3Colors.app : V3Colors.paper,
-      body: V3Pond(
-        child: SafeArea(
-          child: Center(
-            child: ScrollAffordance(
-              hint: 'v3.scroll_hint'.tr(),
-              padding: const EdgeInsets.all(32),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  VkWaveform(
-                    height: 72,
-                    barWidth: 8,
-                    gap: 5,
-                    isAnimating: isGreat,
-                    opacity: isGreat ? 1.0 : 0.4,
-                  ),
-                  const SizedBox(height: 32),
-                  Text(
-                    'quiz.summary_label'.tr(),
-                    style: V3Text.mono(12, color: muted),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    formatPercent(context, pct),
-                    style: V3Text.title(
-                      64,
-                      color: isGreat ? accent : foreground,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'quiz.summary_correct_count'.tr(
-                      namedArgs: {
-                        'correct': correct.toString(),
-                        'total': total.toString(),
-                      },
-                    ),
-                    style: AppTextStyles.fig(
-                      16,
-                      FontWeight.w500,
-                    ).copyWith(color: muted),
-                  ),
-                  if (notSaved) ...[
-                    const SizedBox(height: 16),
-                    Semantics(
-                      liveRegion: true,
-                      child: Text(
-                        'quiz.session_not_saved'.tr(),
-                        textAlign: TextAlign.center,
-                        style: AppTextStyles.fig(
-                          14,
-                          FontWeight.w600,
-                        ).copyWith(color: foreground),
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 48),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton(
-                          key: const ValueKey(WidgetKeys.summaryRestart),
-                          onPressed: onRestart,
-                          style: OutlinedButton.styleFrom(
-                            minimumSize: buttonSize,
-                            padding: padding,
-                            shape: shape,
-                            backgroundColor: surface,
-                            foregroundColor: foreground,
-                            side: BorderSide(
-                              color: dark ? V3Colors.ruleDark : V3Colors.edge2,
-                            ),
-                          ),
-                          child: Text(
-                            'quiz.summary_restart'.tr(),
-                            textAlign: TextAlign.center,
-                            style: AppTextStyles.fig(14, FontWeight.w600),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: FilledButton(
-                          key: const ValueKey(WidgetKeys.summaryDone),
-                          onPressed: onDone,
-                          style: FilledButton.styleFrom(
-                            minimumSize: buttonSize,
-                            padding: padding,
-                            shape: shape,
-                            backgroundColor: V3Colors.terra,
-                            foregroundColor: Colors.white,
-                          ),
-                          child: Text(
-                            (context.canPop()
-                                    ? 'common.back'
-                                    : 'quiz.summary_home')
-                                .tr(),
-                            textAlign: TextAlign.center,
-                            style: AppTextStyles.fig(14, FontWeight.w700),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
+    final onWater = PondPalette.of(context).onWater;
+    return PondWater(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: SafeArea(
+          child: ScrollAffordance(
+            hint: 'v3.scroll_hint'.tr(),
+            padding: const EdgeInsets.all(32),
+            fillViewport: true,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Icon(icon, size: 48, color: onWater),
+                const SizedBox(height: 16),
+                Text(
+                  message,
+                  textAlign: TextAlign.center,
+                  style: PondText.body.copyWith(color: onWater),
+                ),
+                const SizedBox(height: 24),
+                ...actions,
+              ],
             ),
           ),
         ),

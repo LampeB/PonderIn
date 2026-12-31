@@ -38,7 +38,7 @@ The detailed rule remains [interaction-language.md](map/interaction-language.md)
 | List/prerequisite | `ListDetailScreen` | list, flashcard practice, hands-free and adding a word |
 | Configuration | `PrepareSessionScreen` | same PR: list, mode, number of cards, direction on one screen, instead of the general set-up and the plateau's sheet |
 | Grammar configuration | `StartSessionScreen` | replaced on 31 December by the pond charter, PR 6: lesson, mode, number of cards on one screen; the lesson itself too |
-| Review | `QuizScreen` in flashcards or hands-free | stack, flip, swipe, hands-free and summary |
+| Review | `QuizScreen` in flashcards or hands-free | cards, written quiz and summary replaced on 31 December by the pond charter, PR 7; the voice and hands-free modes keep this look until PR 8 |
 
 The functional entry points of this slice are therefore continuous. This does not
 mean that the exit definition of the complete V0 loop is met
@@ -117,7 +117,8 @@ mean that the exit definition of the complete V0 loop is met
 - The plateau's paper sheets use an explicit ink in both
   themes. Ripples stop with reduced motion or an
   inactive subtree; the routeless course prototype is removed.
-- The verdict keeps its colour backgrounds, with contrasting text and reminder.
+- The verdict of the spoken modes keeps its colour backgrounds, with contrasting
+  text and reminder; the written quiz shows its own on the card since 31 December.
   "Continue" is a focusable button: a second Enter activation after
   the answer moves the review on. The pair of a new free list
   is remembered without changing the guided context chosen in the header.
@@ -269,7 +270,8 @@ mean that the exit definition of the complete V0 loop is met
    themes, and so do Today, Prepare a session and the Path since 30 December; the splash
    still uses a dark V3 surface until PR 13 of the pond charter.
 3. **Stacks outside the quiz.** The sheet/stack ornaments of the old home screens
-   are removed. The tilted physical stack stays reserved for flashcards.
+   are removed. The tilted physical stack stays reserved for the cards and the
+   written quiz.
 4. **Dive and scroll.** The `DiveInPage` transition covers the
    grammar reader, not all V3 destinations. Today, Prepare a session, the
    Path and the hangul exercise signal their scrolling.
@@ -287,8 +289,9 @@ mean that the exit definition of the complete V0 loop is met
   `lib/presentation/screens/grammar/path_screen.dart`; ripples:
   `lib/presentation/widgets/pond_water.dart`; the remaining V3 surface:
   `lib/presentation/widgets/v3_pond.dart`.
-- Review: `lib/presentation/design/v3/` and
-  `lib/presentation/screens/quiz/quiz_screen.dart`.
+- Review: `lib/presentation/screens/quiz/quiz_screen.dart`, with
+  `flashcard_study.dart`, `typing_study.dart` and `quiz_summary.dart` beside it;
+  `lib/presentation/design/v3/` for the voice and hands-free modes.
 - HTML preview of the plateau: `mockups/v3-home-plateau-preview.html`.
 
 When a PR of the series migrates a screen, it follows the

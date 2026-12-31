@@ -281,8 +281,8 @@ grouped `given` / `when` / `then`. Each does **one** thing and is named for it.
 **then (assertions)**
 | Step | Effect |
 |------|--------|
-| `then.verdictIsCorrect()` | The feedback flood shows the *correct* (teal) state. |
-| `then.verdictIsWrong()` | The feedback flood shows the *wrong* (orange) state. |
+| `then.verdictIsCorrect()` | The verdict says *correct*: on the card in writing, full screen in the spoken modes. |
+| `then.verdictIsWrong()` | The verdict says *wrong*, in the same places. |
 | `then.sessionScoreIs(percent: n)` | The session ended and the summary shows `n %`. |
 
 **Enums** (in `steps.dart`; names mirror the app enums so they map to keys):
@@ -309,9 +309,10 @@ referenced by both the app and the steps. **Select by these, never by text**
 | `cartesCard` | flashcard (tap to flip) |
 | `gradeAgain`, `gradeKnew` | flashcard grade buttons |
 | `ecrireInput`, `ecrireValidate` | typing field + validate |
-| `feedbackCorrect`, `feedbackWrong`, `feedbackContinue` | full-screen verdict flood |
+| `feedbackCorrect`, `feedbackWrong`, `feedbackContinue` | verdict: on the card in writing, full screen in the spoken modes |
 | `hfRepeat`, `hfSkip` | hands-free controls |
 | `summary` | end-of-session summary scaffold |
+| `summaryToStudy`, `summaryKnown`, `summaryStudyMissed` | its two lists of words, and the session on the missed ones |
 
 ### 2.4 STT simulation — deterministic voice
 
