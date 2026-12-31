@@ -183,7 +183,7 @@ class _PathScreenState extends ConsumerState<PathScreen> {
                             _reading(
                               statuses,
                               retryKey: WidgetKeys.pathLessonsRetry,
-                              onRetry: () => _readLessonsAgain(lang),
+                              onRetry: () => readLessonsAgain(ref, lang),
                             )
                           else if (lessons.isEmpty)
                             // Studyable language without a curriculum yet: lists
@@ -241,16 +241,6 @@ class _PathScreenState extends ConsumerState<PathScreen> {
         ),
       ),
     );
-  }
-
-  /// The statuses come from several readings: the failed ones start again too.
-  void _readLessonsAgain(String lang) {
-    ref
-      ..invalidate(grammarRulesProvider(lang))
-      ..invalidate(grammarPrerequisitesProvider(lang))
-      ..invalidate(grammarProgressProvider)
-      ..invalidate(drillWordsProvider(lang))
-      ..invalidate(ruleStatusesProvider(lang));
   }
 
   static Widget _reading(

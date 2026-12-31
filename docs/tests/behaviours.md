@@ -491,7 +491,7 @@ That a covered row stops being covered, it does see (see above).
 | GRAM-26 | Set-up of a lesson's exercises → open → the lesson is chosen, the mode and the number of cards are not; start opens once both are | M | ✅ (added: 31 December, pond charter PR 6) | `widget/screens/start_session_screen#keyboard selects mode and count and starts the quiz`<br>`widget/screens/start_session_screen#grammar flow: a lesson is chosen after a look at its summary` (part: another lesson) |
 | GRAM-27 | Lesson assessed in writing → set-up → the two spoken modes are closed and say why, also after another lesson was chosen first | M | ✅ (added: 31 December, pond charter PR 6) | `widget/screens/start_session_screen#French -er setup keeps disabled voice guidance`<br>`widget/screens/start_session_screen#another lesson closes the spoken mode chosen before it` |
 | GRAM-28 | Lessons that cannot be read → set-up → error message, and `common.retry` ("Try again") reads them again | M | ✅ (added: 31 December, pond charter PR 6) | `widget/screens/start_session_screen#lessons that cannot be read say so and are read again` |
-| GRAM-29 | Lesson, example, check or summary with Korean in the text → the Korean is never under 18 | L | ✅ (added: 31 December, pond charter PR 6) | `widget/screens/grammar_lesson_screen#Korean is never under 18 in a lesson` |
+| GRAM-29 | Lesson, example, check or summary with Korean in a text in another language → the Korean is never under 18; with the interface in Korean, it keeps the style of the text | L | ✅ (added: 31 December, pond charter PR 6) | `widget/screens/grammar_lesson_screen#Korean is never under 18 in a lesson`<br>`widget/widgets/hangul_text#with the interface in Korean, the text keeps its style` |
 
 ## 17. Hangul level 0
 

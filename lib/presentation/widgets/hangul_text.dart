@@ -2,11 +2,14 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../core/languages.dart';
 import '../../core/theme/pond_palette.dart';
 import '../../core/theme/pond_text.dart';
 
 /// A text on paper that may hold Korean. Its Hangul is in the Korean serif and
 /// never under 20, whatever the size of the words around it (charter, "Type").
+/// With the interface in Korean, that is the language the reader reads in: it
+/// keeps the style of the other texts.
 class HangulText extends StatelessWidget {
   const HangulText(
     this.text, {
@@ -30,6 +33,13 @@ class HangulText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (uiLocaleCode(context) == 'ko') {
+      return Text(
+        text,
+        semanticsLabel: spokenLabel,
+        style: style.copyWith(color: color),
+      );
+    }
     final korean = PondText.koreanTitle;
     final hangul = korean.copyWith(
       fontSize: math.max(korean.fontSize!, style.fontSize!),

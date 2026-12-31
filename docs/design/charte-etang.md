@@ -264,7 +264,8 @@ the repository) show the look and change no rule of the app by themselves:
     it comes from the texts already shipped.
   - Hangul inside a text in another language (a sentence, the title of a lesson,
     a choice) is shown at 20 or more, in the Korean serif, so that it never
-    falls under 18.
+    falls under 18. With the interface in Korean, Korean is the reader's own
+    language and keeps the style of the other texts.
   - The set-up of the exercises has the look of "Prepare a session" and shares
     its parts: the lesson, the mode, the number of cards. Unlike a vocabulary
     session, **neither the mode nor the number is chosen in advance**: cards to turn never raise

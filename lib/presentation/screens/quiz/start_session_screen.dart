@@ -57,8 +57,7 @@ class _StartSessionScreenState extends ConsumerState<StartSessionScreen> {
   @override
   Widget build(BuildContext context) {
     if (!isSessionSetupVisible(context)) _starting = false;
-    final provider = ruleStatusesProvider(_pair.$2);
-    final statuses = ref.watch(provider);
+    final statuses = ref.watch(ruleStatusesProvider(_pair.$2));
     final status = statuses.valueOrNull
         ?.where((status) => status.rule.id == _ruleId)
         .firstOrNull;
@@ -88,7 +87,7 @@ class _StartSessionScreenState extends ConsumerState<StartSessionScreen> {
                               ? 'v3.lessons_loading'
                               : 'v3.lessons_error')
                           .tr(),
-                  onRetry: () => ref.invalidate(provider),
+                  onRetry: () => readLessonsAgain(ref, _pair.$2),
                 ),
           onTap: _pickLesson,
         ),
@@ -201,15 +200,14 @@ class _LessonChoices extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final provider = ruleStatusesProvider(pair.$2);
-    final statuses = ref.watch(provider);
+    final statuses = ref.watch(ruleStatusesProvider(pair.$2));
     if (!statuses.hasValue) {
       return PondReading(
         loading: statuses.isLoading,
         message:
             (statuses.isLoading ? 'v3.lessons_loading' : 'v3.lessons_error')
                 .tr(),
-        onRetry: () => ref.invalidate(provider),
+        onRetry: () => readLessonsAgain(ref, pair.$2),
       );
     }
     final names =

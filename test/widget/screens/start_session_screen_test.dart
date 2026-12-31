@@ -865,35 +865,47 @@ void main() {
   testWidgets('lessons that cannot be read say so and are read again', (
     tester,
   ) async {
-    var fail = true;
-    await pumpScreen(
-      tester,
-      screen: const StartSessionScreen(initialRuleId: 'r'),
-      overrides: [
-        ruleStatusesProvider.overrideWith((ref, lang) async {
-          if (fail) throw StateError('unreadable');
-          return [
-            RuleStatus(
-              rule: _rule('r', 'La particule de thème'),
-              availability: RuleAvailability.unlocked,
-              missingLists: const [],
-              enoughWords: true,
-              correct: 0,
+    final error = find.text('v3.lessons_error'.tr());
+    final retry = find.text('common.retry'.tr());
+    for (final source in ['rules', 'progress']) {
+      for (final fromSheet in [false, true]) {
+        final reason = '$source, from the ${fromSheet ? 'sheet' : 'page'}';
+        // The real statuses: a failed reading behind them keeps its error.
+        var fail = true;
+        await pumpScreen(
+          tester,
+          screen: const StartSessionScreen(initialRuleId: 'r'),
+          overrides: [
+            grammarRulesProvider.overrideWith((ref, lang) async {
+              if (fail && source == 'rules') throw StateError('unreadable');
+              return [_rule('r', 'La particule de thème')];
+            }),
+            grammarProgressProvider.overrideWith(
+              (ref) => fail && source == 'progress'
+                  ? Stream.error(StateError('unreadable'))
+                  : Stream.value(const {}),
             ),
-          ];
-        }),
-      ],
-    );
-    expect(find.text('v3.lessons_error'.tr()), findsOneWidget);
-    // Nothing is said about a lesson that was not read.
-    expect(find.text('grammar.written_only'.tr()), findsNothing);
-    await tapKey(tester, WidgetKeys.startSource);
-    expect(find.text('v3.lessons_error'.tr()), findsNWidgets(2));
-    fail = false;
-    await tester.tap(find.text('common.retry'.tr()).last);
-    await tester.pumpAndSettle();
-    expect(find.text('v3.lessons_error'.tr()), findsNothing);
-    await tapKey(tester, WidgetKeys.startRule('r'));
-    expect(find.text('La particule de thème'), findsOneWidget);
+          ],
+        );
+        expect(error, findsOneWidget, reason: reason);
+        // Nothing is said about a lesson that was not read.
+        expect(find.text('grammar.written_only'.tr()), findsNothing);
+        if (fromSheet) {
+          await tapKey(tester, WidgetKeys.startSource);
+          expect(error, findsNWidgets(2), reason: reason);
+        }
+        fail = false;
+        await tester.tap(retry.last);
+        await tester.pumpAndSettle();
+        expect(error, findsNothing, reason: reason);
+        if (fromSheet) {
+          expect(byKey(WidgetKeys.startRule('r')), findsOneWidget);
+          await tester.tap(find.byTooltip('common.close'.tr()).last);
+          await tester.pumpAndSettle();
+        }
+        expect(find.text('La particule de thème'), findsOneWidget);
+        await unmountScreen(tester);
+      }
+    }
   });
 }
