@@ -115,7 +115,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('on Settings, a two-finger long press opens the screen once', (
+  testWidgets('on Me, a two-finger long press opens the screen once', (
     tester,
   ) async {
     await pumpApp(tester);

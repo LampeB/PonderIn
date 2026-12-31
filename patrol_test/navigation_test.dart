@@ -3,7 +3,7 @@ import 'helpers/steps.dart';
 import 'helpers/test_helpers.dart';
 
 // Navigation net for the V0 bottom-nav tabs, the retained setup route,
-// the Profile nav tiles, and a list → detail tap. Each maintained scenario
+// the rows of Me, and a list → detail tap. Each maintained scenario
 // checks that its destination renders its own screen.
 //
 // Assertions use screen-root keys (WidgetKeys.screen*), never localized text, so
@@ -16,7 +16,7 @@ const _navList = 'E2E Nav Test List';
 void main() {
   // Each bottom-nav tab opens its corresponding screen.
   isolatedPatrolTest(
-    'Navigation — bottom-nav tabs open Home, Lists, Path, Pond, Profile',
+    'Navigation — bottom-nav tabs open Home, Path, Pond, Lists, Me',
     timeout: const Timeout(Duration(minutes: 3)),
     config: kFastSettle,
     ($) async {

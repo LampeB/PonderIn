@@ -203,6 +203,7 @@ class _PonderInAppState extends ConsumerState<PonderInApp> {
       '/quiz',
       '/script/',
       '/grammar/',
+      '/start-session-grammar',
       '/splash',
       '/welcome',
       '/auth',
@@ -343,6 +344,7 @@ class _PonderInAppState extends ConsumerState<PonderInApp> {
     ref.listen(reminderTapsProvider, (_, tap) {
       if (tap.hasValue) _openToday();
     });
+    final ripples = ref.watch(ripplesProvider);
     return SessionBootstrap(
       child: MaterialApp.router(
         title: 'PonderIn',
@@ -356,10 +358,7 @@ class _PonderInAppState extends ConsumerState<PonderInApp> {
         routerConfig: _router,
         builder: (_, child) => withTestToolsGesture(
           _router,
-          PondRipples(
-            enabled: ref.watch(ripplesProvider),
-            child: child ?? const SizedBox(),
-          ),
+          PondRipples(enabled: ripples, child: child ?? const SizedBox()),
           // The admin screen needs an owner: the local profile in V1.
           isSignedIn: () => _accountsEnabled
               ? Supabase.instance.client.auth.currentUser != null

@@ -221,7 +221,7 @@ the repository) show the look and change no rule of the app by themselves:
 - **PR 4** (done, 30 December), what was settled:
   - One tap starts the **due cards** of every list, or the **list studied last**
     when nothing is due. The duration counts 25 seconds a card, rounded up, for
-    the cards of that session (20 at most), not for every due card.
+    the cards of that session (the stack size at most), not for every due card.
   - The app remembers the mode of the last vocabulary session, whatever opened
     it (HOME-19), and the choices of the last prepared one (SET-12). They stay on
     the device.
@@ -331,7 +331,7 @@ the repository) show the look and change no rule of the app by themselves:
     replace the percentage.
   - **One button studies the list** (LIST-18): the words to study, both ways, in
     the last mode used, without a set-up. It says how many it will ask: a list
-    too long for one session says "Study 20 cards", a short list wholly known
+    too long for one session says "Study 20 cards" (the stack size of Me since PR 11), a short list wholly known
     says "Review the list". Hands-free and the set-up with every choice stay in the
     menu and in Prepare a session.
   - **"Edit" opens the edit mode** of a list: rename, change or delete a word,

@@ -233,7 +233,7 @@ class ProfileScreen extends ConsumerWidget {
 }
 
 /// Words known, rules known and days in a row, then the longest run of days. A
-/// figure that is not read is a dash, never a 0.
+/// number of words or rules that is not read is a dash, never a 0.
 class _Figures extends ConsumerWidget {
   const _Figures({required this.pair});
 

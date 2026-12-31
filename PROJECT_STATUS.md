@@ -214,7 +214,7 @@ screens listed below, except social and payment, which are not in V1.
 - The scrolling of Today and Prepare a session is signalled; generalising the dive-ins is still to finish.
 - Two lists changed in the same second have no fixed order between them.
 - Migrate the screens not included:
-  profile, settings, shell/navigation, social and payment.
+  social and payment.
 
 ### V1 acceptance testing on a phone (5 December 2026)
 
