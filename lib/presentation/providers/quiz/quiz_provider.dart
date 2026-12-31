@@ -1355,6 +1355,38 @@ class QuizNotifier extends AutoDisposeFamilyNotifier<QuizState, Object> {
     _advance(isCorrect: false);
   }
 
+  /// Ends the session before its last card, on the cards already passed: they
+  /// make its summary and its place in the history. False, and nothing changes,
+  /// while no card has an answer.
+  bool endEarly() {
+    if (!_ownsSession ||
+        state.isComplete ||
+        state.answerState != QuizAnswerState.idle ||
+        state.grades.isEmpty) {
+      return false;
+    }
+    final passed = state.currentIndex;
+    _complete(
+      state.copyWith(
+        cards: state.cards.sublist(0, passed),
+        currentIndex: passed - 1,
+      ),
+    );
+    return true;
+  }
+
+  void _complete(QuizState last) {
+    final completed = last.copyWith(
+      isComplete: true,
+      answerState: QuizAnswerState.idle,
+      isFlipped: false,
+      isListening: false,
+      clearSchedule: true,
+    );
+    unawaited(_onSessionComplete(completed));
+    state = completed;
+  }
+
   void _advance({required bool isCorrect}) {
     _pendingAutoAdvance = null;
     final next = state.currentIndex + 1;
@@ -1365,17 +1397,7 @@ class QuizNotifier extends AutoDisposeFamilyNotifier<QuizState, Object> {
         state.currentIndex: isCorrect,
     };
     if (next >= state.total) {
-      final completed = state.copyWith(
-        isComplete: true,
-        correctCount: newCorrect,
-        grades: grades,
-        answerState: QuizAnswerState.idle,
-        isFlipped: false,
-        isListening: false,
-        clearSchedule: true,
-      );
-      unawaited(_onSessionComplete(completed));
-      state = completed;
+      _complete(state.copyWith(correctCount: newCorrect, grades: grades));
     } else {
       state = state.copyWith(
         currentIndex: next,

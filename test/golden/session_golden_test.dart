@@ -82,7 +82,7 @@ void main() {
     });
   });
 
-  group('a voice session asks its first word', () {
+  group('a voice session asks its first word, then shows the answer', () {
     goldenJourney((camera) async {
       final tester = camera.tester;
       await _launchOnTwoWords(camera);
@@ -93,6 +93,12 @@ void main() {
       await camera.shot(
         '12-voice-question',
         ready: byFlowKey(WidgetKeys.micButton),
+      );
+      // The shown answer waits for "Continue", unlike a spoken one.
+      await tapFlow(tester, byFlowKey(WidgetKeys.voiceReveal));
+      await camera.shot(
+        '12-voice-answer',
+        ready: byFlowKey(WidgetKeys.feedbackWrong),
       );
     });
   });

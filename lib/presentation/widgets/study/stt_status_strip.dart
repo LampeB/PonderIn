@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_text_styles.dart';
-import '../../../core/theme/v3_colors.dart';
+import '../../../core/theme/pond_palette.dart';
+import '../../../core/theme/pond_text.dart';
 import '../../../services/speech/stt_race_status.dart';
 
 /// Localized words the strip needs (injected so the widget stays testable
@@ -49,25 +48,22 @@ class SttStatusStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = status;
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final muted = dark ? V3Colors.light70 : V3Colors.ink60;
+    final palette = PondPalette.of(context);
     final chips = <Widget>[
       if (!online)
         _Chip(
           icon: Icons.cloud_off_rounded,
           text: labels.offline,
-          color: muted,
-          dark: dark,
+          color: palette.onWater,
         ),
       if (s != null && s.engines.isEmpty && s.phase == SttPhase.done)
         _Chip(
           icon: Icons.mic_off_rounded,
           text: labels.noEngine,
-          color: AppColors.feedbackWrong,
-          dark: dark,
+          color: palette.toStudy,
         ),
       if (s != null)
-        for (final e in s.engines) _engineChip(e, muted, dark),
+        for (final e in s.engines) _engineChip(e, palette),
     ];
     if (chips.isEmpty) return const SizedBox.shrink();
     return Wrap(
@@ -78,15 +74,14 @@ class SttStatusStrip extends StatelessWidget {
     );
   }
 
-  Widget _engineChip(SttEngineStatus e, Color muted, bool dark) {
+  Widget _engineChip(SttEngineStatus e, PondPalette palette) {
     final name = labels.engineName(e.engineId);
     switch (e.state) {
       case SttEngineState.waiting:
         return _Chip(
           icon: e.requiresNetwork ? Icons.cloud_outlined : Icons.memory,
           text: '$name · ${labels.waiting}',
-          color: muted,
-          dark: dark,
+          color: palette.onWater,
         );
       case SttEngineState.working:
         return _Chip(
@@ -94,38 +89,31 @@ class SttStatusStrip extends StatelessWidget {
           text:
               '$name · '
               '${e.requiresNetwork ? labels.sending : labels.analyzing}',
-          color: dark ? V3Colors.amber : V3Colors.terra,
-          dark: dark,
+          color: palette.label,
         );
       case SttEngineState.partial:
         return _Chip(
           icon: Icons.hearing_rounded,
           text: '$name · « ${e.transcript ?? ''} »',
-          color: muted,
-          dark: dark,
+          color: palette.onWater,
         );
       case SttEngineState.heard:
         return _Chip(
           icon: e.matched ? Icons.check_rounded : Icons.close_rounded,
           text: '$name · « ${e.transcript ?? ''} »',
-          color: e.matched
-              ? AppColors.feedbackCorrect
-              : AppColors.feedbackWrong,
-          dark: dark,
+          color: e.matched ? palette.known : palette.toStudy,
         );
       case SttEngineState.empty:
         return _Chip(
           icon: Icons.hearing_disabled_rounded,
           text: '$name · ${labels.empty}',
-          color: muted,
-          dark: dark,
+          color: palette.onWater,
         );
       case SttEngineState.failed:
         return _Chip(
           icon: Icons.error_outline_rounded,
           text: '$name · ${labels.failed}',
-          color: muted,
-          dark: dark,
+          color: palette.onWater,
         );
     }
   }
@@ -135,14 +123,12 @@ class _Chip extends StatelessWidget {
   const _Chip({
     required this.text,
     required this.color,
-    required this.dark,
     this.icon,
     this.busy = false,
   });
 
   final String text;
   final Color color;
-  final bool dark;
   final IconData? icon;
   final bool busy;
 
@@ -153,7 +139,6 @@ class _Chip extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(999),
         border: Border.all(color: color.withValues(alpha: 0.6)),
-        color: color.withValues(alpha: dark ? 0.12 : 0.08),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -171,10 +156,7 @@ class _Chip extends StatelessWidget {
             child: Text(
               text,
               overflow: TextOverflow.ellipsis,
-              style: AppTextStyles.fig(
-                13,
-                FontWeight.w600,
-              ).copyWith(color: color),
+              style: PondText.caption.copyWith(color: color),
             ),
           ),
         ],

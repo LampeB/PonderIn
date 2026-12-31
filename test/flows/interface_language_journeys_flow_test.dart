@@ -229,10 +229,12 @@ Future<void> _smallScreenWalk(
   await _smallSession(tester, at, QuizMode.voice);
   at('voice question');
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.micButton));
+  cut.addAll(_cutTexts(find.byType(QuizScreen)));
   for (var i = 0; i < 20; i++) {
     if (byFlowKey(WidgetKeys.summary).evaluate().isNotEmpty) break;
     if (byFlowKey(WidgetKeys.feedbackContinue).evaluate().isNotEmpty) {
       at('voice verdict');
+      cut.addAll(_cutTexts(find.byType(QuizScreen)));
       await tapFlow(tester, byFlowKey(WidgetKeys.feedbackContinue));
     } else if (byFlowKey(WidgetKeys.micButton).evaluate().isNotEmpty) {
       at('voice question');
@@ -246,6 +248,23 @@ Future<void> _smallScreenWalk(
   await _smallSession(tester, at, QuizMode.handsFree);
   at('hands-free session');
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.hfPause));
+  cut.addAll(_cutTexts(find.byType(QuizScreen)));
+  at('hands-free pause');
+  // At once: the simulator answers in less than a second.
+  await tester.ensureVisible(byFlowKey(WidgetKeys.hfPause));
+  await tester.pump();
+  await tester.tap(byFlowKey(WidgetKeys.hfPause));
+  await settleFlow(tester);
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.hfResume));
+  cut.addAll(_cutTexts(find.byType(QuizScreen)));
+  await tapFlow(tester, byFlowKey(WidgetKeys.hfResume));
+  at('hands-free verdict');
+  await pumpUntilFound(
+    tester,
+    byFlowKey(WidgetKeys.feedbackCorrect),
+    attempts: 600,
+  );
+  cut.addAll(_cutTexts(find.byType(QuizScreen)));
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.summary), attempts: 600);
   await _leaveSmallSummary(tester, at, cut);
   SttSimulator.mode = '';

@@ -11,7 +11,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:ponderin/core/theme/app_theme.dart';
 import 'package:ponderin/core/widget_keys.dart';
+import 'package:ponderin/domain/entities/variant_progress.dart';
 import 'package:ponderin/domain/entities/vocabulary_list.dart';
 import 'package:ponderin/domain/entities/grammar_rule.dart';
 import 'package:ponderin/domain/usecases/quiz/get_due_cards_usecase.dart'
@@ -25,9 +27,9 @@ import 'package:ponderin/presentation/screens/grammar/path_screen.dart';
 import 'package:ponderin/presentation/screens/home/today_screen.dart';
 import 'package:ponderin/presentation/screens/quiz/prepare_session_screen.dart';
 import 'package:ponderin/presentation/screens/quiz/start_session_screen.dart';
-import 'package:ponderin/presentation/design/v3/v3_study_scaffold.dart';
 import 'package:ponderin/presentation/widgets/pond_card.dart';
 import 'package:ponderin/presentation/widgets/scroll_affordance.dart';
+import 'package:ponderin/presentation/widgets/study/study_page.dart';
 import '../../helpers/pump_screen.dart';
 import '../../helpers/rendered_text_contrast.dart';
 import '../../helpers/local_owner.dart';
@@ -171,10 +173,22 @@ void main() {
   VoidCallback? choice(WidgetTester tester, String key) =>
       tester.widget<PondChoice>(byKey(key)).onTap;
 
+  final card = QuizCard(
+    progress: VariantProgress(
+      id: 'p',
+      userId: 'u',
+      variantId: 'v',
+      direction: QuizDirection.frToKo,
+      createdAt: _now,
+      updatedAt: _now,
+    ),
+    questionWord: 'chat',
+    answerWords: const ['고양이'],
+  );
   for (final entry in {
-    'fr': ['LES CARTES SONT DÉPILÉES', 'DERNIÈRE CARTE', '3 CARTES À DÉPILER'],
-    'en': ['ALL CARDS DONE', 'LAST CARD', '3 CARDS LEFT'],
-    'ko': ['모든 카드를 마쳤어요', '마지막 카드', '남은 카드 3장'],
+    'fr': ['DERNIÈRE CARTE', '3 CARTES À DÉPILER'],
+    'en': ['LAST CARD', '3 CARDS LEFT'],
+    'ko': ['마지막 카드', '남은 카드 3장'],
   }.entries) {
     testWidgets('remaining counters use ${entry.key}', (tester) async {
       final raw = (await tester.runAsync(
@@ -190,15 +204,19 @@ void main() {
       );
       addTearDown(initTestLocalization);
       await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(
-            body: Column(
-              children: [
-                V3StackCounter(remaining: 0),
-                V3StackCounter(remaining: 1),
-                V3StackCounter(remaining: 3),
-              ],
-            ),
+        MaterialApp(
+          theme: AppTheme.light,
+          home: Column(
+            children: [
+              for (final left in [1, 3])
+                Expanded(
+                  child: StudyPage(
+                    quiz: QuizState(cards: List.filled(left, card)),
+                    onQuit: () {},
+                    child: const SizedBox.shrink(),
+                  ),
+                ),
+            ],
           ),
         ),
       );

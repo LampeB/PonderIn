@@ -72,6 +72,15 @@ class PondPalette extends ThemeExtension<PondPalette> {
 
   final Color tabBar;
 
+  /// A card once its spoken answer is checked: its paper, tinted by the leaves
+  /// of the state. Only [ink] and the colour of the state are read on it.
+  Color verdictPaper({required bool correct}) => Color.lerp(
+    paper,
+    (correct ? knownLeaves : toStudyLeaves).first,
+    verdictTint,
+  )!;
+  static const verdictTint = .28;
+
   /// Examples and the listen button, on a card.
   static const innerPaper = Color(0xFFEAE0CE);
   static const ink = Color(0xFF2A2620);

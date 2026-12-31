@@ -6,9 +6,6 @@ import '../../../services/speech/stt_race_status.dart';
 ///   reading → 3 · 2 · 1 → [bip] "Écoute en cours" + draining bar
 ///   → (voice detected) "Je t'entends…" → [bip] "Analyse de la réponse"
 enum HfCue {
-  /// Session paused — no cue at all.
-  none,
-
   /// The question is being read out.
   reading,
 
@@ -31,17 +28,15 @@ enum HfCue {
   notHeard,
 }
 
-/// Priority: paused > countdown > analysing > hearing > not-heard > opening >
+/// Priority: countdown > analysing > hearing > not-heard > opening >
 /// listening > reading.
 HfCue hfCueFor({
-  required bool paused,
   required int? countdown,
   required bool micRequested,
   required SttPhase? phase,
   required bool verdictPending,
   required bool notHeard,
 }) {
-  if (paused) return HfCue.none;
   if (countdown != null) return HfCue.countdown;
   final live = micRequested ? phase : null;
   if (verdictPending || live == SttPhase.analyzing) return HfCue.analyzing;
@@ -55,13 +50,11 @@ HfCue hfCueFor({
 /// The time-left bar runs while the mic is genuinely open and nothing is
 /// being analysed — including on a retry, under the "essai n/3" prompt.
 bool hfBarVisible({
-  required bool paused,
   required int? countdown,
   required bool micRequested,
   required SttPhase? phase,
   required bool verdictPending,
 }) =>
-    !paused &&
     countdown == null &&
     micRequested &&
     !verdictPending &&

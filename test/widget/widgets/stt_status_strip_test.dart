@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ponderin/core/theme/app_theme.dart';
 import 'package:ponderin/presentation/widgets/study/stt_status_strip.dart';
 import 'package:ponderin/services/speech/stt_race_status.dart';
 
@@ -23,6 +24,7 @@ Future<void> _pump(
   bool online = true,
 }) => tester.pumpWidget(
   MaterialApp(
+    theme: AppTheme.light,
     home: Scaffold(
       body: SttStatusStrip(status: status, online: online, labels: _labels),
     ),

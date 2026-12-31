@@ -82,7 +82,6 @@
   "lib/presentation/widgets/study/**",
   "lib/presentation/widgets/pond_card_stack.dart",
   "lib/presentation/widgets/quiz_mode_label.dart",
-  "lib/presentation/design/v3/v3_study_scaffold.dart",
   "lib/domain/entities/quiz_session.dart",
   "lib/domain/usecases/quiz/submit_answer_usecase.dart",
   "lib/services/audio/**",
@@ -102,8 +101,8 @@
 ]
 12 = [  # Voice mode
   "lib/presentation/screens/quiz/quiz_screen.dart",
+  "lib/presentation/screens/quiz/voice_study.dart",
   "lib/presentation/widgets/mic_button.dart",
-  "lib/presentation/widgets/vk_waveform.dart",
   "lib/presentation/providers/speech/**",
   "lib/services/speech/**",
   "lib/core/stt/**",
@@ -113,6 +112,7 @@
 ]
 13 = [  # Hands-free mode
   "lib/presentation/screens/quiz/quiz_screen.dart",
+  "lib/presentation/screens/quiz/hands_free_study.dart",
   "lib/presentation/screens/quiz/hf_cue.dart",
   "lib/services/quiz_orchestration/**",
 ]

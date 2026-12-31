@@ -10,10 +10,12 @@ import 'dart:ui' as ui;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ponderin/core/stt_simulator.dart';
 import 'package:ponderin/core/widget_keys.dart';
 import 'package:ponderin/presentation/providers/quiz/quiz_provider.dart';
 
 import '../helpers/flow_app.dart';
+import '../helpers/interface_language.dart';
 
 /// Measures the guidelines on the screen on display and records, for
 /// [screen], the reason of each one that fails. A screen that scrolls is
@@ -218,6 +220,50 @@ void main() {
         await tester.binding.handlePopRoute();
         await settleFlow(tester);
       }
+
+      // Aloud, with its answer, then hands-free, playing and paused.
+      SttSimulator.mode = SttSimulator.correct;
+      addTearDown(() => SttSimulator.mode = '');
+      Future<void> start(QuizMode mode) async {
+        await tapFlow(tester, byFlowKey(WidgetKeys.navTab('lists')));
+        await tapUncovered(tester, find.text('Au marché'));
+        await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenListDetail));
+        await tapFlow(tester, byFlowKey(WidgetKeys.listDetailMenu));
+        await tapFlow(tester, byFlowKey(WidgetKeys.listDetailConfigure));
+        await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenStartSession));
+        await tapFlow(tester, byFlowKey(WidgetKeys.startQuizType(mode.name)));
+        await tapFlow(tester, byFlowKey(WidgetKeys.startSessionStart));
+      }
+
+      Future<void> leave() async {
+        await tapFlow(tester, find.byTooltip(interfaceText('fr', 'v3.quit')));
+        await settleFlow(tester);
+        while (byFlowKey(WidgetKeys.screenHome).evaluate().isEmpty &&
+            byFlowKey(WidgetKeys.screenLists).evaluate().isEmpty) {
+          await tester.binding.handlePopRoute();
+          await settleFlow(tester);
+        }
+      }
+
+      await start(QuizMode.voice);
+      await pumpUntilFound(tester, byFlowKey(WidgetKeys.micButton));
+      await measure('aloud question');
+      await tapFlow(tester, byFlowKey(WidgetKeys.voiceReveal));
+      await pumpUntilFound(tester, byFlowKey(WidgetKeys.feedbackWrong));
+      await measure('aloud answer');
+      await leave();
+
+      await start(QuizMode.handsFree);
+      await pumpUntilFound(tester, byFlowKey(WidgetKeys.hfPause));
+      await _measure(tester, 'hands-free question', failures);
+      // At once: the simulator answers in less than a second.
+      await tester.ensureVisible(byFlowKey(WidgetKeys.hfPause));
+      await tester.pump();
+      await tester.tap(byFlowKey(WidgetKeys.hfPause));
+      await settleFlow(tester);
+      await pumpUntilFound(tester, byFlowKey(WidgetKeys.hfResume));
+      await measure('hands-free pause');
+      await leave();
 
       // Statistics with a session, and the profile with a streak.
       await tapFlow(tester, byFlowKey(WidgetKeys.navTab('stats')));

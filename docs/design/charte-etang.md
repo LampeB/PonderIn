@@ -2,7 +2,7 @@
 
 **Status: 🟢 decided by Thomas, target of the 13 PRs below. The app has its icon,
 palette, type scale and pond background; Today, Prepare a session, the Path, the
-hangul exercise, the lesson, the cards, the written quiz and the quiz summary use
+hangul exercise, the lesson, the quiz in its four modes and the quiz summary use
 them (31 December 2026).**
 What the other screens show today is described in
 [V3 — Card trail](v3-card-trail.md). Decision:
@@ -123,8 +123,8 @@ Four limits come out of the same computation:
   **Space Mono** in capitals for small labels and tabs, **Noto Serif KR** for
   Korean. All are [bundled](bundled-fonts.md); a new weight needs its file.
 - Text sizes: 13 (minimum), 16 (body), 20, 28, 40. Korean is never under 18 in a
-  lesson or a quiz: its styles start at 20; the letter of a hangul exercise, 96, is
-  outside the scale. The mock-ups are drawn on a phone 260 px wide: do not copy
+  lesson or a quiz: its styles start at 20; the letter of a hangul exercise, 96, and
+  the word of a hands-free card, 56, are outside the scale. The mock-ups are drawn on a phone 260 px wide: do not copy
   their pixel sizes. In the code: `PondText` (`lib/core/theme/pond_text.dart`).
 - Spacing: 4, 8, 12, 16, 24, 32, 48.
 - Cards are matt paper with a thin edge and a soft shadow: no gradient, no
@@ -200,7 +200,7 @@ note of [map/](map/app-map.md) in the same PR.
 | 5 | Path, hangul exercise; the Lessons tab goes away | done |
 | 6 | Lesson, the set-up of its exercises | done |
 | 7 | Quiz stack, written quiz, quiz summary | done |
-| 8 | Aloud, hands-free | to do |
+| 8 | Aloud, hands-free | done |
 | 9 | Lists, list detail | to do |
 | 10 | Word pond and grammar pond; they replace the Progress tab | to do |
 | 11 | Me, My sessions, Reminders | to do |
@@ -297,8 +297,26 @@ the repository) show the look and change no rule of the app by themselves:
     tomorrow: the app does not, since the date depends on each word.
   - A word too long for its card gets smaller, down to the size of a title (20),
     so that it is not cut on a narrow screen or in large text.
-  - Aloud and Hands-free keep their look until PR 8. Only their summary, and the
-    pages shown while loading, on an error or without a card, change.
+- **PR 8** (done, 31 December), what was settled:
+  - **Aloud**: one card and one large microphone, not the stack of the other
+    modes. What the speech engines do stays under the microphone, and the words
+    being heard are on the card.
+  - The **verdict** is a card whose paper takes the green or the brown of the
+    state, with a mark and a word. In Aloud it says what the app heard and reads
+    the answer on demand; in Hands-free it fills the page, to be seen at a
+    glance, and goes by itself. The ink and the colour of the state are the only
+    ones read on it (4.7 to 1 or more).
+  - **"End the session"**, in the pause of Hands-free, opens the summary of the
+    cards already passed, and the session is kept in the history (HF-26, HF-27).
+    Without any answer it leaves, as the cross does (HF-28). The choice was put to
+    Thomas on 31 December.
+  - The word of Hands-free is at 56, beyond the type scale, as it was: it is read
+    from afar. It gets smaller for a long word.
+  - Nothing pulses any more: the listening microphone has two still halos, and
+    the reading glow is gone. Only the bar of the time left moves.
+  - The keyboard that replaces the microphone is the field of the written quiz.
+  - The two questions about the speech engines, before the session, keep their
+    look until PR 13.
 - **PR 9**: reordering words is a new behaviour.
 - **PR 10**: choose the second sign of the word pads (a mark or a shape) and
   show it to Thomas. My sessions only arrives in PR 11. Until then the session

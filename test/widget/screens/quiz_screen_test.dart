@@ -18,7 +18,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:ponderin/core/theme/v3_colors.dart';
 import 'package:ponderin/core/constants/app_constants.dart';
 import 'package:ponderin/core/errors/app_exception.dart';
 import 'package:ponderin/core/errors/failure.dart';
@@ -27,6 +26,7 @@ import 'package:ponderin/core/stt_simulator.dart';
 import 'package:ponderin/core/utils/answer_validator.dart';
 import 'package:ponderin/core/utils/list_mastery.dart';
 import 'package:ponderin/core/utils/pcm_segmenter.dart';
+import 'package:ponderin/core/theme/pond_palette.dart';
 import 'package:ponderin/core/widget_keys.dart';
 import 'package:ponderin/data/datasources/local/app_database.dart';
 import 'package:ponderin/data/datasources/local/daos/concept_dao.dart';
@@ -57,6 +57,7 @@ import 'package:ponderin/presentation/providers/settings/whisper_consent_provide
 import 'package:ponderin/presentation/providers/settings/online_speech_consent_provider.dart';
 import 'package:ponderin/presentation/providers/speech/whisper_speech_provider.dart';
 import 'package:ponderin/presentation/screens/quiz/quiz_screen.dart';
+import 'package:ponderin/presentation/screens/quiz/quiz_summary.dart';
 import 'package:ponderin/presentation/screens/quiz/typing_study.dart';
 import 'package:ponderin/presentation/screens/home/today_screen.dart';
 import 'package:ponderin/presentation/screens/import/import_from_link_screen.dart';
@@ -64,9 +65,9 @@ import 'package:ponderin/presentation/screens/lists/list_detail_screen.dart';
 import 'package:ponderin/presentation/widgets/mic_button.dart';
 import 'package:ponderin/presentation/widgets/pond_card.dart';
 import 'package:ponderin/presentation/widgets/pond_card_stack.dart';
-import 'package:ponderin/presentation/widgets/study/study_feedback_flood.dart';
+import 'package:ponderin/presentation/widgets/study/study_page.dart';
+import 'package:ponderin/presentation/widgets/study/study_verdict.dart';
 import 'package:ponderin/presentation/widgets/study/stt_status_strip.dart';
-import 'package:ponderin/presentation/widgets/study/word_in_wave.dart';
 import 'package:ponderin/services/audio/audio_player_service.dart';
 import 'package:ponderin/services/audio/audio_ports.dart';
 import 'package:ponderin/services/audio/flutter_tts_service.dart';
@@ -1658,9 +1659,7 @@ void main() {
         );
       } else {
         expect(
-          tester
-              .widget<StudyFeedbackFlood>(find.byType(StudyFeedbackFlood))
-              .detail,
+          tester.widget<StudyVerdict>(find.byType(StudyVerdict)).nextReview,
           isNull,
         );
       }
@@ -2314,32 +2313,20 @@ void main() {
           voice: voice,
           themeMode: theme,
         );
-        final accent = theme == ThemeMode.light
-            ? V3Colors.terraInk
-            : V3Colors.amber;
-        final background = tester
-            .widget<Scaffold>(find.byType(Scaffold))
-            .backgroundColor!;
-        final luminances = [
-          accent.computeLuminance(),
-          background.computeLuminance(),
-        ]..sort();
-        expect(
-          (luminances.last + .05) / (luminances.first + .05),
-          greaterThanOrEqualTo(4.5),
-        );
+        final accent =
+            (theme == ThemeMode.light ? PondPalette.light : PondPalette.dark)
+                .label;
+        final cue = find.byKey(const ValueKey(WidgetKeys.hfCue));
         final countdown = tester.widget<Text>(
           find.byKey(const ValueKey('hf_countdown')),
         );
         expect(countdown.style!.color, accent);
-        expect(
-          tester.widget<WordInWave>(find.byType(WordInWave)).cueColor,
-          accent,
-        );
+        expect(tester.widget<Text>(cue).style!.color, accent);
         await tick(tester, times: 8);
+        expect(tester.widget<Text>(cue).style!.color, accent);
         expect(
-          tester.widget<WordInWave>(find.byType(WordInWave)).cueColor,
-          accent,
+          await renderedTextContrast(tester, cue),
+          greaterThanOrEqualTo(4.5),
         );
         voice.capture.session!.answer();
         await tick(tester, times: 6);
@@ -4449,25 +4436,25 @@ void main() {
         voice: voice,
       );
       await tick(tester, times: 8);
-      final prompt = find.byType(WordInWave);
-      final firstWord = tester.widget<WordInWave>(prompt).word;
+      final prompt = find.byType(StudyWord);
+      final firstWord = tester.widget<StudyWord>(prompt).text;
       final skip = find.byKey(const ValueKey(WidgetKeys.hfSkip));
       await tester.tap(skip);
       await tester.pump();
       await tester.pump(const Duration(seconds: 3));
       expect(voice.systemStops, 1);
       expect(find.text('quiz.mic_release_failed_hf'.tr()), findsOneWidget);
-      expect(tester.widget<WordInWave>(prompt).word, firstWord);
+      expect(tester.widget<StudyWord>(prompt).text, firstWord);
       expect(voice.director.cues, 1);
       expect(progressRepo.saved, isEmpty);
 
       await tester.tap(skip);
       await tester.pump();
       expect(voice.systemStops, 1);
-      expect(tester.widget<WordInWave>(prompt).word, firstWord);
+      expect(tester.widget<StudyWord>(prompt).text, firstWord);
       release.complete();
       await tick(tester, times: 12);
-      expect(tester.widget<WordInWave>(prompt).word, isNot(firstWord));
+      expect(tester.widget<StudyWord>(prompt).text, isNot(firstWord));
       expect(voice.systemListens, 2);
       expect(voice.director.cues, 2);
       expect(progressRepo.saved, isEmpty);
@@ -5234,11 +5221,17 @@ void main() {
         tester,
       ) async {
         await answer(tester, heard);
-        final middle = tester.getCenter(find.byType(StudyFeedbackFlood)).dx;
-        expect(tester.getCenter(find.byIcon(icon)).dx, closeTo(middle, 1));
+        final middle = tester.getCenter(find.byType(QuizScreen)).dx;
+        final verdict = find.byType(StudyVerdict);
+        Finder shown(Finder part) =>
+            find.descendant(of: verdict, matching: part);
+        expect(
+          tester.getCenter(shown(find.byIcon(icon))).dx,
+          closeTo(middle, 1),
+        );
         for (final text in texts) {
           expect(
-            tester.getCenter(find.text(text.tr())).dx,
+            tester.getCenter(shown(find.text(text.tr()))).dx,
             closeTo(middle, 1),
             reason: text,
           );
@@ -5297,10 +5290,7 @@ void main() {
         find.byKey(const ValueKey(WidgetKeys.feedbackWrong)),
         findsNothing,
       );
-      expect(
-        find.textContaining('quiz.hf_misheard'.tr().toUpperCase()),
-        findsOneWidget,
-      );
+      expect(find.textContaining('quiz.hf_misheard'.tr()), findsOneWidget);
       expect(progressRepo.saved, isEmpty);
       for (var i = 0; i < 40 && voice.systemListens == 1; i++) {
         await tick(tester);
@@ -5459,10 +5449,7 @@ void main() {
         find.byKey(const ValueKey(WidgetKeys.feedbackCorrect)),
         findsNothing,
       );
-      expect(
-        find.textContaining('quiz.hf_misheard'.tr().toUpperCase()),
-        findsOneWidget,
-      );
+      expect(find.textContaining('quiz.hf_misheard'.tr()), findsOneWidget);
       await unmountScreen(tester);
       await tester.pump(const Duration(seconds: 8));
     });
@@ -5475,10 +5462,7 @@ void main() {
       ]);
       for (var attempt = 1; attempt < 3; attempt++) {
         await say(tester, voice, '가다');
-        expect(
-          find.textContaining('quiz.hf_misheard'.tr().toUpperCase()),
-          findsOneWidget,
-        );
+        expect(find.textContaining('quiz.hf_misheard'.tr()), findsOneWidget);
         expect(progressRepo.saved, isEmpty);
         for (var i = 0; i < 40 && voice.systemListens == attempt; i++) {
           await tick(tester);
@@ -5571,9 +5555,9 @@ void main() {
         machineFactory: () => VoiceTurnMachine(clock: tester.binding.clock.now),
       );
       // The cue is drawn in capitals.
-      String retry(int attempt) => 'quiz.hf_not_heard_retry'
-          .tr(namedArgs: {'attempt': '$attempt', 'total': '3'})
-          .toUpperCase();
+      String retry(int attempt) => 'quiz.hf_not_heard_retry'.tr(
+        namedArgs: {'attempt': '$attempt', 'total': '3'},
+      );
       // Waits for the next listen to open, then lets it settle (MicOpened on
       // the turn machine) before the recognizer reports anything: a real
       // recognizer cannot answer before it has started.
@@ -5668,7 +5652,10 @@ void main() {
   });
 
   group('hands-free controls while listening', () {
-    Future<(_VoiceHarness, _NoopAudio)> listening(WidgetTester tester) async {
+    Future<(_VoiceHarness, _NoopAudio)> listening(
+      WidgetTester tester, {
+      StateProvider<AppUser?>? account,
+    }) async {
       final audio = _NoopAudio();
       final voice = _VoiceHarness(promptAudio: audio);
       SharedPreferences.setMockInitialValues({
@@ -5679,6 +5666,7 @@ void main() {
         mode: QuizMode.handsFree,
         words: [('chat', '고양이'), ('chien', '개')],
         voice: voice,
+        account: account,
         machineFactory: () => VoiceTurnMachine(clock: tester.binding.clock.now),
       );
       await tick(tester, times: 8);
@@ -5701,6 +5689,52 @@ void main() {
       expect(voice.systemListens, 1);
       expect(voice.director.cues, 1);
       expect(progressRepo.saved, isEmpty);
+      await unmountScreen(tester);
+      await tester.pump(const Duration(seconds: 8));
+    });
+
+    testWidgets('ending a paused session shows the summary of the cards passed '
+        'and records it', (tester) async {
+      final (voice, _) = await listening(tester, account: signedIn);
+      await voice.systemFinalResult('고양이');
+      await voice.systemEvent('status', {'status': 'done'});
+      for (var i = 0; i < 20 && voice.systemListens < 2; i++) {
+        await tick(tester);
+      }
+      expect(find.text('chien'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey(WidgetKeys.hfPause)));
+      await tick(tester, times: 2);
+      expect(find.text('quiz.hf_answers_kept'.tr()), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey(WidgetKeys.hfEnd)));
+      await tick(tester, times: 2);
+      expect(find.byKey(const ValueKey(WidgetKeys.summary)), findsOneWidget);
+      final summary = tester.widget<QuizSummary>(find.byType(QuizSummary));
+      expect((summary.correct, summary.total), (1, 1));
+      expect(summary.toStudy, isEmpty);
+      expect(summary.known.single.base, 'chat');
+      final session = (await tester.runAsync(
+        () => db.quizSessionDao.getSessionsByUser('u'),
+      ))!.single;
+      expect((session.correctCount, session.cardCount), (1, 1));
+      expect(voice.systemListens, 2);
+      await unmountScreen(tester);
+      await tester.pump(const Duration(seconds: 8));
+    });
+
+    testWidgets('ending a paused session without any answer leaves it, with '
+        'nothing recorded', (tester) async {
+      final (voice, _) = await listening(tester, account: signedIn);
+      await tester.tap(find.byKey(const ValueKey(WidgetKeys.hfPause)));
+      await tick(tester, times: 2);
+      await tester.tap(find.byKey(const ValueKey(WidgetKeys.hfEnd)));
+      await tick(tester, times: 4);
+      expect(find.byType(QuizScreen), findsNothing);
+      expect(voice.systemListens, 1);
+      expect(progressRepo.saved, isEmpty);
+      expect(
+        await tester.runAsync(() => db.quizSessionDao.getSessionsByUser('u')),
+        isEmpty,
+      );
       await unmountScreen(tester);
       await tester.pump(const Duration(seconds: 8));
     });
@@ -6410,7 +6444,7 @@ void main() {
       expect(voice.capture.opens, 1);
       final cues = voice.director.cues;
       final listens = voice.systemListens;
-      final analyzing = find.text('quiz.hf_analyzing'.tr().toUpperCase());
+      final analyzing = find.text('quiz.hf_analyzing'.tr());
       // Late in the listening window: the analysis outlives it.
       await tick(tester, times: 16);
       voice.capture.session!.answer();
@@ -6709,8 +6743,10 @@ void main() {
 
   group('voice escapes', () {
     // Both escapes stop the open microphone first (real listening path).
+    late _NoopAudio audio;
     Future<_VoiceHarness> listening(WidgetTester tester) async {
-      final voice = _VoiceHarness();
+      audio = _NoopAudio();
+      final voice = _VoiceHarness(promptAudio: audio);
       SharedPreferences.setMockInitialValues({
         'settings_stt_engine_mode': 'system',
       });
@@ -6742,6 +6778,65 @@ void main() {
       );
       expect(progressRepo.saved.single.timesCorrect, 0);
       expect(await storedRating(tester), (false, 'again', 'voice'));
+      await unmountScreen(tester);
+      await tester.pump(const Duration(seconds: 8));
+    });
+
+    for (final (heard, verdict) in [
+      ('고양이', WidgetKeys.feedbackCorrect),
+      ('강아지', WidgetKeys.feedbackWrong),
+    ]) {
+      testWidgets('a spoken verdict says what was heard and tints its card '
+          '($heard)', (tester) async {
+        final voice = await listening(tester);
+        await voice.systemFinalResult(heard);
+        await voice.systemEvent('status', {'status': 'done'});
+        await tick(tester);
+        final card = find.byKey(ValueKey(verdict));
+        expect(
+          find.descendant(
+            of: card,
+            matching: find.text(
+              'quiz.voice_heard'.tr(namedArgs: {'text': heard}),
+              findRichText: true,
+            ),
+          ),
+          findsOneWidget,
+        );
+        final paper = tester
+            .widgetList<DecoratedBox>(
+              find.ancestor(of: card, matching: find.byType(DecoratedBox)),
+            )
+            .map((box) => (box.decoration as BoxDecoration).color);
+        expect(
+          paper,
+          contains(
+            PondPalette.light.verdictPaper(
+              correct: verdict == WidgetKeys.feedbackCorrect,
+            ),
+          ),
+        );
+        await unmountScreen(tester);
+        await tester.pump(const Duration(seconds: 8));
+      });
+    }
+
+    testWidgets('the shown answer was not heard, and can be read aloud', (
+      tester,
+    ) async {
+      await listening(tester);
+      await tester.tap(find.byKey(const ValueKey(WidgetKeys.voiceReveal)));
+      await tick(tester, times: 2);
+      expect(
+        tester.widget<StudyVerdict>(find.byType(StudyVerdict)).heard,
+        isEmpty,
+      );
+      final before = audio.spoken.length;
+      await tester.tap(
+        find.byKey(const ValueKey(WidgetKeys.feedbackPlayAudio)),
+      );
+      await tick(tester);
+      expect(audio.spoken.skip(before), ['고양이']);
       await unmountScreen(tester);
       await tester.pump(const Duration(seconds: 8));
     });
@@ -6951,6 +7046,29 @@ void main() {
       words: [('chat', '고양이'), ('chien', '개')],
       account: signedIn,
     );
+
+    testWidgets('a grade given while the session closes is ignored', (
+      tester,
+    ) async {
+      final voice = _VoiceHarness();
+      final stop = voice.director.pendingStop = Completer<void>();
+      await pump(
+        tester,
+        mode: QuizMode.flashcard,
+        words: [('chat', '고양이')],
+        voice: voice,
+      );
+      await tester.tap(find.byKey(const ValueKey(WidgetKeys.cartesCard)));
+      await tick(tester, times: 4);
+      await tester.tap(find.byTooltip('v3.quit'.tr()));
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey(WidgetKeys.gradeKnew)));
+      await tick(tester, times: 4);
+      expect(progressRepo.saved, isEmpty);
+      stop.complete();
+      await tick(tester, times: 4);
+      expect(find.byType(QuizScreen), findsNothing);
+    });
 
     testWidgets('flashcard: a hidden card cannot be graded', (tester) async {
       await openCards(tester);
@@ -7218,7 +7336,7 @@ void main() {
         voice: voice,
       );
       await tick(tester, times: 8);
-      String shown() => tester.widget<WordInWave>(find.byType(WordInWave)).word;
+      String shown() => tester.widget<StudyWord>(find.byType(StudyWord)).text;
       expect(shown(), 'chat');
       await tester.tap(find.byKey(const ValueKey(WidgetKeys.hfSkip)));
       await tick(tester, times: 8);
@@ -7396,7 +7514,7 @@ void main() {
         find.byKey(const ValueKey(WidgetKeys.summaryStudyMissed)),
       );
       await tick(tester, times: 12);
-      expect(find.byType(WordInWave), findsOneWidget);
+      expect(find.byType(StudyWord), findsOneWidget);
       expect(voice.capture.opens, greaterThan(opened));
       await unmountScreen(tester);
       await tester.pump(const Duration(seconds: 8));
