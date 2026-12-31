@@ -240,8 +240,8 @@ mean that the exit definition of the complete V0 loop is met
   "Start · 100 cards" stays whole at 320 × 568 and doubled text,
   without covering the content, then starts the chosen quantity.
 - In the lesson reader, an available height below 400 pixels
-  or a title enlarged by at least 50 % puts the title, the page and the pagination
-  in the same signalled scroll.
+  or a text enlarged by at least 50 % puts the buttons ("Previous", "Next",
+  practice) in the signalled scroll of the part, under its text.
   The content keeps a reading area in the shell in landscape with doubled
   text; horizontal swipe, "Previous"/"Next" and practice stay active.
 - The titles of the configurator and the list detail are part of the scrolling
