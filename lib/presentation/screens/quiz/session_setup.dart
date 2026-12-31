@@ -6,11 +6,18 @@ import '../../../core/theme/pond_palette.dart';
 import '../../../core/theme/pond_text.dart';
 import '../../../core/widget_keys.dart';
 import '../../design/v3/v3_tokens.dart';
+import '../../navigation/shell_route_visibility.dart';
 import '../../providers/quiz/quiz_provider.dart';
 import '../../widgets/pond_card.dart';
 import '../../widgets/pond_water.dart';
 import '../../widgets/quiz_mode_label.dart';
 import '../../widgets/scroll_affordance.dart';
+
+/// Whether no other screen or sheet covers the set-up. A build that reads it
+/// runs again when that changes.
+bool isSessionSetupVisible(BuildContext context) =>
+    (ModalRoute.isCurrentOf(context) ?? true) &&
+    (ShellRouteVisibility.routeOf(context)?.isCurrent ?? true);
 
 /// The page where a session is prepared, for vocabulary
 /// (`PrepareSessionScreen`) and for a lesson (`StartSessionScreen`): the way

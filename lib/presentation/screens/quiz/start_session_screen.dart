@@ -20,8 +20,8 @@ import 'session_setup.dart';
 
 /// Prepare the exercises of a lesson (docs/design/charte-etang.md): the
 /// lesson, the mode and the number of cards on one screen. The learner chooses
-/// the mode and the number each time: only writing raises the mastery of a
-/// lesson, so no earlier choice is taken over.
+/// the mode and the number each time: cards to turn never raise the mastery of a
+/// lesson, written and spoken answers do, so no earlier choice is taken over.
 ///
 /// Vocabulary is a separate flow, `PrepareSessionScreen`.
 class StartSessionScreen extends ConsumerStatefulWidget {
@@ -56,6 +56,7 @@ class _StartSessionScreenState extends ConsumerState<StartSessionScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (!isSessionSetupVisible(context)) _starting = false;
     final provider = ruleStatusesProvider(_pair.$2);
     final statuses = ref.watch(provider);
     final status = statuses.valueOrNull
@@ -128,10 +129,10 @@ class _StartSessionScreenState extends ConsumerState<StartSessionScreen> {
     if (picked != null && mounted) setState(() => _ruleId = picked);
   }
 
-  Future<void> _start(String title, QuizMode mode, int count) async {
+  void _start(String title, QuizMode mode, int count) {
     if (_starting) return;
     _starting = true;
-    await context.push(
+    context.push(
       '/quiz',
       extra: QuizArgs(
         source: QuizSource.grammar,
@@ -144,7 +145,6 @@ class _StartSessionScreenState extends ConsumerState<StartSessionScreen> {
         langB: _pair.$2,
       ),
     );
-    _starting = false;
   }
 }
 

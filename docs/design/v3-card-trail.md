@@ -233,9 +233,8 @@ mean that the exit definition of the complete V0 loop is met
 - The splash skeleton adapts to landscape. The splash and the verdict can
   scroll when the height or enlarged text requires it, with a scroll
   signal; "Continue" stays reachable at 320 × 568, doubled text.
-- The configurator's lesson preview also scrolls with an explicit signal:
-  the real content and its practice button stay accessible at 320 × 568,
-  doubled text. Section labels can wrap.
+- The summary of a lesson also scrolls with an explicit signal at 320 × 568,
+  doubled text. Until 31 December it was a preview with its own practice button.
 - The configurator's start button keeps a minimum of 52 pixels and
   grows with its label; the footer reserves its real height. The text
   "Start · 100 cards" stays whole at 320 × 568 and doubled text,
@@ -247,7 +246,7 @@ mean that the exit definition of the complete V0 loop is met
   text; horizontal swipe, "Previous"/"Next" and practice stay active.
 - The titles of the configurator and the list detail are part of the scrolling
   content: their height follows large fonts and long names, without
-  being clipped by the app bar. The Back controls of the
+  being clipped by the app bar. The Back or Close controls of the
   list/lesson/configuration flows expose a localised label to screen readers.
 - A missing prerequisite uses the catalogue's localised label. A resolved
   list keeps its name, even if its statistics are not available;

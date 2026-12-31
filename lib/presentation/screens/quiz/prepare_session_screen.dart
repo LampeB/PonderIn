@@ -13,7 +13,6 @@ import '../../../core/widget_keys.dart';
 import '../../../domain/entities/vocabulary_list.dart';
 import '../../../domain/usecases/quiz/get_due_cards_usecase.dart'
     show QuizSource;
-import '../../navigation/shell_route_visibility.dart';
 import '../../providers/lists/vocabulary_provider.dart';
 import '../../providers/quiz/quiz_availability_provider.dart';
 import '../../providers/quiz/quiz_history_provider.dart';
@@ -107,9 +106,7 @@ class _PrepareSessionScreenState extends ConsumerState<PrepareSessionScreen> {
   @override
   Widget build(BuildContext context) {
     final (String, String) pair = widget.pair ?? ref.watch(defaultPairProvider);
-    final visible =
-        (ModalRoute.isCurrentOf(context) ?? true) &&
-        (ShellRouteVisibility.routeOf(context)?.isCurrent ?? true);
+    final visible = isSessionSetupVisible(context);
     if (!visible) _starting = false;
 
     final lists = ref.watch(myListsProvider);

@@ -52,7 +52,7 @@ abstract final class WidgetKeys {
   static const profileTileNotifications = 'profile.tile.notifications';
   static const profileSignOut = 'profile.tile.sign_out';
 
-  // ── Start-a-session accordion ──────────────────────────────────────────────
+  // ── Session set-up ─────────────────────────────────────────────────────────
   static const startSessionStart = 'ss.start';
   static const startSource = 'ss.source';
   static const startCountRetry = 'ss.count.retry';
