@@ -348,7 +348,7 @@
   "quiz.hf_resume_hint": "Touche pour reprendre",
   "quiz.hf_pause": "Pause",
   "quiz.hf_answers_kept": "Tes réponses sont gardées.",
-  "quiz.hf_end": "Finir la séance",
+  "quiz.hf_quit": "Quitter la séance",
   "quiz.hf_resume": "Reprendre",
   "quiz.mic_release_failed": "Le microphone est encore occupé. Réessaie.",
   "quiz.mic_release_failed_hf": "Le microphone est encore occupé. Appuie sur Répéter pour réessayer.",

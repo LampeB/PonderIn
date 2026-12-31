@@ -348,7 +348,7 @@
   "quiz.hf_resume_hint": "Tap to resume",
   "quiz.hf_pause": "Pause",
   "quiz.hf_answers_kept": "Your answers are saved.",
-  "quiz.hf_end": "End the session",
+  "quiz.hf_quit": "Quit the session",
   "quiz.hf_resume": "Resume",
   "quiz.mic_release_failed": "The microphone is still busy. Try again.",
   "quiz.mic_release_failed_hf": "The microphone is still busy. Select Repeat to try again.",

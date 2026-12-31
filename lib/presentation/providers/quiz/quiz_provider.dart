@@ -976,7 +976,12 @@ class QuizNotifier extends AutoDisposeFamilyNotifier<QuizState, Object> {
     // Otherwise: advance is triggered by "Continuer" on the feedback screen.
   }
 
-  void submitVoiceAnswer(String transcript, {bool isDrivingMode = false}) {
+  /// [autoAdvance]: hands-free, whose verdict has no « Continuer » button.
+  void submitVoiceAnswer(
+    String transcript, {
+    bool isDrivingMode = false,
+    bool autoAdvance = true,
+  }) {
     if (!_canPlay) return;
     final card = state.currentCard;
     if (card == null ||
@@ -1002,7 +1007,9 @@ class QuizNotifier extends AutoDisposeFamilyNotifier<QuizState, Object> {
       isListening: false,
     );
     unawaited(_persistRating(card, rating));
-    if (isDrivingMode) _advanceAutomatically(correct: result.isCorrect);
+    if (isDrivingMode && autoAdvance) {
+      _advanceAutomatically(correct: result.isCorrect);
+    }
     // Otherwise: advance is triggered by "Continuer" on the feedback screen.
   }
 
@@ -1350,38 +1357,6 @@ class QuizNotifier extends AutoDisposeFamilyNotifier<QuizState, Object> {
     _advance(isCorrect: false);
   }
 
-  /// Ends the session before its last card, on the cards already passed: they
-  /// make its summary and its place in the history. False, and nothing changes,
-  /// while no card has an answer.
-  bool endEarly() {
-    if (!_ownsSession ||
-        state.isComplete ||
-        state.answerState != QuizAnswerState.idle ||
-        state.grades.isEmpty) {
-      return false;
-    }
-    final passed = state.currentIndex;
-    _complete(
-      state.copyWith(
-        cards: state.cards.sublist(0, passed),
-        currentIndex: passed - 1,
-      ),
-    );
-    return true;
-  }
-
-  void _complete(QuizState last) {
-    final completed = last.copyWith(
-      isComplete: true,
-      answerState: QuizAnswerState.idle,
-      isFlipped: false,
-      isListening: false,
-      clearSchedule: true,
-    );
-    unawaited(_onSessionComplete(completed));
-    state = completed;
-  }
-
   void _advance({required bool isCorrect}) {
     _pendingAutoAdvance = null;
     final next = state.currentIndex + 1;
@@ -1392,7 +1367,17 @@ class QuizNotifier extends AutoDisposeFamilyNotifier<QuizState, Object> {
         state.currentIndex: isCorrect,
     };
     if (next >= state.total) {
-      _complete(state.copyWith(correctCount: newCorrect, grades: grades));
+      final completed = state.copyWith(
+        isComplete: true,
+        correctCount: newCorrect,
+        grades: grades,
+        answerState: QuizAnswerState.idle,
+        isFlipped: false,
+        isListening: false,
+        clearSchedule: true,
+      );
+      unawaited(_onSessionComplete(completed));
+      state = completed;
     } else {
       state = state.copyWith(
         currentIndex: next,

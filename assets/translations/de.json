@@ -333,7 +333,7 @@
   "quiz.hf_resume_hint": "Zum Fortsetzen tippen",
   "quiz.hf_pause": "Pause",
   "quiz.hf_answers_kept": "Deine Antworten sind gespeichert.",
-  "quiz.hf_end": "Sitzung beenden",
+  "quiz.hf_quit": "Sitzung verlassen",
   "quiz.hf_resume": "Fortsetzen",
   "quiz.mic_release_failed": "Das Mikrofon ist noch belegt. Versuche es erneut.",
   "quiz.mic_release_failed_hf": "Das Mikrofon ist noch belegt. Tippe auf Wiederholen.",

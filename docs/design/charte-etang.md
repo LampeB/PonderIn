@@ -169,7 +169,7 @@ Listes, Moi).
 | Quiz | The stack: touch to turn, swipe right for "I knew it" (green), left for "to study" (brown, "Not yet" today), the word doubling the colour. The answer then shows for a moment in a banner under the stack. Listen button on both faces, for the visible side (CARD-09) |
 | Written quiz and exercises | No mock-up. The same stack for the typed quiz, where the card leaves after the answer is checked; the lesson exercises keep their formats on the same paper card |
 | Aloud | One card and a large microphone with three states: ready, listening, answer. Showing the answer and switching to the keyboard stay available |
-| Hands-free | Readable from afar: one word, one state, one very large Pause button, with Repeat and Skip under it; paused, Resume and "End the session" |
+| Hands-free | Readable from afar: one word, one state, one very large Pause button, with Repeat and Skip under it; paused, Resume and "Quit the session" |
 | Quiz summary | Score bar, words to study in full first, then the known ones. One button towards the missed words: a normal session until PR 12 brings Dive |
 | Pond | Two ponds, chosen at the top: words (small pads, green or brown with a second sign) and grammar (large pads, open lotus when known, closed bud when to study). Touching a pad names it |
 | Lists | The current list as a large card with its button, the others as rows with their progress. "New list", import and export stay |
@@ -302,19 +302,20 @@ the repository) show the look and change no rule of the app by themselves:
     modes. What the speech engines do stays under the microphone, and the words
     being heard are on the card.
   - The **verdict** is a card whose paper takes the green or the brown of the
-    state, with a mark and a word. In Aloud it says what the app heard and reads
-    the answer on demand; in Hands-free it fills the page, to be seen at a
+    state, with a mark and a word. In Aloud it says what the app heard, reads
+    the answer on demand and waits for "Continue", as in the mock-up (it went by
+    itself before, VOICE-25); in Hands-free it fills the page, to be seen at a
     glance, and goes by itself. The ink and the colour of the state are the only
     ones read on it (4.7 to 1 or more).
-  - **"End the session"**, in the pause of Hands-free, opens the summary of the
-    cards already passed, and the session is kept in the history (HF-26, HF-27).
-    Without any answer it leaves, as the cross does (HF-28). The choice was put to
-    Thomas on 31 December.
+  - **"Quit the session"**, in the pause of Hands-free, leaves as the cross does:
+    the answers already given are kept, there is no summary and the session is
+    not in the history (HF-26; behaviour and name decided by Thomas on 31
+    December; the mock-up said "End the session").
   - The word of Hands-free is at 56, beyond the type scale, as it was: it is read
     from afar. It gets smaller for a long word.
   - Nothing pulses any more: the listening microphone has two still halos, and
-    the reading glow is gone. Only what measures moves: the bar of the time left, the state
-    of a speech engine, the download of its model.
+    the reading glow is gone. Only what measures moves: the bar of
+    the time left, the state of a speech engine, the download of its model.
   - The keyboard that replaces the microphone is the field of the written quiz.
   - The two questions about the speech engines, before the session, keep their
     look until PR 13.

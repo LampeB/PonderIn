@@ -310,7 +310,7 @@ referenced by both the app and the steps. **Select by these, never by text**
 | `gradeAgain`, `gradeKnew` | flashcard grade buttons |
 | `ecrireInput`, `ecrireValidate` | typing field + validate |
 | `feedbackCorrect`, `feedbackWrong`, `feedbackContinue` | verdict: on a card, which fills the page in Hands-free |
-| `hfRepeat`, `hfSkip`, `hfPause`, `hfResume`, `hfEnd` | hands-free controls, and those of its pause |
+| `hfRepeat`, `hfSkip`, `hfPause`, `hfResume`, `hfQuit` | hands-free controls, and those of its pause |
 | `summary` | end-of-session summary scaffold |
 | `summaryToStudy`, `summaryKnown`, `summaryStudyMissed` | its two lists of words, and the session on the missed ones |
 

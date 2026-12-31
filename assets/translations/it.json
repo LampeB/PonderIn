@@ -333,7 +333,7 @@
   "quiz.hf_resume_hint": "Tocca per riprendere",
   "quiz.hf_pause": "Pausa",
   "quiz.hf_answers_kept": "Le tue risposte sono salvate.",
-  "quiz.hf_end": "Termina la sessione",
+  "quiz.hf_quit": "Esci dalla sessione",
   "quiz.hf_resume": "Riprendi",
   "quiz.mic_release_failed": "Il microfono è ancora occupato. Riprova.",
   "quiz.mic_release_failed_hf": "Il microfono è ancora occupato. Tocca Ripeti per riprovare.",

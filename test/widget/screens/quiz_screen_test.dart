@@ -57,7 +57,6 @@ import 'package:ponderin/presentation/providers/settings/whisper_consent_provide
 import 'package:ponderin/presentation/providers/settings/online_speech_consent_provider.dart';
 import 'package:ponderin/presentation/providers/speech/whisper_speech_provider.dart';
 import 'package:ponderin/presentation/screens/quiz/quiz_screen.dart';
-import 'package:ponderin/presentation/screens/quiz/quiz_summary.dart';
 import 'package:ponderin/presentation/screens/quiz/typing_study.dart';
 import 'package:ponderin/presentation/screens/home/today_screen.dart';
 import 'package:ponderin/presentation/screens/import/import_from_link_screen.dart';
@@ -5693,75 +5692,42 @@ void main() {
       await tester.pump(const Duration(seconds: 8));
     });
 
-    testWidgets('ending a paused session shows the summary of the cards passed '
-        'and records it', (tester) async {
-      final (voice, _) = await listening(tester, account: signedIn);
-      await voice.systemFinalResult('고양이');
-      await voice.systemEvent('status', {'status': 'done'});
-      for (var i = 0; i < 20 && voice.systemListens < 2; i++) {
-        await tick(tester);
-      }
-      expect(find.text('chien'), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey(WidgetKeys.hfPause)));
-      await tick(tester, times: 2);
-      expect(find.text('quiz.hf_answers_kept'.tr()), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey(WidgetKeys.hfEnd)));
-      await tick(tester, times: 2);
-      expect(find.byKey(const ValueKey(WidgetKeys.summary)), findsOneWidget);
-      final summary = tester.widget<QuizSummary>(find.byType(QuizSummary));
-      expect((summary.correct, summary.total), (1, 1));
-      expect(summary.toStudy, isEmpty);
-      expect(summary.known.single.base, 'chat');
-      final session = (await tester.runAsync(
-        () => db.quizSessionDao.getSessionsByUser('u'),
-      ))!.single;
-      expect((session.correctCount, session.cardCount), (1, 1));
-      expect(voice.systemListens, 2);
-      await unmountScreen(tester);
-      await tester.pump(const Duration(seconds: 8));
-    });
+    testWidgets(
+      'quitting a paused session leaves as the cross: the answers are '
+      'kept, not the session',
+      (tester) async {
+        final (voice, _) = await listening(tester, account: signedIn);
+        await voice.systemFinalResult('고양이');
+        await voice.systemEvent('status', {'status': 'done'});
+        for (var i = 0; i < 20 && voice.systemListens < 2; i++) {
+          await tick(tester);
+        }
+        expect(find.text('chien'), findsOneWidget);
+        await tester.tap(find.byKey(const ValueKey(WidgetKeys.hfPause)));
+        await tick(tester, times: 2);
+        expect(find.text('quiz.hf_answers_kept'.tr()), findsOneWidget);
+        await tester.tap(find.byKey(const ValueKey(WidgetKeys.hfQuit)));
+        await tick(tester, times: 4);
+        expect(find.byType(QuizScreen), findsNothing);
+        expect(progressRepo.saved.single.timesCorrect, 1);
+        expect(
+          await tester.runAsync(() => db.quizSessionDao.getSessionsByUser('u')),
+          isEmpty,
+        );
+        expect(voice.systemListens, 2);
+        await unmountScreen(tester);
+        await tester.pump(const Duration(seconds: 8));
+      },
+    );
 
-    testWidgets('ending a paused session without any answer leaves it, with '
-        'nothing recorded', (tester) async {
-      final (voice, _) = await listening(tester, account: signedIn);
+    testWidgets('a pause without any answer does not say that some are kept', (
+      tester,
+    ) async {
+      await listening(tester);
       await tester.tap(find.byKey(const ValueKey(WidgetKeys.hfPause)));
       await tick(tester, times: 2);
+      expect(find.text('quiz.hf_paused'.tr()), findsOneWidget);
       expect(find.text('quiz.hf_answers_kept'.tr()), findsNothing);
-      await tester.tap(find.byKey(const ValueKey(WidgetKeys.hfEnd)));
-      await tick(tester, times: 4);
-      expect(find.byType(QuizScreen), findsNothing);
-      expect(voice.systemListens, 1);
-      expect(progressRepo.saved, isEmpty);
-      expect(
-        await tester.runAsync(() => db.quizSessionDao.getSessionsByUser('u')),
-        isEmpty,
-      );
-      await unmountScreen(tester);
-      await tester.pump(const Duration(seconds: 8));
-    });
-
-    testWidgets('ending a paused session that is already closing records '
-        'nothing', (tester) async {
-      final (voice, _) = await listening(tester, account: signedIn);
-      await voice.systemFinalResult('고양이');
-      await voice.systemEvent('status', {'status': 'done'});
-      for (var i = 0; i < 20 && voice.systemListens < 2; i++) {
-        await tick(tester);
-      }
-      await tester.tap(find.byKey(const ValueKey(WidgetKeys.hfPause)));
-      await tick(tester, times: 2);
-      final stop = voice.director.pendingStop = Completer<void>();
-      await tester.tap(find.byTooltip('v3.quit'.tr()));
-      await tester.pump();
-      await tester.tap(find.byKey(const ValueKey(WidgetKeys.hfEnd)));
-      await tick(tester, times: 2);
-      stop.complete();
-      await tick(tester, times: 4);
-      expect(find.byType(QuizScreen), findsNothing);
-      expect(
-        await tester.runAsync(() => db.quizSessionDao.getSessionsByUser('u')),
-        isEmpty,
-      );
       await unmountScreen(tester);
       await tester.pump(const Duration(seconds: 8));
     });
@@ -6848,6 +6814,31 @@ void main() {
       });
     }
 
+    testWidgets('a spoken verdict waits for "Continue"', (tester) async {
+      final voice = await listening(tester);
+      await voice.systemFinalResult('고양이');
+      await voice.systemEvent('status', {'status': 'done'});
+      // 5 s on the test clock: hands-free would be on the next card.
+      await tick(tester, times: 20);
+      expect(
+        find.byKey(const ValueKey(WidgetKeys.feedbackCorrect)),
+        findsOneWidget,
+      );
+      final before = audio.spoken.length;
+      await tester.tap(
+        find.byKey(const ValueKey(WidgetKeys.feedbackPlayAudio)),
+      );
+      await tick(tester);
+      expect(audio.spoken.skip(before), ['고양이']);
+      await tester.tap(find.byKey(const ValueKey(WidgetKeys.feedbackContinue)));
+      await tick(tester, times: 4);
+      expect(find.text('chien'), findsOneWidget);
+      expect(find.byKey(const ValueKey(WidgetKeys.micButton)), findsOneWidget);
+      expect(progressRepo.saved.single.timesCorrect, 1);
+      await unmountScreen(tester);
+      await tester.pump(const Duration(seconds: 8));
+    });
+
     testWidgets('the shown answer was not heard, and can be read aloud', (
       tester,
     ) async {
@@ -6888,6 +6879,10 @@ void main() {
       );
       expect(progressRepo.saved.single.timesCorrect, 1);
       expect(voice.systemListens, 1);
+      expect(
+        tester.widget<StudyVerdict>(find.byType(StudyVerdict)).heard,
+        isEmpty,
+      );
       await unmountScreen(tester);
       await tester.pump(const Duration(seconds: 8));
     });

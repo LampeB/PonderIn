@@ -348,7 +348,7 @@
   "quiz.hf_resume_hint": "탭하여 계속",
   "quiz.hf_pause": "일시정지",
   "quiz.hf_answers_kept": "답변이 저장되었어요.",
-  "quiz.hf_end": "세션 끝내기",
+  "quiz.hf_quit": "세션 나가기",
   "quiz.hf_resume": "계속하기",
   "quiz.mic_release_failed": "마이크가 아직 사용 중이에요. 다시 시도하세요.",
   "quiz.mic_release_failed_hf": "마이크가 아직 사용 중이에요. 다시 듣기를 눌러 재시도하세요.",

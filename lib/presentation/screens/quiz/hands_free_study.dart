@@ -234,7 +234,6 @@ class HandsFreePaused extends StatelessWidget {
     required this.silence,
     required this.onQuit,
     required this.onResume,
-    required this.onEnd,
   });
 
   final QuizState quiz;
@@ -243,9 +242,6 @@ class HandsFreePaused extends StatelessWidget {
   final bool silence;
   final VoidCallback onQuit;
   final VoidCallback onResume;
-
-  /// Ends the session here.
-  final VoidCallback onEnd;
 
   @override
   Widget build(BuildContext context) {
@@ -295,10 +291,10 @@ class HandsFreePaused extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               PondOutlineButton(
-                key: const ValueKey(WidgetKeys.hfEnd),
-                label: 'quiz.hf_end'.tr(),
+                key: const ValueKey(WidgetKeys.hfQuit),
+                label: 'quiz.hf_quit'.tr(),
                 color: onWater,
-                onPressed: onEnd,
+                onPressed: onQuit,
               ),
             ],
           ),

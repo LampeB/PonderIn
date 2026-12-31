@@ -333,7 +333,7 @@
   "quiz.hf_resume_hint": "タップで再開",
   "quiz.hf_pause": "一時停止",
   "quiz.hf_answers_kept": "回答は保存されています。",
-  "quiz.hf_end": "セッションを終える",
+  "quiz.hf_quit": "セッションをやめる",
   "quiz.hf_resume": "再開",
   "quiz.mic_release_failed": "マイクはまだ使用中です。もう一度お試しください。",
   "quiz.mic_release_failed_hf": "マイクはまだ使用中です。「繰り返す」を押して再試行してください。",

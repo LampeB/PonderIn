@@ -746,15 +746,11 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
         case GradeCorrect(:final candidate):
           _listenBarCtrl.stop();
           sttLog('[RACE][HF] ✅ "$candidate" validated — grading correct');
-          ref
-              .read(_quiz.notifier)
-              .submitVoiceAnswer(candidate, isDrivingMode: true);
+          _submitSpoken(candidate);
         case GradeWrong(:final transcript):
           _listenBarCtrl.stop();
           sttLog('[RACE][HF] ❌ "$transcript" never validated — grading wrong');
-          ref
-              .read(_quiz.notifier)
-              .submitVoiceAnswer(transcript, isDrivingMode: true);
+          _submitSpoken(transcript);
         case SkipCard():
           _listenBarCtrl.stop();
           sttLog('[RACE][HF] ⏭ silence — skipping WITHOUT grading');
@@ -771,6 +767,16 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
       }
     }
   }
+
+  /// Only hands-free goes on by itself: Aloud waits for « Continuer », with what
+  /// was heard and the listen button on the card.
+  void _submitSpoken(String answer) => ref
+      .read(_quiz.notifier)
+      .submitVoiceAnswer(
+        answer,
+        isDrivingMode: true,
+        autoAdvance: widget.args.mode == QuizMode.handsFree,
+      );
 
   /// One listen attempt. Outcomes go back to the machine for grading,
   /// retries, skipping or pausing.
@@ -1215,14 +1221,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
         'wrong' => '__wrong__',
         _ => '',
       };
-      ref
-          .read(_quiz.notifier)
-          .submitVoiceAnswer(
-            answer,
-            isDrivingMode:
-                widget.args.mode == QuizMode.handsFree ||
-                widget.args.mode == QuizMode.voice,
-          );
+      _submitSpoken(answer);
       return;
     }
 
@@ -1656,14 +1655,6 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
     );
   }
 
-  /// "End the session", in the pause: the summary of the cards already passed,
-  /// or the way out when none has an answer.
-  void _hfEnd() {
-    // The learner has already left with the cross.
-    if (_quitting) return;
-    if (!ref.read(_quiz.notifier).endEarly()) unawaited(_quit());
-  }
-
   Widget _buildHandsFreeStudy(QuizState s, QuizCard card) {
     if (s.answerState != QuizAnswerState.idle) {
       return HandsFreeVerdict(quiz: s, onQuit: _quit);
@@ -1686,7 +1677,6 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
         silence: _hfAutoPausedSilence,
         onQuit: _quit,
         onResume: _toggleHfPause,
-        onEnd: _hfEnd,
       );
     }
 
