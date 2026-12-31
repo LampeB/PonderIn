@@ -819,6 +819,81 @@ void main() {
     });
   });
 
+  test('the words to study of a list, started again once they are known, deal '
+      'the whole list within the same limit', () async {
+    final remote = FakeRemote();
+    final repo = VocabularyRepositoryImpl(
+      db.vocabularyListDao,
+      db.conceptDao,
+      remote,
+      'u',
+      db,
+    );
+    final progressRepo = ProgressRepositoryImpl(
+      db.progressDao,
+      db.conceptDao,
+      remote,
+      'u',
+    );
+    final list = (await repo.createList(name: 'Longue')).valueOrNull!;
+    for (var i = 0; i < 15; i++) {
+      final concept = (await repo.addConceptWithVariants(
+        listId: list.id,
+        wordA: 'mot $i',
+        wordB: '단어 $i',
+      )).valueOrNull!;
+      final question = (await db.conceptDao.getVariantsByConcept(
+        concept.id,
+      )).singleWhere((variant) => variant.langCode == 'fr');
+      await db.progressDao.upsertLocal(
+        _due(question.id, QuizDirection.frToKo).toLocalCompanion(),
+      );
+    }
+    Future<void> learn(String where) => db.customUpdate(
+      "UPDATE variant_progress SET state = '$where'",
+      updates: {db.variantProgressTable},
+    );
+    final container = ProviderContainer(
+      overrides: [
+        getDueCardsUseCaseProvider.overrideWithValue(
+          GetDueCardsUseCase(progressRepo),
+        ),
+        conceptDaoProvider.overrideWithValue(db.conceptDao),
+        ...signedInAs(
+          AppUser(
+            id: 'u',
+            username: 'learner',
+            email: 'u@example.invalid',
+            createdAt: _now,
+          ),
+        ),
+        audioPlayerServiceProvider.overrideWithValue(_NoopAudio()),
+      ],
+    );
+    addTearDown(container.dispose);
+    final sub = container.listen(_quiz, (_, _) {});
+    final again = QuizArgs(
+      mode: QuizMode.flashcard,
+      source: QuizSource.list,
+      listId: list.id,
+      direction: QuizDirectionChoice.both,
+      cardLimit: 20,
+      distinctCardsOnly: true,
+      toStudyOnly: true,
+    );
+    final quiz = container.read(_quiz.notifier);
+    await learn('review');
+    await db.customUpdate(
+      "UPDATE variant_progress SET state = 'learning' WHERE rowid = 1",
+      updates: {db.variantProgressTable},
+    );
+    await quiz.loadCards(again);
+    expect(sub.read().cards, hasLength(2), reason: 'one word, both ways');
+    await learn('review');
+    await quiz.loadCards(again);
+    expect(sub.read().cards, hasLength(20));
+  });
+
   test(
     'subsequent and postponed cards retain the published audio clip',
     () async {

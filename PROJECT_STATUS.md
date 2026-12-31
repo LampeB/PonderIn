@@ -209,6 +209,7 @@ screens listed below, except social and payment, which are not in V1.
   FR/EN/KO. The audit of the other review flows is still to complete.
 - The splash still has no light variant (pond charter PR 13).
 - The scrolling of Today and Prepare a session is signalled; generalising the dive-ins is still to finish.
+- Two lists changed in the same second have no fixed order between them.
 - Migrate the screens not included:
   profile, settings, shell/navigation, social and payment.
 

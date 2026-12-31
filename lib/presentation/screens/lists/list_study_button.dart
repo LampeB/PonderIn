@@ -46,13 +46,10 @@ class ListStudyButton extends ConsumerStatefulWidget {
 }
 
 class _ListStudyButtonState extends ConsumerState<ListStudyButton> {
-  /// More cards than the words named by the button can have: none is left out.
-  static const _allCards = 100;
-
   /// A session is opening: a second tap opens no other.
   bool _starting = false;
 
-  Future<void> _start({required bool toStudyOnly, required int cards}) async {
+  Future<void> _start({required bool toStudyOnly}) async {
     if (_starting) return;
     _starting = true;
     final choices = await ref.read(sessionChoicesProvider.future);
@@ -66,7 +63,7 @@ class _ListStudyButtonState extends ConsumerState<ListStudyButton> {
           listId: list.id,
           mode: choices.mode,
           direction: QuizDirectionChoice.both,
-          cardLimit: cards,
+          cardLimit: defaultSessionCount,
           distinctCardsOnly: true,
           toStudyOnly: toStudyOnly,
           langA: list.langA,
@@ -97,10 +94,7 @@ class _ListStudyButtonState extends ConsumerState<ListStudyButton> {
           namedArgs: {'count': '$defaultSessionCount'},
         ),
       },
-      onPressed: () => _start(
-        toStudyOnly: toStudy > 0,
-        cards: toStudy > 0 && whole ? _allCards : defaultSessionCount,
-      ),
+      onPressed: () => _start(toStudyOnly: toStudy > 0),
     );
   }
 }

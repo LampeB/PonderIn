@@ -38,6 +38,7 @@ import 'package:ponderin/presentation/providers/lists/vocabulary_provider.dart';
 import 'package:ponderin/presentation/providers/profile/local_profile_provider.dart';
 import 'package:ponderin/presentation/providers/purchases/purchase_provider.dart';
 import 'package:ponderin/presentation/providers/quiz/quiz_provider.dart';
+import 'package:ponderin/presentation/providers/quiz/session_choices_provider.dart';
 import 'package:ponderin/presentation/screens/lists/list_detail_screen.dart';
 import 'package:ponderin/presentation/screens/lists/lists_screen.dart';
 import 'package:ponderin/presentation/widgets/pond_words.dart';
@@ -434,8 +435,9 @@ void main() {
       expect(args.direction, QuizDirectionChoice.both);
       expect(args.toStudyOnly, isTrue);
       expect(args.distinctCardsOnly, isTrue);
-      // Room for the four cards, and for a word with more than two.
-      expect(args.cardLimit, greaterThanOrEqualTo(4));
+      // "Restart" reads the same request again, on the whole list once every
+      // word is known: it never deals more than a session.
+      expect(args.cardLimit, defaultSessionCount);
       await unmountScreen(tester);
     });
 
