@@ -37,8 +37,10 @@ PR 4). It replaces the three-choice sheet of 27 November and the general set-up.
   Discover never blocks it (user decision, 2026-09-12).
 - Today and this screen read the counts only while they are on screen: coming
   back opens a new read, unknown until confirmed.
-- The two buttons of a list (cards, hands-free) start at once, without this
-  screen, and still repeat a short list up to 10 cards.
+- The button of a list starts at once, without this screen: the words to study,
+  both ways, in the last mode used, and never the same card twice (LIST-18,
+  31 December 2026). Hands-free, in the menu of the list, starts at once too and
+  still repeats a short list up to 10 cards.
 - The filter dedicated to difficult words is still to deliver.
 
 # History: the sheet and the general set-up, until 30 December 2026

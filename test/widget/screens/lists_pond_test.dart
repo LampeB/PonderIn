@@ -61,11 +61,16 @@ class _Repository extends VocabularyRepositoryImpl {
     : super(db.vocabularyListDao, db.conceptDao, remote, 'u', db);
 
   bool failing = false;
+
+  /// Holds the answer about an order until it is completed.
+  Completer<void>? answer;
   static const _full = Failure<Never>(StorageException('disk full'));
 
   @override
-  Future<Result<void>> reorderWords(String listId, List<String> ids) async =>
-      failing ? _full : await super.reorderWords(listId, ids);
+  Future<Result<void>> reorderWords(String listId, List<String> ids) async {
+    await answer?.future;
+    return failing ? _full : await super.reorderWords(listId, ids);
+  }
 
   @override
   Future<Result<VocabularyList>> renameList(String id, String name) async =>
@@ -383,7 +388,7 @@ void main() {
       expect(find.text('3 mots · FR → KO'), findsOneWidget);
       expect(find.text('1 mot · EN → KO'), findsOneWidget);
       expect(find.byType(PondShareBar), findsNothing);
-      await tester.tap(find.text('Revoir la liste'));
+      await tester.tap(find.text('Étudier les 3 mots'));
       await tester.pumpAndSettle();
       expect(quizzes.single.toStudyOnly, isFalse);
       await unmountScreen(tester);
@@ -463,6 +468,13 @@ void main() {
       expect(quizzes.single.cardLimit, 20);
       expect(quizzes.single.toStudyOnly, isTrue);
       await unmountScreen(tester);
+      await openDetail(
+        tester,
+        words: words(11),
+        known: {for (var i = 0; i < 11; i++) 'mot $i'},
+      );
+      expect(find.text('Étudier 20 cartes'), findsOneWidget);
+      await unmountScreen(tester);
     });
   });
 
@@ -498,7 +510,10 @@ void main() {
     expect(find.text('3 mots'), findsOneWidget);
     expect(find.text('고양이'), findsOneWidget);
     expect(find.byIcon(Icons.circle), findsNothing);
-    expect(find.text('Revoir la liste'), findsOneWidget);
+    // Nothing says that every word is known.
+    await tester.tap(find.text('Étudier les 3 mots'));
+    await tester.pumpAndSettle();
+    expect(quizzes.single.toStudyOnly, isFalse);
     await unmountScreen(tester);
   });
 
@@ -599,6 +614,22 @@ void main() {
       await move(tester, 'chat', 'Move to the end');
       expect(find.text('common.save_failed'.tr()), findsOneWidget);
       expect(shownWords(tester), ['chat', 'chien', 'oiseau']);
+      await unmountScreen(tester);
+    });
+
+    testWidgets('an order refused after "Done" still says so', (tester) async {
+      await openDetail(tester);
+      await edit(tester);
+      final answer = repo.answer = Completer<void>();
+      repo.failing = true;
+      await move(tester, 'chat', 'Move to the end');
+      expect(find.text('common.save_failed'.tr()), findsNothing);
+      await tester.tap(byKey(WidgetKeys.listDetailEdit));
+      await tester.pump(const Duration(milliseconds: 20));
+      answer.complete();
+      await tester.pump(const Duration(milliseconds: 20));
+      await tester.pump(const Duration(milliseconds: 20));
+      expect(find.text('common.save_failed'.tr()), findsOneWidget);
       await unmountScreen(tester);
     });
 

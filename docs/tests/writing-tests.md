@@ -529,9 +529,9 @@ name starts with the number of its feature in the
 features, as an E2E does. Helpers: `test/helpers/golden.dart`.
 
 - **Not captured yet: dialogs.** The captures show the full screens and
-  three menus or sheets (`07-lists-menu`, `07-list-menu`, `04-what-to-study`).
-  The other dialogs and confirmations (create, rename or delete a list,
-  edit or delete a word, the settings and profile confirmations) have no
+  two menus or sheets (`07-list-menu`, `04-what-to-study`).
+  The form of a new list is captured (`05-new-list`). The other dialogs and
+  confirmations (rename or delete a list, edit or delete a word, the settings and profile confirmations) have no
   capture: a visual regression there is not caught. The journeys that open
   them are the place to add them.
 

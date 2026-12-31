@@ -19,7 +19,7 @@ Map<String, dynamic> _variant(String word, String lang) => {
 };
 
 void main() {
-  testWidgets('an exported list file is imported from the lists menu, a '
+  testWidgets('an exported list file is imported from the lists, a '
       'damaged one is refused', (tester) async {
     final picker = FlowFilePicker();
     // Each test file runs alone, so the picker needs no restoring.

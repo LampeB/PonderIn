@@ -328,8 +328,8 @@ the repository) show the look and change no rule of the app by themselves:
     replace the percentage.
   - **One button studies the list** (LIST-18): the words to study, both ways, in
     the last mode used, without a set-up. It says how many it will ask: a list
-    too long for one session says "Study 20 cards", a list wholly known says
-    "Review the list". Hands-free and the set-up with every choice stay in the
+    too long for one session says "Study 20 cards", a short list wholly known
+    says "Review the list". Hands-free and the set-up with every choice stay in the
     menu and in Prepare a session.
   - **"Edit" opens the edit mode** of a list: rename, change or delete a word,
     move it, delete the list. A word moves by dragging its handle, or with the

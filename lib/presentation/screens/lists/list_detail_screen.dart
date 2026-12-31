@@ -495,7 +495,9 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     final result = await ref
         .read(listActionsProvider.notifier)
         .reorderWords(widget.listId, order);
-    if (!mounted || result.isSuccess || !identical(_order, order)) return;
+    if (!mounted || result.isSuccess) return;
+    // A later move has its own answer; "Done" keeps no order to put back.
+    if (_order != null && !identical(_order, order)) return;
     setState(() => _order = null);
     messenger.showSnackBar(SnackBar(content: Text('common.save_failed'.tr())));
   }

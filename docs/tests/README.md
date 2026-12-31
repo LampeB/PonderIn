@@ -692,7 +692,7 @@ app starts); device voice and the OS reminder scheduler are recording fakes.
 - `own_list_flow_test.dart`: a new list gets two typed words and is studied
   at once
 - `import_list_flow_test.dart`: an exported list file is imported from the
-  lists menu; a damaged file is refused with a translated message and adds
+  lists screen; a damaged file is refused with a translated message and adds
   nothing
 - `export_import_flow_test.dart`: an English → Korean list exported from
   its page reaches the share sheet as one JSON file, and importing that file
@@ -838,8 +838,8 @@ journey is a `group` of six tests (`small`, `phone`, `tablet` × `light`,
 
 - `lists_golden_test.dart`: a first launch (Today, Prepare a session and what to
   study, starter lists,
-  the lists menu with import), then a list the learner makes (empty, the add
-  dialog, its words, its menu with export, the session set-up)
+  the lists screen with its import link), then a list the learner makes (its
+  form, empty, the add dialog, its words, its edit mode, its menu with export, the session set-up)
 - `session_golden_test.dart`: a card session (question, answer, summary),
   then the home screen with its streak and the progress tab; a written
   session (question, right and wrong answer); a voice question; a hands-free

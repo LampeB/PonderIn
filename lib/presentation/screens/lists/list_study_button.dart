@@ -85,14 +85,15 @@ class _ListStudyButtonState extends ConsumerState<ListStudyButton> {
     final known = widget.known;
     final toStudy = known == null ? 0 : widget.total - known;
     // Each word gives two cards, one each way.
-    final whole = toStudy * 2 <= defaultSessionCount;
+    final asked = toStudy > 0 ? toStudy : widget.total;
+    final whole = asked * 2 <= defaultSessionCount;
     return PondMainButton(
       key: const ValueKey(WidgetKeys.listStudy),
-      label: switch (toStudy) {
-        0 => 'lists.review_all'.tr(),
+      label: switch (asked) {
+        _ when whole && known == widget.total => 'lists.review_all'.tr(),
         1 when whole => 'lists.study_words_one'.tr(),
         _ when whole => 'lists.study_words'.tr(
-          namedArgs: {'count': '$toStudy'},
+          namedArgs: {'count': '$asked'},
         ),
         _ => 'lists.study_cards'.tr(
           namedArgs: {'count': '$defaultSessionCount'},
