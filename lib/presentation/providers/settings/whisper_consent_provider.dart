@@ -6,8 +6,9 @@ const _keyWhisperConsent = 'settings_whisper_model_consent';
 /// The user's answer about downloading the on-device Whisper model (about
 /// 142 MB), required before any download (decision of 30 November, V1-23).
 ///
-///  * [unknown] — never answered: a voice quiz under Course asks once.
-///  * [granted] — the model may be downloaded.
+///  * [unknown] — never answered: a voice quiz under Course asks.
+///  * [granted] — the model is wanted: a voice quiz under Course still asks
+///    before it downloads a missing model (VOICE-13).
 ///  * [refused] — never downloaded, never asked again; the phone's
 ///    recognizer listens alone. Settings can change the answer.
 enum WhisperConsent { unknown, granted, refused }

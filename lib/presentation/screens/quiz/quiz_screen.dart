@@ -61,6 +61,7 @@ import '../../widgets/pond_card.dart';
 import '../../widgets/pond_dialog.dart';
 import '../../widgets/pond_water.dart';
 import '../../widgets/scroll_affordance.dart';
+import '../../widgets/study/speech_model_dialog.dart';
 import '../../widgets/study/speech_model_status_line.dart';
 import '../../widgets/study/stt_status_strip.dart';
 
@@ -632,17 +633,12 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
       if (stale()) return;
     }
     // Whisper becomes available for local decoding once its model is ready.
-    // An installed model is loaded in the background; the 142 MB download
-    // starts only after the user's consent (V1-23, asked before the hand-off
-    // in _startListeningInner). This is enabled for debug APKs too: field
-    // tests must exercise the same hybrid pipeline as the version we ship.
+    // An installed model is loaded in the background; listening never starts
+    // the 142 MB download, which the learner accepts before the session
+    // (VOICE-13). This is enabled for debug APKs too: field tests must
+    // exercise the same hybrid pipeline as the version we ship.
     if (courseMode && !_whisper.isReady && !_kTestMode) {
-      unawaited(
-        _whisper.ensureModel(
-          allowDownload:
-              ref.read(whisperConsentProvider) == WhisperConsent.granted,
-        ),
-      );
+      unawaited(_whisper.ensureModel());
     }
 
     // Schedule the attempt after prompt playback and audio hand-off. The
@@ -1268,11 +1264,14 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
     );
   }
 
-  /// The questions a voice or hands-free quiz asks once, before the
-  /// microphone: the model download, then the online speech service.
+  /// What a voice or hands-free quiz asks before the microphone: the model
+  /// download, then the online speech service. An accepted download is then
+  /// followed on screen, and the session waits for it (VOICE-30).
   Future<void> _askSpeechConsents() async {
-    if (!_whisper.isReady && _whisper.isSupported) await _askWhisperConsent();
+    final downloading =
+        !_whisper.isReady && _whisper.isSupported && await _askWhisperConsent();
     if (mounted) await _askOnlineSpeechConsent();
+    if (downloading && mounted) await showSpeechModelDownload(context);
   }
 
   /// Asks whether a spoken answer may go to the phone's online speech service
@@ -1309,49 +1308,39 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
     if (answer != null) await notifier.set(answer);
   }
 
-  /// Asks, before the 142 MB Whisper download, whether the user agrees
-  /// (decision of 30 November, V1-23). Called before the session starts, and
-  /// only when the model is not ready and the device can run it. Nothing is
-  /// asked under the System setting, when the model is already installed, or
-  /// when the user has already answered. Closing the dialog without a choice
+  /// Says that the speech model is missing and asks whether to download its
+  /// 142 MB (V1-23). True when the learner accepts: the download has started.
+  ///
+  /// Asked before the session starts, and again after an earlier yes: the
+  /// model can be gone while the answer is still saved (Thomas's feedback on
+  /// build 238). Nothing is asked under the System setting, when the model is
+  /// installed or on its way, or after a refusal. Closing the question
   /// downloads nothing and asks again in a later quiz. The phone's recognizer
   /// listens either way.
-  Future<void> _askWhisperConsent() async {
+  Future<bool> _askWhisperConsent() async {
     try {
       final mode = await ref.read(sttEngineModeProvider.notifier).restored;
-      if (mode != SttEngineMode.race || !mounted) return;
+      if (mode != SttEngineMode.race || !mounted) return false;
       final consent = await ref.read(whisperConsentProvider.notifier).restored;
-      if (consent != WhisperConsent.unknown || !mounted) return;
-      if (await _whisper.isModelInstalled() || !mounted) return;
-      await _showWhisperConsentDialog();
+      if (consent == WhisperConsent.refused || !mounted) return false;
+      final phase = ref.read(speechModelStatusProvider).phase;
+      if (phase == SpeechModelPhase.downloading ||
+          phase == SpeechModelPhase.preparing) {
+        return false;
+      }
+      if (await _whisper.isModelInstalled() || !mounted) return false;
+      final answer = await askSpeechModelDownload(context);
+      if (answer == null || !mounted) return false;
+      await ref.read(whisperConsentProvider.notifier).set(answer);
+      if (answer != WhisperConsent.granted) return false;
+      // A retry: this yes also covers a download that failed or was refused
+      // by its checksum (VOICE-18).
+      unawaited(_whisper.ensureModel(allowDownload: true, retry: true));
+      return true;
     } catch (error) {
       // No answer means no download: the session still starts.
       sttLog('[WSP] consent question failed: $error');
-    }
-  }
-
-  Future<void> _showWhisperConsentDialog() async {
-    final answer = await showPondDialog<WhisperConsent>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('quiz.whisper_consent_title'.tr()),
-        content: Text('quiz.whisper_consent_body'.tr()),
-        actions: [
-          TextButton(
-            key: const ValueKey(WidgetKeys.whisperConsentRefuse),
-            onPressed: () => Navigator.pop(ctx, WhisperConsent.refused),
-            child: Text('quiz.whisper_consent_refuse'.tr()),
-          ),
-          TextButton(
-            key: const ValueKey(WidgetKeys.whisperConsentDownload),
-            onPressed: () => Navigator.pop(ctx, WhisperConsent.granted),
-            child: Text('quiz.whisper_consent_download'.tr()),
-          ),
-        ],
-      ),
-    );
-    if (answer != null) {
-      await ref.read(whisperConsentProvider.notifier).set(answer);
+      return false;
     }
   }
 
@@ -1427,7 +1416,8 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
       if (!_quitting && _foregroundApplied) unawaited(_interruptTurn());
     });
     ref.listen(speechModelStatusProvider, (_, next) {
-      if (next.phase == SpeechModelPhase.installed) {
+      // Before the session, the download dialog tells it.
+      if (_sessionStarted && next.phase == SpeechModelPhase.installed) {
         setState(() => _modelInstalledCard = ref.read(_quiz).currentIndex);
       }
     });

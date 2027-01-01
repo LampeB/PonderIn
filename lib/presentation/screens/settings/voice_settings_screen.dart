@@ -88,8 +88,8 @@ class VoiceSettingsScreen extends ConsumerWidget {
                 onSelected: ref.read(sttEngineModeProvider.notifier).set,
               ),
               // Consent to the 142 MB download of Whisper (V1-23), only where
-              // the model can run. On, it downloads at the next session aloud
-              // with the race; off, it never does.
+              // the model can run. On, the next session aloud with the race
+              // offers the download; off, it never does.
               if (ref.read(whisperSupportedProvider))
                 PondChipSetting<bool>(
                   label: 'settings.whisper_model_label'.tr(),

@@ -73,7 +73,8 @@ class VerifiedModelStore {
 
   /// Returns the verified model, downloading it only when [allowDownload] is
   /// true. Without that consent a missing or invalid model fails with a
-  /// [ModelNotInstalledException] and no network request is made.
+  /// [ModelNotInstalledException] and no network request is made; an invalid
+  /// file is deleted, so that [isInstalled] then tells that it is missing.
   ///
   /// A downloaded file that is not the pinned one fails with a
   /// [ModelRejectedException]. The refusal is kept next to the model, across
@@ -98,9 +99,7 @@ class VerifiedModelStore {
     final pending = _pending[key];
     if (pending != null) return pending;
     if (!allowDownload) {
-      return _installedMatches(destination, checksum, expectedBytes).then(
-        (valid) => valid ? destination : throw ModelNotInstalledException(),
-      );
+      return _loadOnly(destination, checksum, expectedBytes);
     }
     final future = _ensure(
       destination: destination,
@@ -125,6 +124,18 @@ class VerifiedModelStore {
       ),
     );
     return future;
+  }
+
+  Future<File> _loadOnly(
+    File destination,
+    String checksum,
+    int expectedBytes,
+  ) async {
+    if (await _installedMatches(destination, checksum, expectedBytes)) {
+      return destination;
+    }
+    if (await destination.exists()) await destination.delete();
+    throw ModelNotInstalledException();
   }
 
   Future<File> _ensure({

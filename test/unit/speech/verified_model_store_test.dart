@@ -153,7 +153,7 @@ void main() {
     );
   });
 
-  test('without consent an invalid installed file is not replaced', () async {
+  test('without consent an invalid file is deleted, not replaced', () async {
     final wrong = List.filled(model.length, 0);
     await destination.writeAsBytes(wrong);
     // The size check alone says installed; the load still verifies it.
@@ -168,7 +168,8 @@ void main() {
     );
     await expectLater(download(allowDownload: false), throwsStateError);
     expect(requests, 0);
-    expect(await destination.readAsBytes(), wrong);
+    // So that the next quiz says that the model is missing.
+    expect(await destination.exists(), isFalse);
   });
 
   test('without consent an installed model loads with no request', () async {
