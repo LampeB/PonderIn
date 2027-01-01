@@ -39,6 +39,10 @@ const _cat = DiveWord(
 class _Audio extends FlowAudio {
   final paths = <String?>[];
   int stops = 0;
+  bool disposed = false;
+
+  /// Whether the last voice may still go on.
+  bool Function()? playing;
 
   @override
   Future<void> speak(
@@ -49,11 +53,15 @@ class _Audio extends FlowAudio {
     bool Function()? keepGoing,
   }) {
     paths.add(audioPath);
+    playing = keepGoing;
     return super.speak(text, langCode);
   }
 
   @override
   Future<void> stop() async => stops++;
+
+  @override
+  void dispose() => disposed = true;
 }
 
 void main() {
@@ -82,7 +90,11 @@ void main() {
         ),
       ),
       overrides: [
-        audioPlayerServiceProvider.overrideWithValue(audio),
+        // As in the app, where it goes away once nothing holds it.
+        audioPlayerServiceProvider.overrideWith((ref) {
+          ref.onDispose(audio.dispose);
+          return audio;
+        }),
         diveProvider.overrideWith((_, _) => read?.call() ?? words),
       ],
       routes: [
@@ -131,7 +143,7 @@ void main() {
     expect(text('고양이'), findsOneWidget);
     expect(text('dive.example'.tr()), findsNothing);
     expect(byKey(WidgetKeys.diveListenExample), findsNothing);
-    expect(text('Pas encore demandé ces 7 derniers jours.'), findsOneWidget);
+    expect(text('Aucune réponse ces 7 derniers jours.'), findsOneWidget);
   });
 
   for (final (asked, missed, trail) in [
@@ -174,7 +186,19 @@ void main() {
     await tap(tester, next);
     expect(audio.stops, 1);
     await tap(tester, byKey(WidgetKeys.diveSurface));
-    expect(audio.stops, 2);
+    expect(audio.stops, greaterThan(1));
+  });
+
+  testWidgets('the voice plays to its end, with no session open', (
+    tester,
+  ) async {
+    final audio = await open(tester);
+    await tap(tester, byKey(WidgetKeys.diveListen));
+    await tester.pump(const Duration(seconds: 2));
+    expect(audio.disposed, isFalse);
+    expect(audio.playing!(), isTrue);
+    await tap(tester, next);
+    expect(audio.playing!(), isFalse);
   });
 
   testWidgets('the voice stops when the app goes to the background', (

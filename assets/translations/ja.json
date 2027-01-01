@@ -484,7 +484,7 @@
   "dive.example": "例文",
   "dive.listen_example": "例文を聞く",
   "dive.trail": "これまでの記録",
-  "dive.not_asked": "この7日間は出題されていません。",
+  "dive.no_answer": "この7日間、回答はありません。",
   "dive.no_mistake": "この7日間、間違いはありません。",
   "dive.missed_one": "この7日間に1回間違えました。",
   "dive.missed": "この7日間に{count}回間違えました。",

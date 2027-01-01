@@ -484,7 +484,7 @@
   "dive.example": "In una frase",
   "dive.listen_example": "Ascolta la frase",
   "dive.trail": "La tua traccia",
-  "dive.not_asked": "Non chiesta negli ultimi 7 giorni.",
+  "dive.no_answer": "Nessuna risposta negli ultimi 7 giorni.",
   "dive.no_mistake": "Nessun errore negli ultimi 7 giorni.",
   "dive.missed_one": "Sbagliata 1 volta negli ultimi 7 giorni.",
   "dive.missed": "Sbagliata {count} volte negli ultimi 7 giorni.",

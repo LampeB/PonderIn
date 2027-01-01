@@ -654,7 +654,7 @@
   "dive.example": "문장 속에서",
   "dive.listen_example": "문장 듣기",
   "dive.trail": "나의 기록",
-  "dive.not_asked": "최근 7일 동안 나오지 않았어요.",
+  "dive.no_answer": "최근 7일 동안 답한 적이 없어요.",
   "dive.no_mistake": "최근 7일 동안 틀리지 않았어요.",
   "dive.missed_one": "최근 7일 동안 1번 틀렸어요.",
   "dive.missed": "최근 7일 동안 {count}번 틀렸어요.",

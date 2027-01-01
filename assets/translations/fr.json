@@ -654,7 +654,7 @@
   "dive.example": "Dans une phrase",
   "dive.listen_example": "Écouter la phrase",
   "dive.trail": "Ta trace",
-  "dive.not_asked": "Pas encore demandé ces 7 derniers jours.",
+  "dive.no_answer": "Aucune réponse ces 7 derniers jours.",
   "dive.no_mistake": "Aucune erreur ces 7 derniers jours.",
   "dive.missed_one": "Raté 1 fois ces 7 derniers jours.",
   "dive.missed": "Raté {count} fois ces 7 derniers jours.",

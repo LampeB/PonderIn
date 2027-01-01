@@ -37,7 +37,9 @@ class DiveScreen extends ConsumerStatefulWidget {
 class _DiveScreenState extends ConsumerState<DiveScreen>
     with WidgetsBindingObserver {
   var _index = 0;
-  AudioDirector? _director;
+
+  /// Watched from the first build: from Today, nothing else keeps it alive.
+  late AudioDirector _director;
 
   @override
   void initState() {
@@ -58,10 +60,8 @@ class _DiveScreenState extends ConsumerState<DiveScreen>
   }
 
   void _silence() {
-    final director = _director;
-    if (director == null) return;
     unawaited(
-      director.stop().catchError((Object error) {
+      _director.stop().catchError((Object error) {
         sttLog('[DIVE] stop failed: $error');
       }),
     );
@@ -69,10 +69,8 @@ class _DiveScreenState extends ConsumerState<DiveScreen>
 
   void _listen(String text, {String? audioPath}) {
     final index = _index;
-    final director = ref.read(audioDirectorProvider);
-    _director = director;
     unawaited(
-      director
+      _director
           .speak(
             text,
             widget.args.pair.$2,
@@ -94,6 +92,7 @@ class _DiveScreenState extends ConsumerState<DiveScreen>
 
   @override
   Widget build(BuildContext context) {
+    _director = ref.watch(audioDirectorProvider);
     final words = ref.watch(diveProvider(widget.args));
     final shown = words.valueOrNull ?? const [];
     final last = _index + 1 >= shown.length;
@@ -365,7 +364,7 @@ class _DiveWordPageState extends State<_DiveWordPage> {
         ]),
       _card('dive.trail', [
         _secondary(switch (word) {
-          DiveWord(asked: 0) => 'dive.not_asked'.tr(),
+          DiveWord(asked: 0) => 'dive.no_answer'.tr(),
           DiveWord(missed: 0) => 'dive.no_mistake'.tr(),
           DiveWord(missed: 1) => 'dive.missed_one'.tr(),
           DiveWord(:final missed) => 'dive.missed'.tr(
