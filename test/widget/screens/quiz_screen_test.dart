@@ -2938,10 +2938,13 @@ void main() {
     );
     expect(tester.widget<LinearProgressIndicator>(bar).value, .45);
     expect(find.text('speech_model.start_now'.tr()), findsOneWidget);
-    // A tap beside the message does not start the session.
+    // Neither a tap beside the message nor Android's Back starts the session.
     await tester.tapAt(const Offset(5, 5));
     await tick(tester, times: 4);
+    await tester.binding.handlePopRoute();
+    await tick(tester, times: 4);
     expect(start, findsOneWidget);
+    expect(voice.director.cues, 0);
 
     status.set(SpeechModelStatus.preparing);
     await tick(tester);

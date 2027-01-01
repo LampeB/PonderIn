@@ -28,7 +28,7 @@ service only on Android.
 
 **The speech model.** The app itself uses the `INTERNET` permission for one
 feature: downloading the Whisper model (about 142 MB, from huggingface.co), which recognises speech on
-the phone. The app asks each time the model is missing, even after an earlier yes (V1-23, VOICE-13); after a refusal nothing is
+the phone. A voice or hands-free quiz under Race asks first when the model is missing, even after an earlier yes, but not after a refusal (V1-23, VOICE-13); after a refusal nothing is
 downloaded and the phone's own recogniser is used (VOICE-14). A file refused by
 its checksum is not downloaded again until the learner asks; any other failure
 is not tried again on its own before a restart of the app (VOICE-18). The model is not

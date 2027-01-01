@@ -37,11 +37,13 @@ Future<WhisperConsent?> askSpeechModelDownload(BuildContext context) =>
 /// Follows the accepted download of the speech model before a session starts
 /// (VOICE-30). Ends when the learner starts the session: once the model is
 /// installed, or earlier, and the download then goes on during the session.
+/// Android's Back does nothing: it must not start the session.
 Future<void> showSpeechModelDownload(BuildContext context) =>
     showPondDialog<void>(
       context: context,
       barrierDismissible: false,
-      builder: (_) => const _SpeechModelDownloadDialog(),
+      builder: (_) =>
+          const PopScope(canPop: false, child: _SpeechModelDownloadDialog()),
     );
 
 class _SpeechModelDownloadDialog extends ConsumerWidget {
