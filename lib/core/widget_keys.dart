@@ -137,6 +137,7 @@ abstract final class WidgetKeys {
   static const speechUnavailable = 'study.speech_unavailable';
   static const speechModelStatus = 'speech_model.status';
   static const speechModelRetry = 'speech_model.retry';
+  static const speechModelStart = 'speech_model.start';
 
   // ── Summary ────────────────────────────────────────────────────────────────
   static const summary = 'summary';

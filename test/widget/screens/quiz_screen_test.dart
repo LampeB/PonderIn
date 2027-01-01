@@ -421,6 +421,14 @@ class _FakeWhisper implements WhisperSpeechService {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+class _InitialModelStatus extends SpeechModelStatusNotifier {
+  _InitialModelStatus(this.initial);
+  final SpeechModelStatus initial;
+
+  @override
+  SpeechModelStatus build() => initial;
+}
+
 class _FakeScribe implements ElevenLabsSpeechService {
   final languages = <String>[];
   String? transcript;
@@ -945,6 +953,8 @@ void main() {
     DateTime Function()? clock,
     List<DateTime> studyDays = const [],
     bool accounts = false,
+    // Where the model installation stands when the quiz opens.
+    SpeechModelStatus? modelStatus,
     // The saved answer about the online speech service (VOICE-19): null
     // makes a voice or hands-free quiz ask.
     String? onlineSpeech = 'granted',
@@ -1132,6 +1142,10 @@ void main() {
                 : SharedPcmCapture(microphone: microphone),
           ),
           whisperSpeechProvider.overrideWithValue(voice.whisper),
+          if (modelStatus != null)
+            speechModelStatusProvider.overrideWith(
+              () => _InitialModelStatus(modelStatus),
+            ),
           elevenLabsSpeechProvider.overrideWithValue(voice.scribe),
         ],
         if (directorFactory != null)
@@ -2736,6 +2750,12 @@ void main() {
     await tick(tester, times: 4);
   }
 
+  Future<void> startWithoutWaiting(WidgetTester tester) async {
+    await tester.tap(find.byKey(const ValueKey(WidgetKeys.speechModelStart)));
+    await tick(tester, times: 4);
+    expect(find.byType(AlertDialog), findsNothing);
+  }
+
   testWidgets('voice Course asks before downloading the Whisper model', (
     tester,
   ) async {
@@ -2752,10 +2772,12 @@ void main() {
     await tick(tester, times: 2);
     expect(voice.whisper.modelRequests, 0);
     await answerConsent(tester, WidgetKeys.whisperConsentDownload);
-    expect(voice.whisper.modelRequests, 0);
+    expect(voice.whisper.downloadsAllowed, [true]);
+    await startWithoutWaiting(tester);
     await tester.tap(find.byKey(const ValueKey(WidgetKeys.micButton)));
     await tick(tester, times: 4);
-    expect(voice.whisper.downloadsAllowed, [true]);
+    // Listening itself never starts a download.
+    expect(voice.whisper.downloadsAllowed, [true, false]);
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString('settings_whisper_model_consent'), 'granted');
     expect(tester.takeException(), isNull);
@@ -2781,7 +2803,12 @@ void main() {
     expect(voice.director.cues, 0);
     await answerConsent(tester, WidgetKeys.whisperConsentDownload);
     await tick(tester, times: 8);
+    // It also waits for the installation.
     expect(voice.whisper.downloadsAllowed, [true]);
+    expect(voice.director.cues, 0);
+    await startWithoutWaiting(tester);
+    await tick(tester, times: 8);
+    expect(voice.whisper.downloadsAllowed, [true, false]);
     expect(tester.takeException(), isNull);
     await unmountScreen(tester);
     await tester.pump(const Duration(seconds: 8));
@@ -2813,13 +2840,198 @@ void main() {
     await tester.pump(const Duration(seconds: 8));
   });
 
-  for (final saved in ['refused', 'granted']) {
-    testWidgets('a saved Whisper answer is not asked again ($saved)', (
+  testWidgets('a refused Whisper download is not asked again', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'settings_whisper_model_consent': 'refused',
+    });
+    final voice = _VoiceHarness();
+    voice.whisper
+      ..ready = false
+      ..installed = false;
+    await pump(
       tester,
-    ) async {
+      mode: QuizMode.voice,
+      words: [('chat', '고양이')],
+      voice: voice,
+    );
+    await tester.tap(find.byKey(const ValueKey(WidgetKeys.micButton)));
+    await tick(tester, times: 4);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(voice.whisper.downloadsAllowed, [false]);
+    expect(tester.takeException(), isNull);
+    await unmountScreen(tester);
+    await tester.pump(const Duration(seconds: 8));
+  });
+
+  // Thomas's feedback on build 238: the consent was saved, the model was not
+  // on the phone, and 142 MB came down without a word during the session.
+  for (final answer in ['refused', 'dismissed']) {
+    testWidgets('a missing model is asked for even after an earlier yes '
+        '($answer)', (tester) async {
       SharedPreferences.setMockInitialValues({
-        'settings_whisper_model_consent': saved,
+        'settings_whisper_model_consent': 'granted',
       });
+      final voice = _VoiceHarness(localSystemSupport: (_) => true);
+      voice.whisper
+        ..ready = false
+        ..installed = false;
+      await pump(
+        tester,
+        mode: QuizMode.voice,
+        words: [('chat', '고양이')],
+        voice: voice,
+      );
+      await tick(tester, times: 2);
+      if (answer == 'refused') {
+        await answerConsent(tester, WidgetKeys.whisperConsentRefuse);
+      } else {
+        expect(find.byType(AlertDialog), findsOneWidget);
+        await tester.tapAt(const Offset(5, 5));
+        await tick(tester, times: 4);
+      }
+      expect(find.byType(AlertDialog), findsNothing);
+      await tester.tap(find.byKey(const ValueKey(WidgetKeys.micButton)));
+      await tick(tester, times: 4);
+      expect(voice.whisper.downloadsAllowed, [false]);
+      expect(voice.systemListens, 1);
+      final prefs = await SharedPreferences.getInstance();
+      expect(
+        prefs.getString('settings_whisper_model_consent'),
+        answer == 'refused' ? 'refused' : 'granted',
+      );
+      expect(tester.takeException(), isNull);
+      await unmountScreen(tester);
+      await tester.pump(const Duration(seconds: 8));
+    });
+  }
+
+  // VOICE-30: once the download is accepted, the session waits for its end.
+  testWidgets('an accepted download holds the session until it is installed', (
+    tester,
+  ) async {
+    final voice = _VoiceHarness();
+    voice.whisper
+      ..ready = false
+      ..installed = false;
+    await pump(
+      tester,
+      mode: QuizMode.handsFree,
+      words: [('chat', '고양이')],
+      voice: voice,
+    );
+    await tick(tester, times: 2);
+    await answerConsent(tester, WidgetKeys.whisperConsentDownload);
+    final status = ProviderScope.containerOf(
+      tester.element(find.byType(QuizScreen)),
+    ).read(speechModelStatusProvider.notifier);
+    final start = find.byKey(const ValueKey(WidgetKeys.speechModelStart));
+
+    status.set(const SpeechModelStatus.downloading(45));
+    await tick(tester);
+    expect(
+      find.text('speech_model.downloading'.tr(namedArgs: {'percent': '45'})),
+      findsOneWidget,
+    );
+    final bar = find.descendant(
+      of: find.byType(AlertDialog),
+      matching: find.byType(LinearProgressIndicator),
+    );
+    expect(tester.widget<LinearProgressIndicator>(bar).value, .45);
+    expect(find.text('speech_model.start_now'.tr()), findsOneWidget);
+    // A tap beside the message does not start the session.
+    await tester.tapAt(const Offset(5, 5));
+    await tick(tester, times: 4);
+    expect(start, findsOneWidget);
+
+    status.set(SpeechModelStatus.preparing);
+    await tick(tester);
+    expect(find.text('speech_model.preparing'.tr()), findsOneWidget);
+    voice.whisper
+      ..ready = true
+      ..installed = true;
+    status.set(SpeechModelStatus.installed);
+    await tick(tester, times: 8);
+    expect(find.text('speech_model.installed'.tr()), findsOneWidget);
+    expect(find.text('start_session.start'.tr()), findsOneWidget);
+    expect(voice.director.cues, 0);
+
+    await tester.tap(start);
+    await tick(tester, times: 8);
+    expect(find.byType(AlertDialog), findsNothing);
+    // Already told: the first card does not repeat it.
+    expect(
+      find.byKey(const ValueKey(WidgetKeys.speechModelStatus)),
+      findsNothing,
+    );
+    expect(voice.director.cues, 1);
+    expect(tester.takeException(), isNull);
+    await unmountScreen(tester);
+    await tester.pump(const Duration(seconds: 8));
+  });
+
+  testWidgets('a download that fails before the session can be tried again or '
+      'left', (tester) async {
+    final voice = _VoiceHarness(localSystemSupport: (_) => true);
+    voice.whisper
+      ..ready = false
+      ..installed = false;
+    await pump(
+      tester,
+      mode: QuizMode.voice,
+      words: [('chat', '고양이')],
+      voice: voice,
+    );
+    await tick(tester, times: 2);
+    await answerConsent(tester, WidgetKeys.whisperConsentDownload);
+    ProviderScope.containerOf(tester.element(find.byType(QuizScreen)))
+        .read(speechModelStatusProvider.notifier)
+        .set(const SpeechModelStatus.failed(SpeechModelFailure.network));
+    await tick(tester);
+    expect(find.text('speech_model.failed_network'.tr()), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey(WidgetKeys.speechModelRetry)));
+    await tick(tester);
+    expect(voice.whisper.downloadsAllowed, [true, true]);
+    expect(find.text('speech_model.start_without'.tr()), findsOneWidget);
+    await startWithoutWaiting(tester);
+    await tester.tap(find.byKey(const ValueKey(WidgetKeys.micButton)));
+    await tick(tester, times: 4);
+    expect(voice.systemListens, 1);
+    expect(tester.takeException(), isNull);
+    await unmountScreen(tester);
+    await tester.pump(const Duration(seconds: 8));
+  });
+
+  testWidgets('a download still going from an earlier quiz asks nothing', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      'settings_whisper_model_consent': 'granted',
+    });
+    final voice = _VoiceHarness();
+    voice.whisper
+      ..ready = false
+      ..installed = false;
+    await pump(
+      tester,
+      mode: QuizMode.voice,
+      words: [('chat', '고양이')],
+      voice: voice,
+      modelStatus: const SpeechModelStatus.downloading(45),
+    );
+    await tick(tester, times: 4);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(
+      find.text('speech_model.downloading'.tr(namedArgs: {'percent': '45'})),
+      findsOneWidget,
+    );
+    expect(voice.whisper.downloadsAllowed, isEmpty);
+    await unmountScreen(tester);
+    await tester.pump(const Duration(seconds: 8));
+  });
+
+  for (final size in const [Size(320, 568), Size(568, 320)]) {
+    testWidgets('the model question and its download fit a small screen '
+        '(${size.width.toInt()} wide)', (tester) async {
       final voice = _VoiceHarness();
       voice.whisper
         ..ready = false
@@ -2830,10 +3042,28 @@ void main() {
         words: [('chat', '고양이')],
         voice: voice,
       );
-      await tester.tap(find.byKey(const ValueKey(WidgetKeys.micButton)));
+      tester.view.physicalSize = size * 3;
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       await tick(tester, times: 4);
-      expect(find.byType(AlertDialog), findsNothing);
-      expect(voice.whisper.downloadsAllowed, [saved == 'granted']);
+      final yes = find.byKey(const ValueKey(WidgetKeys.whisperConsentDownload));
+      await tester.ensureVisible(yes);
+      await tester.pump();
+      await tester.tap(yes);
+      await tick(tester, times: 4);
+      ProviderScope.containerOf(tester.element(find.byType(QuizScreen)))
+          .read(speechModelStatusProvider.notifier)
+          .set(const SpeechModelStatus.failed(SpeechModelFailure.rejected));
+      await tick(tester, times: 4);
+      for (final key in [
+        WidgetKeys.speechModelRetry,
+        WidgetKeys.speechModelStart,
+      ]) {
+        final button = find.byKey(ValueKey(key));
+        await tester.ensureVisible(button);
+        await tester.pump();
+        expect(button.hitTestable(), findsOneWidget);
+      }
       expect(tester.takeException(), isNull);
       await unmountScreen(tester);
       await tester.pump(const Duration(seconds: 8));
@@ -2951,6 +3181,9 @@ void main() {
         voice: voice,
       );
       await tick(tester, times: 4);
+      await answerConsent(tester, WidgetKeys.whisperConsentDownload);
+      await startWithoutWaiting(tester);
+      final retriesBefore = voice.whisper.retries;
       final line = find.byKey(const ValueKey(WidgetKeys.speechModelStatus));
       expect(line, findsNothing);
       final status = ProviderScope.containerOf(
@@ -2985,11 +3218,11 @@ void main() {
         await tick(tester);
         expect(find.text(key.tr()), findsOneWidget);
       }
-      expect(voice.whisper.retries, 0);
+      expect(voice.whisper.retries, retriesBefore);
       final retry = find.byKey(const ValueKey(WidgetKeys.speechModelRetry));
       await tester.ensureVisible(retry);
       await tester.tap(retry);
-      expect(voice.whisper.retries, 1);
+      expect(voice.whisper.retries, retriesBefore + 1);
       expect(voice.whisper.downloadsAllowed.last, isTrue);
       // Turned off in the settings: nothing left to try again.
       await ProviderScope.containerOf(

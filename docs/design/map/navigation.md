@@ -147,11 +147,13 @@ checked, and V1-05 removed the store SDK and the link declarations
 - **Voice and listening**: speed, pitch, tolerance, listening time and speech
   engine. On Android, it also has a "Speech model (142 MB)"
   row: the consent to the Whisper download (V1-23). It shows Off until the
-  user allows the download. A voice or hands-free quiz under Race asks before
-  the session starts while the model is missing and no answer is saved; a
-  closed dialog saves nothing, so the next quiz asks again. Under the row, one
-  line tells where the model stands: the download starts with the next voice
-  session, percentage, installing, installed, or the reason of a failure with
+  user allows the download. A voice or hands-free quiz under Race says that the
+  model is missing and asks before the session starts, even after an earlier
+  yes, but not after a refusal; a closed dialog saves nothing, so the next quiz
+  asks again. After a yes, the session waits behind a dialog with the progress,
+  until "Start", or "Start without waiting" (VOICE-30). Under the row, one
+  line tells where the model stands: the next voice session offers the
+  download, percentage, installing, installed, or the reason of a failure with
   "Try again" (VOICE-17, VOICE-18). The first note shows only under Race, and
   with the row Off only "installed" shows. A voice or hands-free quiz under
   Race shows the same line, except the first note; "installed" shows only on
