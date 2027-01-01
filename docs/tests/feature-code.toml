@@ -110,10 +110,12 @@
   "lib/presentation/screens/quiz/voice_study.dart",
   "lib/presentation/widgets/study/written_answer.dart",
   "lib/presentation/widgets/mic_button.dart",
+  "lib/presentation/widgets/pond_voice.dart",
   "lib/presentation/providers/speech/**",
   "lib/services/speech/**",
   "lib/core/stt/**",
   "lib/core/utils/pcm_segmenter.dart",
+  "lib/core/utils/voice_level.dart",
   "lib/services/quiz_orchestration/voice_turn_machine.dart",
   "lib/services/quiz_orchestration/unsure_miss.dart",
 ]

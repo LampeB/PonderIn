@@ -44,6 +44,8 @@ class WhisperSttEngine implements CancellablePcmSttEngine {
     // never self-ends.
     void Function()? onSessionEnd,
     void Function(SttSessionFailure)? onSessionFailure,
+    void Function()? onSpeechEnd,
+    void Function(double level)? onLevel,
   }) {
     return _service.startListening(
       langCode: langCode,

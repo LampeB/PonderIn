@@ -94,12 +94,17 @@ abstract interface class SttEngine {
   /// race window; field log 2026-07-19). Continuous engines that listen until
   /// stopped never call it.
   /// [onSessionFailure] reports a technical end instead of [onSessionEnd].
+  /// [onSpeechEnd]: the engine no longer hears the learner, its result is still
+  /// to come. [onLevel] follows the voice, from 0 to 1. An engine fed by the
+  /// shared microphone calls neither.
   Future<bool> start({
     required String langCode,
     required List<String> promptHints,
     required void Function(SttHypothesis) onHypothesis,
     void Function()? onSessionEnd,
     void Function(SttSessionFailure)? onSessionFailure,
+    void Function()? onSpeechEnd,
+    void Function(double level)? onLevel,
   });
 
   /// Transcribes one utterance captured by the race's shared microphone

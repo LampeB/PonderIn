@@ -27,6 +27,8 @@ class _FakeSystemCapture implements SystemSpeechCapture {
 
   bool microphonePermission = true;
   void Function(String)? failureHandler;
+  void Function()? speechEndHandler;
+  void Function(double)? levelHandler;
 
   @override
   Future<bool> initialize() async {
@@ -51,7 +53,11 @@ class _FakeSystemCapture implements SystemSpeechCapture {
     required void Function(String primary, List<String> candidates) onResult,
     void Function(String primary, List<String> candidates)? onPartial,
     void Function(String message)? onSessionFailure,
+    void Function()? onSpeechEnd,
+    void Function(double level)? onLevel,
   }) async {
+    speechEndHandler = onSpeechEnd;
+    levelHandler = onLevel;
     failureHandler = onSessionFailure;
     language = langCode;
     this.onDevice = onDevice;
@@ -101,6 +107,25 @@ void main() {
       expect(hypotheses.last.candidates, ['고양이', '고양']);
       expect(hypotheses.last.confidence, 0.9);
       expect(hypotheses.last.isFinal, isTrue);
+    });
+
+    test('passes on the level and the end of the voice', () async {
+      final capture = _FakeSystemCapture();
+      final engine = SystemSttEngine(capture, onDevice: true);
+      await engine.prepare();
+      final levels = <double>[];
+      var ends = 0;
+      await engine.start(
+        langCode: 'fr',
+        promptHints: const [],
+        onHypothesis: (_) {},
+        onSpeechEnd: () => ends++,
+        onLevel: levels.add,
+      );
+      capture.levelHandler!(.3);
+      capture.speechEndHandler!();
+      expect(levels, [.3]);
+      expect(ends, 1);
     });
 
     test(

@@ -1,12 +1,14 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
-import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/foundation.dart' show ValueListenable, listEquals;
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart' show Ticker;
 
 import '../../core/theme/pond_palette.dart';
 
 part 'pond_sway.dart';
+part 'pond_voice.dart';
 
 /// Whether the pond answers a touch with rings: the "Ripples" switch of Me.
 /// Without one above it, a [PondWater] does.
@@ -53,6 +55,7 @@ class _PondWaterState extends State<PondWater> with TickerProviderStateMixin {
   static const _maxTouches = 2;
 
   final _touches = <_Touch>[];
+  final _waves = <_Wave>[];
 
   /// Tells the [PondSway] elements that the rings have moved.
   final _moved = _Signal();
@@ -82,18 +85,33 @@ class _PondWaterState extends State<PondWater> with TickerProviderStateMixin {
       touch.time.dispose();
     }
     _touches.clear();
+    for (final wave in _waves) {
+      wave.time.dispose();
+    }
+    _waves.clear();
   }
 
-  void _send(PointerDownEvent event, RenderBox element) {
-    final box = context.findRenderObject()! as RenderBox;
-    _start(
-      event.pointer,
-      MatrixUtils.transformRect(
-        element.getTransformTo(box),
-        Offset.zero & element.size,
-      ),
+  Rect _place(RenderBox element) => MatrixUtils.transformRect(
+    element.getTransformTo(context.findRenderObject()),
+    Offset.zero & element.size,
+  );
+
+  void _speak(RenderBox element, double level) {
+    if (!_ripples || (_waves.isNotEmpty && !_waves.last.hasLeft)) return;
+    final wave = _Wave(
+      _place(element),
+      level,
+      AnimationController(vsync: this, duration: _Wave.duration),
     );
+    setState(() => _waves.add(wave));
+    wave.time.forward().then((_) {
+      setState(() => _waves.remove(wave));
+      wave.time.dispose();
+    });
   }
+
+  void _send(PointerDownEvent event, RenderBox element) =>
+      _start(event.pointer, _place(element));
 
   void _start(int pointer, Rect from) {
     if (pointer == _lastPointer) return;
@@ -127,7 +145,11 @@ class _PondWaterState extends State<PondWater> with TickerProviderStateMixin {
           ),
           RepaintBoundary(
             child: CustomPaint(
-              painter: _RingsPainter(palette.onWater, [..._touches]),
+              painter: _RingsPainter(
+                palette.onWater,
+                [..._touches],
+                [..._waves],
+              ),
             ),
           ),
           widget.child,
@@ -228,11 +250,17 @@ class _WaterPainter extends CustomPainter {
 }
 
 class _RingsPainter extends CustomPainter {
-  _RingsPainter(this.color, this.touches)
-    : super(repaint: Listenable.merge([for (final t in touches) t.time]));
+  _RingsPainter(this.color, this.touches, this.waves)
+    : super(
+        repaint: Listenable.merge([
+          for (final touch in touches) touch.time,
+          for (final wave in waves) wave.time,
+        ]),
+      );
 
   final Color color;
   final List<_Touch> touches;
+  final List<_Wave> waves;
 
   /// The strongest a ring gets. It keeps the text on water above 4.5 to 1 while
   /// a ring passes behind.
@@ -258,10 +286,21 @@ class _RingsPainter extends CustomPainter {
         );
       }
     }
+    for (final wave in waves) {
+      canvas.drawCircle(
+        wave.from.center,
+        wave.radius,
+        paint
+          ..strokeWidth = wave.width
+          ..color = color.withValues(alpha: _peak * wave.strength),
+      );
+    }
     canvas.restore();
   }
 
   @override
   bool shouldRepaint(_RingsPainter old) =>
-      old.color != color || !listEquals(old.touches, touches);
+      old.color != color ||
+      !listEquals(old.touches, touches) ||
+      !listEquals(old.waves, waves);
 }

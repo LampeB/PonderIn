@@ -59,6 +59,8 @@ class ElevenLabsSttEngine implements SttEngine {
     required void Function(SttHypothesis) onHypothesis,
     void Function()? onSessionEnd,
     void Function(SttSessionFailure)? onSessionFailure,
+    void Function()? onSpeechEnd,
+    void Function(double level)? onLevel,
   }) async =>
       supportsLanguage(langCode) &&
       await _service.startListening(

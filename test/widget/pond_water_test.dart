@@ -2,9 +2,9 @@
 // "Water and ripples"): the water of each theme, still at rest, and two rings
 // under the cards when the learner touches something.
 import 'dart:math' as math;
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -29,6 +29,7 @@ Widget _app({
   bool deep = false,
   VoidCallback? onTap,
   Widget? cardChild,
+  ValueListenable<double>? voice,
 }) => MaterialApp(
   theme: dark ? _dark : _light,
   home: MediaQuery(
@@ -47,8 +48,9 @@ Widget _app({
               child: PondWater(
                 deep: deep,
                 child: Center(
-                  child: PondTouch(
-                    child: GestureDetector(
+                  child: _spoken(
+                    voice,
+                    GestureDetector(
                       onTap: onTap,
                       child: Container(
                         key: _card,
@@ -68,6 +70,10 @@ Widget _app({
     ),
   ),
 );
+
+Widget _spoken(ValueListenable<double>? voice, Widget card) => voice == null
+    ? PondTouch(child: card)
+    : PondVoice(level: voice, child: card);
 
 /// The layer of the rings, above that of the water.
 Finder get _rings => find
@@ -417,6 +423,132 @@ void main() {
     }
     await tester.pump();
     expect(tester.binding.hasScheduledFrame, isFalse);
+  });
+
+  testWidgets('a voice sends waves from its element, stronger when it is '
+      'louder, and the water is still again after it', (tester) async {
+    final voice = ValueNotifier(0.0);
+    addTearDown(voice.dispose);
+    await tester.pumpWidget(_app(voice: voice));
+    await tester.pump(const Duration(seconds: 1));
+    _expectRings(0);
+
+    double stroke() {
+      late double width;
+      expect(
+        _rings,
+        paints..something((method, arguments) {
+          if (method != #drawCircle) return false;
+          expect(arguments[0], const Offset(200, 300));
+          expect(arguments[1] as double, greaterThanOrEqualTo(60));
+          width = (arguments[2] as Paint).strokeWidth;
+          return true;
+        }),
+      );
+      return width;
+    }
+
+    voice.value = .2;
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    _expectRings(1);
+    final quiet = stroke();
+    voice.value = 0;
+    await tester.pumpAndSettle();
+    _expectRings(0);
+
+    voice.value = 1;
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    _expectRings(1);
+    expect(stroke(), greaterThan(quiet));
+
+    voice.value = 0;
+    await tester.pumpAndSettle();
+    _expectRings(0);
+  });
+
+  testWidgets('a voice that stays as loud keeps sending waves', (tester) async {
+    final voice = ValueNotifier(0.0);
+    addTearDown(voice.dispose);
+    await tester.pumpWidget(_app(voice: voice));
+    voice.value = 1;
+    for (var i = 0; i < 8; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    _expectRings(3);
+    voice.value = 0;
+    await tester.pumpAndSettle();
+    _expectRings(0);
+  });
+
+  testWidgets('a long voice sends one wave after the other, never a full '
+      'water', (tester) async {
+    final voice = ValueNotifier(0.0);
+    addTearDown(voice.dispose);
+    await tester.pumpWidget(_app(voice: voice));
+    var most = 0;
+    for (var i = 0; i < 100; i++) {
+      voice.value = i.isEven ? .6 : .8;
+      await tester.pump(const Duration(milliseconds: 40));
+      var count = 0;
+      while (count < 20) {
+        try {
+          _expectRings(count);
+          break;
+        } on TestFailure {
+          count++;
+        }
+      }
+      most = math.max(most, count);
+    }
+    expect(most, inInclusiveRange(3, 8));
+    voice.value = 0;
+    await tester.pumpAndSettle();
+  });
+
+  for (final (name, reduceMotion, ripples) in [
+    ('reduced motion', true, true),
+    ('ripples turned off', false, false),
+  ]) {
+    testWidgets('$name: a voice sends no wave', (tester) async {
+      final voice = ValueNotifier(0.0);
+      addTearDown(voice.dispose);
+      await tester.pumpWidget(
+        _app(voice: voice, reduceMotion: reduceMotion, ripples: ripples),
+      );
+      voice.value = 1;
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      _expectRings(0);
+    });
+  }
+
+  testWidgets('text stays readable over the waves of a voice', (tester) async {
+    for (final (dark, palette) in [
+      (true, PondPalette.dark),
+      (false, PondPalette.light),
+    ]) {
+      final voice = ValueNotifier(0.0);
+      addTearDown(voice.dispose);
+      await tester.pumpWidget(_app(dark: dark, voice: voice));
+      for (var i = 0; i < 20; i++) {
+        voice.value = i.isEven ? 1 : .9;
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      final pixel = await _pixels(tester);
+      final seen = <Color>{};
+      for (var y = 345; y < 600; y++) {
+        seen.add(pixel(200, y));
+        expect(
+          _contrast(palette.onWater, pixel(200, y)),
+          greaterThanOrEqualTo(4.5),
+        );
+      }
+      expect(seen.length, greaterThan(3), reason: 'no wave crossed the line');
+      voice.value = 0;
+      await tester.pumpAndSettle();
+    }
   });
 
   testWidgets('a card that sends rings works on a screen without water', (

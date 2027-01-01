@@ -138,12 +138,17 @@ Four limits come out of the same computation:
   second 0.9 s after the first. They start from the centre and at the size of
   the touched element, and pass **under** the cards.
 - In the Path and the Pond, nearby lily pads sway slightly as the ring passes.
+- **The voice moves the water too** (Thomas, 1 January). In Aloud, while the
+  learner speaks, waves leave the microphone and pass under the cards, and the
+  round button swells like a membrane; both are stronger for a louder voice. In
+  silence, nothing moves.
 - Pale rings: `#F7F2DF` in dark, `#173A33` in light, partly transparent. A
   lesson's text sits on an opaque sheet, so no ring passes behind it.
 - No ripple when the system asks for reduced motion or when the "Ripples"
   setting in Me is off; other transitions become a simple fade under reduced
   motion.
-- Battery: no continuous animation, everything stops in the background or when
+- Battery: no continuous animation (the ring of the analysis, in Aloud, turns only
+  until the verdict), everything stops in the background or when
   the screen is hidden, `RepaintBoundary` around the water, no fragment shader.
 - In the code: `PondWater` (`lib/presentation/widgets/pond_water.dart`) goes
   behind a screen, whose Scaffold needs a transparent background, and
@@ -153,7 +158,12 @@ Four limits come out of the same computation:
   on water stays above 4.5 to 1 while one ring passes behind it. Labels and state
   colours, and the places where the rings of two touches overlap, can drop below
   it for a moment.
-  At most two touches have rings at once.
+  At most two touches have rings at once. The waves of a voice come from
+  `PondVoice` (`lib/presentation/widgets/pond_voice.dart`): about one every
+  0.3 s, 1.8 s each, up to 150 dp, never stronger than a ring. They follow the
+  same rules: none with reduced motion or with "Ripples" off. The button then
+  still shows the voice: under reduced motion it keeps its size and its halos get
+  stronger.
 
 ## Screens
 
@@ -169,7 +179,7 @@ Listes, Moi).
 | Lesson | One opaque sheet per part, examples that open on touch, a summary sheet |
 | Quiz | The stack: touch to turn, swipe right for "I knew it" (green), left for "to study" (brown, "Not yet" today), the word doubling the colour. The answer then shows for a moment in a banner under the stack. Listen button on both faces, for the visible side (CARD-09) |
 | Written quiz and exercises | No mock-up. The same stack for the typed quiz, where the card leaves after the answer is checked; the lesson exercises keep their formats on the same paper card |
-| Aloud | One card and a large microphone with three states: ready, listening, answer. Showing the answer and switching to the keyboard stay available |
+| Aloud | One card and a large microphone with four states: ready, listening (it follows the voice), analysing (a ring turns around it), answer. Showing the answer and switching to the keyboard stay available |
 | Hands-free | Readable from afar: one word, one state, one very large Pause button, with Repeat and Skip under it; paused, Resume and "Quit the session" |
 | Quiz summary | Score bar, words to study in full first, then the known ones. One button towards the missed words, in Dive |
 | Pond | Two ponds, chosen at the top: words (small pads, green with a tick when known, plain brown when to study) and grammar (large pads, open lotus when known, closed bud when to study). Touching a pad names it |
@@ -313,9 +323,10 @@ the repository) show the look and change no rule of the app by themselves:
     December; the mock-up said "End the session").
   - The word of Hands-free is at 56, beyond the type scale, as it was: it is read
     from afar. It gets smaller for a long word.
-  - Nothing pulses any more: the listening microphone has two still halos, and
-    the reading glow is gone. Only what measures moves: the bar of
-    the time left, the state of a speech engine, the download of its model.
+  - Nothing pulses by itself any more: the listening microphone has two halos,
+    still in silence, and the reading glow is gone. Only what measures moves: the
+    bar of the time left, the state of a speech engine, the download of its model
+    and, since 1 January, the level of the voice.
   - The keyboard that replaces the microphone is the field of the written quiz.
   - The two questions about the speech engines, before the session, kept their
     look until PR 13.

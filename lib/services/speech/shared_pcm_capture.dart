@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import '../../core/utils/pcm_segmenter.dart';
 import '../../core/utils/stt_debug_log.dart';
+import '../../core/utils/voice_level.dart';
 import 'pcm_microphone.dart';
 import 'stt_engine.dart';
 
@@ -34,11 +35,13 @@ abstract interface class PcmCaptureSource {
   /// Opens the mic. Returns null when it could not open (permission denied,
   /// mic busy). Opening a new window silences any previous one first.
   /// [onInterruption] reports an unexpected end of input. The caller must
-  /// close that session and wait for native release.
+  /// close that session and wait for native release. [onLevel] follows the
+  /// voice, from 0 to 1 (see [recordedVoiceLevel]).
   Future<PcmCaptureSession?> open({
     required void Function(bool inSpeech) onSpeechChange,
     required void Function(PcmSegment segment) onSegment,
     required void Function(Object error) onInterruption,
+    void Function(double level)? onLevel,
   });
 }
 
@@ -84,6 +87,7 @@ class SharedPcmCapture implements PcmCaptureSource {
     required void Function(bool inSpeech) onSpeechChange,
     required void Function(PcmSegment segment) onSegment,
     required void Function(Object error) onInterruption,
+    void Function(double level)? onLevel,
   }) async {
     final request = ++_request;
     bool cancelled() => _disposed || request != _request;
@@ -101,6 +105,7 @@ class SharedPcmCapture implements PcmCaptureSource {
       onSpeechChange,
       onSegment,
       onInterruption,
+      onLevel,
     );
     _current = session;
     final starting = session._starting = Future.sync(
@@ -165,6 +170,7 @@ class _Session implements PcmCaptureSession {
     this._onSpeechChange,
     this._onSegment,
     this._onInterruption,
+    this._onLevel,
   );
 
   final SharedPcmCapture _owner;
@@ -172,6 +178,7 @@ class _Session implements PcmCaptureSession {
   final void Function(bool) _onSpeechChange;
   final void Function(PcmSegment) _onSegment;
   final void Function(Object) _onInterruption;
+  final void Function(double)? _onLevel;
   StreamSubscription<Uint8List>? _sub;
   Future<Stream<Uint8List>>? _starting;
   Future<void>? _closing;
@@ -189,7 +196,16 @@ class _Session implements PcmCaptureSession {
 
   void _feed(Uint8List chunk) {
     if (_closedForInput) return;
+    final frames = _segmenter.framesRead;
     final segments = _segmenter.feed(chunk);
+    if (_segmenter.framesRead != frames) {
+      _onLevel?.call(
+        recordedVoiceLevel(
+          rms: _segmenter.lastRms,
+          noiseFloor: _segmenter.noiseFloor,
+        ),
+      );
+    }
     if (_segmenter.inSpeech != _wasInSpeech) {
       _wasInSpeech = _segmenter.inSpeech;
       if (_wasInSpeech) {

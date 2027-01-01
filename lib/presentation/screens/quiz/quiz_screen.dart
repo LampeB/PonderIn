@@ -128,6 +128,10 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
   /// chips (user feedback 2026-10-02: "je sais pas si ça écoute, si ça
   /// analyse, si ça envoie").
   SttRaceStatus? _sttStatus;
+
+  /// How loud the learner speaks now; 0 once the microphone closes or the
+  /// answer is analysed.
+  final _voiceLevel = ValueNotifier(0.0);
   bool _sttOnline = true;
 
   // Incremented every time _startListening is called; onListeningDone
@@ -267,6 +271,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
         ),
       );
     }
+    _voiceLevel.dispose();
     super.dispose();
   }
 
@@ -570,6 +575,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
 
   /// Abandons the listen attempt in progress (see [_activeRace]).
   bool _cancelActiveRace() {
+    _voiceLevel.value = 0;
     final race = _activeRace;
     race?.cancel();
     _activeRace = null;
@@ -1090,7 +1096,13 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
           barStarted = true;
           runBar();
         }
+        if (!micOpen || status.analyzing) _voiceLevel.value = 0;
         setState(() => _sttStatus = status);
+      },
+      onLevel: (level) {
+        if (!identical(_activeRace, race) || stale()) return;
+        if (_sttStatus?.analyzing ?? true) return;
+        _voiceLevel.value = level;
       },
       onMicClosedPending: () {
         if (!identical(_activeRace, race) || stale()) return;
@@ -1834,6 +1846,8 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
     quiz: s,
     typing: _voiceKbIndex == s.currentIndex,
     nextReview: _nextReviewText(s.scheduledDays),
+    attempt: _sttStatus,
+    voiceLevel: _voiceLevel,
     status: _speechStatus(s),
     onQuit: _quit,
     onSpeak: () => _startListening(card),

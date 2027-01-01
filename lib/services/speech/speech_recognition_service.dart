@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 
 import '../../core/utils/stt_debug_log.dart';
+import '../../core/utils/voice_level.dart';
 import '../../core/languages.dart';
 import 'stt_engine.dart';
 
@@ -24,12 +25,18 @@ abstract interface class SystemSpeechCapture {
   /// Whether the phone would listen offline to [langCode] once the learner
   /// adds it to Google voice typing. Known after [supportsOnDeviceRecognition].
   Future<bool> canAddOfflineLanguage(String langCode);
+
+  /// [onSpeechEnd]: the phone no longer listens, its result is still to come.
+  /// [onLevel] follows the voice, from 0 to 1 (see [phoneVoiceLevel]), on
+  /// Android only: our iOS bridge (AppDelegate.swift) sends no level.
   Future<bool> startListening({
     required String langCode,
     bool onDevice = false,
     required void Function(String primary, List<String> candidates) onResult,
     void Function(String primary, List<String> candidates)? onPartial,
     void Function(String message)? onSessionFailure,
+    void Function()? onSpeechEnd,
+    void Function(double level)? onLevel,
   });
   Future<void> stopListening();
   void dispose();
@@ -199,6 +206,7 @@ class SpeechRecognitionService implements SystemSpeechCapture {
   // normal "no speech recognised" result and is handled via onListeningDone).
   void Function(String)? onError;
   void Function(String)? _onSessionFailure;
+  void Function()? _onSpeechEnd;
 
   @override
   Future<bool> supportsOnDeviceRecognition({String? langCode}) =>
@@ -287,6 +295,9 @@ class SpeechRecognitionService implements SystemSpeechCapture {
         } else if (status == 'notListening') {
           // The microphone ended, but the final recognition may still arrive.
           _isListening = false;
+          final speechEnded = _sessionDone ? null : _onSpeechEnd;
+          _onSpeechEnd = null;
+          speechEnded?.call();
         } else if (status == 'done') {
           _isListening = false;
           if (!_sessionDone) {
@@ -315,6 +326,8 @@ class SpeechRecognitionService implements SystemSpeechCapture {
     required void Function(String primary, List<String> candidates) onResult,
     void Function(String primary, List<String> candidates)? onPartial,
     void Function(String message)? onSessionFailure,
+    void Function()? onSpeechEnd,
+    void Function(double level)? onLevel,
     // Quiz deadlines belong to SttRace, so speech_to_text never starts a
     // second, untracked Dart stop timer for the same microphone.
     Duration? pauseFor,
@@ -337,6 +350,7 @@ class SpeechRecognitionService implements SystemSpeechCapture {
     _nativeMayOwnMic = true;
     _sessionDone = false;
     _onSessionFailure = onSessionFailure;
+    _onSpeechEnd = onSpeechEnd;
     lastError = null;
     final localeId = Languages.speechLocaleFor(langCode);
     sttLog('[STT] startListening() localeId=$localeId');
@@ -356,6 +370,10 @@ class SpeechRecognitionService implements SystemSpeechCapture {
             if (generation != _listenGeneration) return;
             if (level < rmsMin) rmsMin = level;
             if (level > rmsMax) rmsMax = level;
+            // The other platforms measure on another scale.
+            if (defaultTargetPlatform == TargetPlatform.android) {
+              onLevel?.call(phoneVoiceLevel(decibels: level, quietest: rmsMin));
+            }
             // One line per second keeps the trace readable at 10+ events/s.
             final now = _clock();
             if (now.difference(rmsLastLogged).inMilliseconds >= 1000) {
@@ -427,6 +445,7 @@ class SpeechRecognitionService implements SystemSpeechCapture {
     _listenGeneration++;
     _sessionDone = true;
     _onSessionFailure = null;
+    _onSpeechEnd = null;
     if (!_nativeMayOwnMic) return Future.value();
     // A caller can time out while the underlying stop is still running.
     // Subsequent callers join that request until it really settles.

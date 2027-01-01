@@ -76,4 +76,15 @@ class SttRaceStatus {
 
   final SttPhase phase;
   final List<SttEngineStatus> engines;
+
+  /// The learner has answered and the verdict is on its way, even if the
+  /// microphone is still open in case they say something else.
+  bool get analyzing => switch (phase) {
+    SttPhase.analyzing || SttPhase.done => true,
+    _ when engines.any((engine) => engine.matched) => true,
+    SttPhase.listening => engines.any(
+      (engine) => engine.state == SttEngineState.working,
+    ),
+    SttPhase.starting || SttPhase.speaking => false,
+  };
 }

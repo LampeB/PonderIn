@@ -65,6 +65,7 @@ import 'package:ponderin/presentation/screens/lists/list_detail_screen.dart';
 import 'package:ponderin/presentation/widgets/mic_button.dart';
 import 'package:ponderin/presentation/widgets/pond_card.dart';
 import 'package:ponderin/presentation/widgets/pond_card_stack.dart';
+import 'package:ponderin/presentation/widgets/pond_water.dart';
 import 'package:ponderin/presentation/widgets/study/study_page.dart';
 import 'package:ponderin/presentation/widgets/study/study_verdict.dart';
 import 'package:ponderin/presentation/widgets/study/stt_status_strip.dart';
@@ -266,10 +267,15 @@ class _FakeCapture implements SharedPcmCapture {
     required void Function(bool) onSpeechChange,
     required void Function(PcmSegment) onSegment,
     required void Function(Object) onInterruption,
+    void Function(double level)? onLevel,
   }) async {
     opens++;
     if (!canOpen) return null;
-    final opened = session = _FakeCaptureSession(onSegment);
+    final opened = session = _FakeCaptureSession(
+      onSegment,
+      onSpeechChange,
+      onLevel,
+    );
     onOpen?.call(opened);
     return opened;
   }
@@ -313,9 +319,11 @@ class _StreamingMicrophone implements PcmMicrophone {
 }
 
 class _FakeCaptureSession implements PcmCaptureSession {
-  _FakeCaptureSession(this.onSegment);
+  _FakeCaptureSession(this.onSegment, this.onSpeechChange, this.onLevel);
 
   final void Function(PcmSegment) onSegment;
+  final void Function(bool) onSpeechChange;
+  final void Function(double)? onLevel;
   bool closed = false;
   Future<void>? pendingClose;
   Object? closeError;
@@ -5691,6 +5699,21 @@ void main() {
       return (voice, audio);
     }
 
+    testWidgets('once the phone no longer hears the learner, the answer is '
+        'analysed until the verdict', (tester) async {
+      final (voice, _) = await listening(tester);
+      expect(find.text('quiz.hf_analyzing'.tr()), findsNothing);
+      await voice.systemEvent('status', {'status': 'notListening'});
+      await tick(tester);
+      expect(find.text('quiz.hf_analyzing'.tr()), findsOneWidget);
+      await voice.systemFinalResult('고양이');
+      await tick(tester, times: 2);
+      expect(find.text('quiz.hf_analyzing'.tr()), findsNothing);
+      expect(find.text('quiz.feedback_correct'.tr()), findsOneWidget);
+      await unmountScreen(tester);
+      await tester.pump(const Duration(seconds: 8));
+    });
+
     testWidgets('Pause stops the open microphone and nothing relaunches it', (
       tester,
     ) async {
@@ -5862,6 +5885,116 @@ void main() {
         find.text('quiz.stt_listening'.tr(namedArgs: {'lang': 'lang.ko'.tr()})),
         findsOneWidget,
       );
+      await unmountScreen(tester);
+      await tester.pump(const Duration(seconds: 8));
+    });
+
+    final analyzing = find.byKey(const ValueKey(WidgetKeys.voiceAnalyzing));
+    final listening = find.byKey(const ValueKey(WidgetKeys.voiceListening));
+    double micWidth(WidgetTester tester) => tester
+        .getRect(
+          find.descendant(
+            of: find.byType(MicButton),
+            matching: find.byType(IconButton),
+          ),
+        )
+        .width;
+
+    Future<_VoiceHarness> speak(WidgetTester tester, String engine) async {
+      final voice = _VoiceHarness();
+      SharedPreferences.setMockInitialValues({
+        'settings_stt_engine_mode': engine,
+      });
+      await pump(
+        tester,
+        mode: QuizMode.voice,
+        words: [('chat', '고양이')],
+        voice: voice,
+      );
+      await tester.tap(find.byKey(const ValueKey(WidgetKeys.micButton)));
+      await tick(tester, times: 4);
+      return voice;
+    }
+
+    testWidgets('the phone recognizer: the microphone follows the voice, then '
+        'the answer is analysed until the verdict', (tester) async {
+      final voice = await speak(tester, 'system');
+      expect(voice.systemListens, 1);
+      final rest = micWidth(tester);
+      await voice.systemEvent('level', {'level': -2.0});
+      await tick(tester, times: 2);
+      expect(micWidth(tester), rest);
+      await voice.systemEvent('level', {'level': 9.0});
+      await tick(tester, times: 2);
+      expect(micWidth(tester), greaterThan(rest));
+      final water = find
+          .descendant(
+            of: find.byType(PondWater),
+            matching: find.byType(CustomPaint),
+          )
+          .at(1);
+      expect(water, paints..circle(), reason: 'the voice sends a wave');
+      expect(listening, findsOneWidget);
+      expect(analyzing, findsNothing);
+
+      await voice.systemEvent('status', {'status': 'notListening'});
+      await tick(tester, times: 2);
+      expect(micWidth(tester), rest);
+      expect(listening, findsNothing);
+      expect(tester.widget<Text>(analyzing).data, 'quiz.hf_analyzing'.tr());
+
+      await voice.systemFinalResult('고양이');
+      await tick(tester, times: 2);
+      expect(analyzing, findsNothing);
+      expect(find.text('quiz.feedback_correct'.tr()), findsOneWidget);
+      await unmountScreen(tester);
+      await tester.pump(const Duration(seconds: 8));
+    });
+
+    testWidgets('a recorded answer: heard, then analysed while the microphone '
+        'is still open, until the verdict', (tester) async {
+      final voice = await speak(tester, 'race');
+      final session = voice.capture.session!;
+      voice.whisper.pendingDecode = Completer<String?>();
+      expect(listening, findsOneWidget);
+      session.onLevel!(.8);
+      session.onSpeechChange(true);
+      await tick(tester, times: 2);
+      expect(tester.widget<Text>(listening).data, 'quiz.stt_hearing'.tr());
+      expect(micWidth(tester), greaterThan(96));
+
+      session.onSpeechChange(false);
+      session.answer();
+      await tick(tester, times: 2);
+      expect(session.closed, isFalse);
+      expect(analyzing, findsOneWidget);
+      expect(listening, findsNothing);
+      // A noise during the analysis sends no wave from the still microphone.
+      await tick(tester, times: 8);
+      session.onLevel!(.8);
+      await tick(tester, times: 2);
+      expect(micWidth(tester), 96);
+      expect(
+        find
+            .descendant(
+              of: find.byType(PondWater),
+              matching: find.byType(CustomPaint),
+            )
+            .at(1),
+        // The rings of the tap on the microphone are thinner.
+        isNot(
+          paints..something(
+            (method, arguments) =>
+                method == #drawCircle &&
+                (arguments[2] as Paint).strokeWidth > 1.5,
+          ),
+        ),
+      );
+
+      voice.whisper.pendingDecode!.complete('고양이');
+      await tick(tester, times: 2);
+      expect(analyzing, findsNothing);
+      expect(find.text('quiz.feedback_correct'.tr()), findsOneWidget);
       await unmountScreen(tester);
       await tester.pump(const Duration(seconds: 8));
     });

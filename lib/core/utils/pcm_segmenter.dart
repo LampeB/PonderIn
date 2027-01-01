@@ -59,6 +59,8 @@ class PcmSegmenter {
   final _speech = BytesBuilder(copy: true);
 
   double _noiseFloor = 0;
+  double _lastRms = 0;
+  int _framesRead = 0;
   bool _floorSeeded = false;
   bool _inSpeech = false;
   int _speechFrames = 0;
@@ -73,6 +75,12 @@ class PcmSegmenter {
 
   /// Current adaptive noise floor (RMS) — exposed for telemetry.
   double get noiseFloor => _noiseFloor;
+
+  /// Strength (RMS) of the last whole frame.
+  double get lastRms => _lastRms;
+
+  /// How many whole frames were read so far.
+  int get framesRead => _framesRead;
   bool get inSpeech => _inSpeech;
 
   static double frameRms(Uint8List frame) {
@@ -106,7 +114,8 @@ class PcmSegmenter {
   }
 
   PcmSegment? _processFrame(Uint8List frame) {
-    final rms = frameRms(frame);
+    final rms = _lastRms = frameRms(frame);
+    _framesRead++;
 
     if (!_floorSeeded) {
       _noiseFloor = rms;
