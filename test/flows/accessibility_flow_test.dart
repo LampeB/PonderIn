@@ -87,7 +87,7 @@ void main() {
         await tapFlow(tester, byFlowKey(WidgetKeys.navTab(tab)));
         await settleFlow(tester);
         if (tab == 'path') {
-          // A locked lesson shows the bars that open its lists (UI-06).
+          // A locked lesson shows the rows that open its lists (UI-06).
           expect(
             byFlowKey(WidgetKeys.grammarPrerequisiteList('starter-greetings')),
             findsWidgets,

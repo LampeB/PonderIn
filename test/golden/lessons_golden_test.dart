@@ -102,6 +102,13 @@ void main() {
       await camera.launch();
       await tapFlow(tester, byFlowKey(WidgetKeys.navTab('path')));
       await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenPath));
+      // No word is known yet: the first lesson is closed.
+      await camera.shot(
+        '16-path-closed',
+        ready: byFlowKey(
+          WidgetKeys.grammarRuleClosedLesson('particule-theme-eun-neun'),
+        ),
+      );
       // The route draws its exercises at random: open the screen with a seed.
       unawaited(
         Navigator.of(tester.element(byFlowKey(WidgetKeys.screenPath))).push(

@@ -125,7 +125,8 @@ void main() {
         return (greetings, copy, topic);
       }))!;
       expect(status.availability, RuleAvailability.unlocked);
-      expect(status.unlockFraction, closeTo(15 / 18, 0.0001));
+      expect(status.prerequisiteTotal!.known, 15);
+      expect(status.prerequisiteTotal!.total, 18);
       expect(status.enoughWords, isFalse);
 
       final router = GoRouter(

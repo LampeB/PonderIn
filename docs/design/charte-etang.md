@@ -174,7 +174,7 @@ Listes, Moi).
 | --- | --- |
 | Today | One large card: number of cards waiting, list, duration, one button that starts the session **in one tap** with the last mode used, and "Change". Then the current lesson as a quiet card with its progress, and "Other activity" as a row. The language pair and the streak in the header, one plain line at the bottom ("You know N words out of M"). No statistics block |
 | Prepare a session | Opened by "Change" or "Other activity". One screen, filled with the last choices: list, mode, number of cards, direction |
-| Path | A winding path of lily pads, one per lesson, grouped by level; opens on the current lesson, whose card is open beside its pad. Touching another pad moves the card. When the learner studies Korean, the Level 0 groups are the first pads: optional, in any order. The hangul table is always at hand |
+| Path | A winding path of lily pads, one per lesson, grouped by level; opens on the current lesson, whose card is open beside its pad. Touching another pad moves the card. A locked lesson shows its button greyed, then the vocabulary to learn first. When the learner studies Korean, the Level 0 groups are the first pads: optional, in any order. The hangul table is always at hand |
 | Hangul exercise | One very large letter, four answers, then the verdict in words with the right reading. The other formats of [Level 0](map/niveau-0.md) keep their rules, in the same look |
 | Lesson | One opaque sheet per part, examples that open on touch, a summary sheet |
 | Quiz | The stack: touch to turn, swipe right for "I knew it" (green), left for "to study" (brown, "Not yet" today), the word doubling the colour. The answer then shows for a moment in a banner under the stack. Listen button on both faces, for the visible side (CARD-09) |
@@ -250,8 +250,14 @@ the repository) show the look and change no rule of the app by themselves:
   - The Path is the third tab, at `/path`; a lesson and a hangul group keep their
     addresses. The order of the tabs does not change yet.
   - A lesson still opens on its **prerequisite lists** (80 % overall, 70 % per
-    list, [lessons flow](map/grammar-flow.md)): the closed card names the missing
-    list, not "after lesson 3" as in the mock-up.
+    list, [lessons flow](map/grammar-flow.md)): the closed card names its
+    lists, not "after lesson 3" as in the mock-up.
+  - The card of a locked lesson (Thomas, 1 January): its button is there, greyed
+    with a lock, then "To open the lesson, learn this vocabulary first". Each list
+    is a framed row that opens it, with a **ring**, the words known and how many it
+    takes (14 of 20, or 16 when the lesson needs one list only), then a tick once
+    there are enough. Several lists add their total. The **bar** is kept for the
+    progress of an open lesson, so the two never look alike.
   - Four states, each with a sign besides its colour and a word for screen
     readers: learnt (filled, tick), started (filled, number), ready (full outline,
     number), closed (dashed outline, number).

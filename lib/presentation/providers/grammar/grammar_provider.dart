@@ -170,16 +170,15 @@ class RuleStatus {
   final int correct;
 
   /// Known-fraction per prerequisite token (0–1, `known/total` on the
-  /// graduated bar), for the unlock progress bars. Lists the user doesn't
+  /// graduated bar), for the vocabulary of a locked lesson. Lists the user doesn't
   /// have yet report 0. Keys are the rule's prerequisite tokens (seed list
   /// ids, or display names for legacy content).
   final Map<String, double> prereqProgress;
 
-  /// Total words per prerequisite token. Used to calculate the weighted
-  /// overall progress shown to the learner.
+  /// Total words per prerequisite token.
   final Map<String, int> prereqTotals;
 
-  /// Prerequisite token → display name of the matched list, for the bars.
+  /// Prerequisite token → display name of the matched list.
   final Map<String, String> prereqNames;
 
   /// Prerequisite token → local list id, used to open the exact vocabulary
@@ -189,20 +188,25 @@ class RuleStatus {
   /// Prerequisite token → source language of the list behind [prereqNames].
   final Map<String, String> prereqSources;
 
-  /// Overall unlock progress weighted by prerequisite-list size (0–1); 1.0
-  /// when there are no prerequisites. An unknown list reads as 0 instead of
-  /// letting the visible percentage imply that the lesson is nearly ready.
-  double get unlockFraction {
-    if (rule.prerequisiteLists.isEmpty) return 1;
-    var known = 0.0;
-    var total = 0;
-    for (final name in rule.prerequisiteLists) {
-      final listTotal = prereqTotals[name] ?? 0;
-      if (listTotal <= 0) return 0;
-      known += (prereqProgress[name] ?? 0) * listTotal;
-      total += listTotal;
-    }
-    return total == 0 ? 0 : known / total;
+  /// Words known and expected in one prerequisite list; none when the learner
+  /// does not have it.
+  PrerequisiteProgress prerequisite(String token) {
+    final total = prereqTotals[token] ?? 0;
+    return PrerequisiteProgress(
+      known: ((prereqProgress[token] ?? 0) * total).round(),
+      total: total,
+    );
+  }
+
+  /// The prerequisite lists counted together, as the unlock does; null while
+  /// one of them has no word, since no total would open the lesson.
+  PrerequisiteProgress? get prerequisiteTotal {
+    final lists = rule.prerequisiteLists.map(prerequisite);
+    if (lists.any((list) => list.total == 0)) return null;
+    return PrerequisiteProgress(
+      known: lists.fold(0, (sum, list) => sum + list.known),
+      total: lists.fold(0, (sum, list) => sum + list.total),
+    );
   }
 }
 
@@ -321,7 +325,7 @@ final grammarQuizPreparationProvider =
     });
 
 /// Availability and exercise generation consume exactly the same vocabulary.
-/// Resolve the same prerequisite copies used by the lesson's unlock bars.
+/// Resolve the same prerequisite copies as the vocabulary of a locked lesson.
 final ruleDrillWordsProvider = FutureProvider.autoDispose
     .family<List<DrillWord>, ({String ruleId, String targetLang})>((
       ref,
