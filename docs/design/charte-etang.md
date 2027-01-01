@@ -250,12 +250,12 @@ the repository) show the look and change no rule of the app by themselves:
   - The Path is the third tab, at `/path`; a lesson and a hangul group keep their
     addresses. The order of the tabs does not change yet.
   - A lesson still opens on its **prerequisite lists** (80 % overall, 70 % per
-    list, [lessons flow](map/grammar-flow.md)): the closed card names the missing
-    list, not "after lesson 3" as in the mock-up.
+    list, [lessons flow](map/grammar-flow.md)): the closed card names its
+    lists, not "after lesson 3" as in the mock-up.
   - The card of a locked lesson (Thomas, 1 January): its button is there, greyed
     with a lock, then "To open the lesson, learn this vocabulary first". Each list
     is a framed row that opens it, with a **ring**, the words known and how many it
-    takes (14 of 20, or 16 when the lesson needs one list only), and a tick once
+    takes (14 of 20, or 16 when the lesson needs one list only), then a tick once
     there are enough. Several lists add their total. The **bar** is kept for the
     progress of an open lesson, so the two never look alike.
   - Four states, each with a sign besides its colour and a word for screen
