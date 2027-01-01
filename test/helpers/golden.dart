@@ -6,8 +6,10 @@
 // Linux is the only reference: the captures are written on Linux (the
 // "Golden captures" workflow started by hand with "update", or a Linux machine), and the golden tests run only
 // when asked for (`flutter test --tags golden`), see dart_test.yaml.
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart' show listEquals;
@@ -40,6 +42,11 @@ enum GoldenSize {
 
   final Size logical;
 }
+
+/// A capture keeps one colour level out of this many on each channel. The
+/// water of the pond is a gradient: with all its shades, a PNG weighs over
+/// three times more.
+const _colourStep = 8;
 
 /// One golden test: the screen size and the theme it captures.
 class GoldenCamera {
@@ -127,7 +134,8 @@ class GoldenCamera {
     // A blinking text cursor never settles: the capture shows the field
     // with what is typed, without the focus.
     FocusManager.instance.primaryFocus?.unfocus();
-    await _settle(screen, ready, loadingBehind);
+    final image = await _settle(screen, ready, loadingBehind);
+    addTearDown(image.dispose);
     final downloads = [
       for (final request in flowRequests)
         if (request.host == 'fonts.gstatic.com') request,
@@ -138,7 +146,7 @@ class GoldenCamera {
       reason: 'every font of $screen ships with the app',
     );
     await expectLater(
-      find.byType(EasyLocalization),
+      image,
       matchesGoldenFile('goldens/$screen/${size.name}_${theme.name}.png'),
     );
   }
@@ -146,8 +154,13 @@ class GoldenCamera {
   /// Waits until the screen is ready and stops changing: [ready] still
   /// found, no loading text or spinner of the app on screen, and three
   /// identical images in a row (the app's real work, Drift, asset loads and
-  /// fonts, ends after a varying number of frames).
-  Future<void> _settle(String screen, Finder ready, bool loadingBehind) async {
+  /// fonts, ends after a varying number of frames). Returns that image, with
+  /// fewer colours ([_fewerColours]).
+  Future<ui.Image> _settle(
+    String screen,
+    Finder ready,
+    bool loadingBehind,
+  ) async {
     final root = find.byType(EasyLocalization);
     final loading = find.byWidgetPredicate(
       (widget) =>
@@ -166,14 +179,19 @@ class GoldenCamera {
         same = 0;
         continue;
       }
-      final pixels = await tester.runAsync(() async {
+      final (pixels, width, height) = (await tester.runAsync(() async {
         final image = await captureImage(root.evaluate().single);
         final data = await image.toByteData();
+        final (width, height) = (image.width, image.height);
         image.dispose();
-        return data!.buffer.asUint8List();
-      });
+        return (data!.buffer.asUint8List(), width, height);
+      }))!;
       same = previous != null && listEquals(previous, pixels) ? same + 1 : 0;
-      if (same == 2) return;
+      if (same == 2) {
+        return (await tester.runAsync(
+          () => _fewerColours(pixels, width, height),
+        ))!;
+      }
       previous = pixels;
     }
     fail(
@@ -181,6 +199,26 @@ class GoldenCamera {
       'an endless animation',
     );
   }
+}
+
+/// The image of [pixels] (RGBA, opaque) with each red, green and blue level
+/// rounded to the nearest multiple of [_colourStep].
+Future<ui.Image> _fewerColours(Uint8List pixels, int width, int height) {
+  final rounded = Uint8List.fromList(pixels);
+  for (var i = 0; i < rounded.length; i++) {
+    if (i % 4 == 3) continue; // opacity
+    final level = (rounded[i] + _colourStep ~/ 2) ~/ _colourStep * _colourStep;
+    rounded[i] = level > 255 ? 255 : level;
+  }
+  final image = Completer<ui.Image>();
+  ui.decodeImageFromPixels(
+    rounded,
+    width,
+    height,
+    ui.PixelFormat.rgba8888,
+    image.complete,
+  );
+  return image.future;
 }
 
 /// The app's loading texts in every interface language (translation keys

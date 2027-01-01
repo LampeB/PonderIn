@@ -100,7 +100,7 @@ delivers the missing layers and measurements one PR at a time.
 | 3 | **Data** (`D`) | a repository or DAO against a real **in-memory SQLite**, with a fake remote | host | `test/integration/` | every PR | 90 % of `lib/data` lines (without generated code and Drift tables) | global floor; per feature displayed (`tool/feature_line_coverage.py`), blocking once the gaps are closed |
 | 4 | **Flow** (`F`) | the whole app on the host, without device or network, across several screens | host | `test/flows/` | every PR | 100 % of the V1 journeys have a Flow test | no CI check; review rule: the journeys in [the tests README](README.md#flow-layer) keep their test |
 | 5 | **Device E2E** (`E`) | a real journey on an emulator, offline for V1 | device/emulator | `patrol_test/` | Android nightly + on demand; iOS weekly (proposed, to discuss with lot E of the [behaviour plan](../plans/2026-12-02-tests-by-behaviour.md)) | 100 % of the 2–3 critical journeys, green three nights in a row | 8 suites with no account, and the offline suite (§2.10): [E2E suites of V1](../nightly-e2e.md) |
-| 6 | **Golden** (`G`) | every screen of the V1 journeys matches a reference capture, at 3 screen sizes, light and dark | host (Linux only) | `test/golden/` | PRs that touch the app, its assets or the golden tests, nightly, and on demand (`golden.yml`) | 100 % of the V1 journey screens × 3 sizes × 2 themes (set on 2 December) | 42 screens, 252 captures, every feature of the catalogue; dialogs not captured yet (§5.1) |
+| 6 | **Golden** (`G`) | every screen of the V1 journeys matches a reference capture, at 3 screen sizes, light and dark | host (Linux only) | `test/golden/` | PRs that touch the app, its assets or the golden tests, nightly, and on demand (`golden.yml`) | 100 % of the V1 journey screens × 3 sizes × 2 themes (set on 2 December) | 44 screens, 264 captures, every feature of the catalogue; dialogs not captured yet (§5.1) |
 
 Global line-coverage floor (U + W + D + F): **90 %**, enforced today by
 `tool/check-coverage.ps1`.
@@ -585,6 +585,12 @@ features, as an E2E does. Helpers: `test/helpers/golden.dart`.
   capture complements the Widget tests of the screen and never replaces
   them. The verdict screens of the Write mode fill the screen with one
   colour in both themes: their light and dark captures are the same.
+- **Fewer colours.** Each red, green and blue level of a capture, saved or
+  compared, is rounded to the nearest multiple of 8 (`test/helpers/golden.dart`).
+  The pond's water is a gradient, which a PNG compresses badly: with all its
+  shades the captures weighed 125 MB, with these 36 MB. The water shows faint
+  bands in the captures, never in the app. A colour that changes by less than
+  8 levels out of 255 can pass: check an exact colour in a Unit or Widget test.
 - **Updating.** An intended visual change: run the workflow with *update* on
   the PR's branch, download the captures, check the differences in the PR
   (GitHub shows them side by side) and commit them with the change.
