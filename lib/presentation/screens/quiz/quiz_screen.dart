@@ -128,6 +128,10 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
   /// chips (user feedback 2026-10-02: "je sais pas si ça écoute, si ça
   /// analyse, si ça envoie").
   SttRaceStatus? _sttStatus;
+
+  /// How loud the learner speaks now; 0 once the microphone closes or the
+  /// answer is analysed.
+  final _voiceLevel = ValueNotifier(0.0);
   bool _sttOnline = true;
 
   // Incremented every time _startListening is called; onListeningDone
@@ -568,10 +572,6 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
       if (_listenStartInFlight == token) _listenStartInFlight = null;
     }
   }
-
-  /// How loud the learner speaks now; 0 once the microphone closes or the
-  /// answer is analysed.
-  final _voiceLevel = ValueNotifier(0.0);
 
   /// Abandons the listen attempt in progress (see [_activeRace]).
   bool _cancelActiveRace() {

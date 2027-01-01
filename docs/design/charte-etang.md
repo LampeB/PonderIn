@@ -147,7 +147,8 @@ Four limits come out of the same computation:
 - No ripple when the system asks for reduced motion or when the "Ripples"
   setting in Me is off; other transitions become a simple fade under reduced
   motion.
-- Battery: no continuous animation, everything stops in the background or when
+- Battery: no continuous animation (the ring of the analysis, in Aloud, turns only
+  until the verdict), everything stops in the background or when
   the screen is hidden, `RepaintBoundary` around the water, no fragment shader.
 - In the code: `PondWater` (`lib/presentation/widgets/pond_water.dart`) goes
   behind a screen, whose Scaffold needs a transparent background, and
@@ -158,8 +159,8 @@ Four limits come out of the same computation:
   colours, and the places where the rings of two touches overlap, can drop below
   it for a moment.
   At most two touches have rings at once. The waves of a voice come from
-  `PondVoice` (`lib/presentation/widgets/pond_voice.dart`): one every 0.3 s at
-  most, 1.8 s each, up to 150 dp, never stronger than a ring. They follow the
+  `PondVoice` (`lib/presentation/widgets/pond_voice.dart`): about one every
+  0.3 s, 1.8 s each, up to 150 dp, never stronger than a ring. They follow the
   same rules: none with reduced motion or with "Ripples" off. The button then
   still shows the voice: under reduced motion it keeps its size and its halos get
   stronger.

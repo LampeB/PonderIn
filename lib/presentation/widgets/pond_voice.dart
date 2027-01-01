@@ -15,10 +15,16 @@ class PondVoice extends StatefulWidget {
   State<PondVoice> createState() => _PondVoiceState();
 }
 
-class _PondVoiceState extends State<PondVoice> {
+class _PondVoiceState extends State<PondVoice>
+    with SingleTickerProviderStateMixin {
+  /// Runs only while a voice is heard: a level that does not change still
+  /// sends its waves.
+  late final Ticker _speaking;
+
   @override
   void initState() {
     super.initState();
+    _speaking = createTicker((_) => _send());
     widget.level.addListener(_hear);
   }
 
@@ -32,17 +38,20 @@ class _PondVoiceState extends State<PondVoice> {
   @override
   void dispose() {
     widget.level.removeListener(_hear);
+    _speaking.dispose();
     super.dispose();
   }
 
   void _hear() {
-    final level = widget.level.value;
-    if (level <= 0) return;
-    context.findAncestorStateOfType<_PondWaterState>()?._speak(
-      context.findRenderObject()! as RenderBox,
-      level,
-    );
+    final heard = widget.level.value > 0;
+    if (heard == _speaking.isActive) return;
+    heard ? _speaking.start() : _speaking.stop();
   }
+
+  void _send() => context.findAncestorStateOfType<_PondWaterState>()?._speak(
+    context.findRenderObject()! as RenderBox,
+    widget.level.value,
+  );
 
   @override
   Widget build(BuildContext context) => widget.child;

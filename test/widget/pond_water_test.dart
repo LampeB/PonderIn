@@ -453,7 +453,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     _expectRings(1);
     final quiet = stroke();
-    await tester.pump(const Duration(seconds: 3));
+    voice.value = 0;
+    await tester.pumpAndSettle();
     _expectRings(0);
 
     voice.value = 1;
@@ -462,6 +463,20 @@ void main() {
     _expectRings(1);
     expect(stroke(), greaterThan(quiet));
 
+    voice.value = 0;
+    await tester.pumpAndSettle();
+    _expectRings(0);
+  });
+
+  testWidgets('a voice that stays as loud keeps sending waves', (tester) async {
+    final voice = ValueNotifier(0.0);
+    addTearDown(voice.dispose);
+    await tester.pumpWidget(_app(voice: voice));
+    voice.value = 1;
+    for (var i = 0; i < 8; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    _expectRings(3);
     voice.value = 0;
     await tester.pumpAndSettle();
     _expectRings(0);

@@ -5699,6 +5699,21 @@ void main() {
       return (voice, audio);
     }
 
+    testWidgets('once the phone no longer hears the learner, the answer is '
+        'analysed until the verdict', (tester) async {
+      final (voice, _) = await listening(tester);
+      expect(find.text('quiz.hf_analyzing'.tr()), findsNothing);
+      await voice.systemEvent('status', {'status': 'notListening'});
+      await tick(tester);
+      expect(find.text('quiz.hf_analyzing'.tr()), findsOneWidget);
+      await voice.systemFinalResult('고양이');
+      await tick(tester, times: 2);
+      expect(find.text('quiz.hf_analyzing'.tr()), findsNothing);
+      expect(find.text('quiz.feedback_correct'.tr()), findsOneWidget);
+      await unmountScreen(tester);
+      await tester.pump(const Duration(seconds: 8));
+    });
+
     testWidgets('Pause stops the open microphone and nothing relaunches it', (
       tester,
     ) async {
