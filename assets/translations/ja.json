@@ -470,6 +470,8 @@
   "pond.words_known": "覚えた単語：{count}",
   "pond.rules_known": "覚えた文法：{count}",
   "pond.to_study": "学習する：{count}",
+  "pond.words_explained": "葉っぱ1枚が単語1つです。覚えると緑色になります。",
+  "pond.rules_explained": "葉っぱ1枚が文法1つです。レッスンを学ぶと緑色になります。",
   "pond.touch_word": "葉をタップすると単語が見えます。",
   "pond.touch_rule": "葉をタップすると文法が見えます。",
   "pond.rule_known": "覚えた",

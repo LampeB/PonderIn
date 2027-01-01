@@ -20,8 +20,8 @@ import '../../widgets/scroll_affordance.dart';
 import 'pond_pads.dart';
 
 /// The Pond (docs/design/charte-etang.md): one leaf per word of the current
-/// language pair, or per grammar rule of the language studied. Touching a leaf
-/// names it on the card at the bottom.
+/// language pair, under the name of its list, or per grammar rule of the
+/// language studied. Touching a leaf names it on the card at the bottom.
 class PondScreen extends ConsumerStatefulWidget {
   const PondScreen({super.key});
 
@@ -38,6 +38,10 @@ typedef _Leaf = ({
   String state,
   String? where,
 });
+
+/// The leaves that follow each other in the pond: those of one list, or every
+/// rule.
+typedef _Group = ({String? name, int start, List<_Leaf> leaves});
 
 class _PondScreenState extends ConsumerState<PondScreen> {
   var _kind = PadKind.word;
@@ -65,13 +69,18 @@ class _PondScreenState extends ConsumerState<PondScreen> {
     final AsyncValue<List<Object>> read = words
         ? ref.watch(pondWordsProvider(pair))
         : ref.watch(ruleStatusesProvider(pair.$2));
-    final leaves = switch (read.valueOrNull) {
-      final List<PondWord> words => [for (final word in words) _word(word)],
-      final List<RuleStatus> rules => [
-        for (final (i, rule) in rules.indexed) _rule(i, rule),
+    final groups = switch (read.valueOrNull) {
+      final List<PondWord> words => _lists(words),
+      final List<RuleStatus> rules => <_Group>[
+        (
+          name: null,
+          start: 0,
+          leaves: [for (final (i, rule) in rules.indexed) _rule(i, rule)],
+        ),
       ],
       _ => null,
     };
+    final leaves = groups?.expand((group) => group.leaves).toList();
     final touched = leaves
         ?.where((leaf) => leaf.id == _touched[_kind])
         .firstOrNull;
@@ -134,16 +143,29 @@ class _PondScreenState extends ConsumerState<PondScreen> {
                           ),
                         )
                       else
-                        SliverGrid.builder(
-                          // Every cell is a target of 48 or more.
-                          gridDelegate:
-                              SliverGridDelegateWithMaxCrossAxisExtent(
-                                maxCrossAxisExtent: words ? 60 : 130,
-                                mainAxisExtent: words ? 54 : 112,
+                        for (final group in groups!) ...[
+                          if (group.name case final name?)
+                            SliverToBoxAdapter(
+                              child: _ListName(
+                                name: name,
+                                known: group.leaves
+                                    .where((leaf) => leaf.known)
+                                    .length,
+                                total: group.leaves.length,
                               ),
-                          itemCount: leaves.length,
-                          itemBuilder: (_, i) => _pad(i, leaves[i], touched),
-                        ),
+                            ),
+                          SliverGrid.builder(
+                            // Every cell is a target of 48 or more.
+                            gridDelegate:
+                                SliverGridDelegateWithMaxCrossAxisExtent(
+                                  maxCrossAxisExtent: words ? 60 : 130,
+                                  mainAxisExtent: words ? 54 : 112,
+                                ),
+                            itemCount: group.leaves.length,
+                            itemBuilder: (_, i) =>
+                                _pad(group.start + i, group.leaves[i], touched),
+                          ),
+                        ],
                     ],
                   ),
                 ),
@@ -178,6 +200,20 @@ class _PondScreenState extends ConsumerState<PondScreen> {
       onTap: () => _touch(context, leaf.id),
     ),
   );
+
+  /// The words come list by list. Two lists can have the same name.
+  List<_Group> _lists(List<PondWord> words) {
+    final groups = <_Group>[];
+    String? list;
+    for (final (i, word) in words.indexed) {
+      if (word.listId != list) {
+        list = word.listId;
+        groups.add((name: word.listName, start: i, leaves: []));
+      }
+      groups.last.leaves.add(_word(word));
+    }
+    return groups;
+  }
 
   _Leaf _word(PondWord word) => (
     id: word.id,
@@ -296,6 +332,11 @@ class _Header extends StatelessWidget {
           ),
           if (known != null && total > 0) ...[
             const SizedBox(height: 12),
+            Text(
+              (words ? 'pond.words_explained' : 'pond.rules_explained').tr(),
+              style: PondText.body.copyWith(color: palette.onWater),
+            ),
+            const SizedBox(height: 8),
             Wrap(
               spacing: 24,
               runSpacing: 4,
@@ -310,6 +351,48 @@ class _Header extends StatelessWidget {
             ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+/// The name of a list above its leaves, and how many of its words are known.
+class _ListName extends StatelessWidget {
+  const _ListName({
+    required this.name,
+    required this.known,
+    required this.total,
+  });
+
+  final String name;
+  final int known, total;
+
+  @override
+  Widget build(BuildContext context) {
+    final onWater = PondPalette.of(context).onWater;
+    return Padding(
+      padding: const EdgeInsets.only(top: 12, bottom: 4),
+      child: MergeSemantics(
+        child: Semantics(
+          header: true,
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 12,
+            children: [
+              Text(name, style: PondText.button.copyWith(color: onWater)),
+              Text(
+                (known == 1 ? 'lists.known_of_one' : 'lists.known_of').tr(
+                  namedArgs: {
+                    'known': formatCount(context, known),
+                    'total': formatCount(context, total),
+                  },
+                ),
+                style: PondText.caption.copyWith(color: onWater),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

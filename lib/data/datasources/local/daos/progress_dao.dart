@@ -33,6 +33,7 @@ typedef ListProgress = ({int known, int total, bool started});
 /// it has none, and the first review date of its cards.
 typedef PondWord = ({
   String id,
+  String listId,
   String listName,
   String? base,
   String? target,
@@ -977,7 +978,7 @@ class ProgressDao extends DatabaseAccessor<AppDatabase>
        ORDER BY v.position, v.rowid LIMIT 1)''';
     return customSelect(
           '''
-    SELECT c.id, l.name AS list_name, $_knownWord AS known,
+    SELECT c.id, c.list_id, l.name AS list_name, $_knownWord AS known,
       ${wordIn('l.lang_a')} AS base, ${wordIn('l.lang_b')} AS target,
       (SELECT MIN(p.next_review) FROM word_variants v
        CROSS JOIN variant_progress p ON p.variant_id = v.id
@@ -999,6 +1000,7 @@ class ProgressDao extends DatabaseAccessor<AppDatabase>
             for (final row in rows)
               (
                 id: row.read<String>('id'),
+                listId: row.read<String>('list_id'),
                 listName: row.read<String>('list_name'),
                 base: row.readNullable<String>('base'),
                 target: row.readNullable<String>('target'),

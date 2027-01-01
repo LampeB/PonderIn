@@ -29,9 +29,12 @@ PondWord _word(
   String target, {
   bool known = false,
   DateTime? next,
+  String listId = 'animals',
+  String listName = 'Animaux',
 }) => (
   id: base,
-  listName: 'Animaux',
+  listId: listId,
+  listName: listName,
   base: base,
   target: target,
   known: known,
@@ -118,6 +121,68 @@ void main() {
     expect(find.text('Connus : 3'), findsOneWidget);
     expect(find.text('À étudier : 1'), findsOneWidget);
     expect(find.text('FR → KO'), findsOneWidget);
+  });
+
+  testWidgets(
+    'the leaves of each list lie under its name and its known words',
+    (tester) async {
+      final semantics = tester.ensureSemantics();
+      // Two lists can have the same name.
+      await open(
+        tester,
+        read: () => Stream.value([
+          ...words,
+          _word('pain', '빵', listId: 'a', listName: 'Au marché', known: true),
+          _word('eau', '물', listId: 'a', listName: 'Au marché'),
+          _word('lait', '우유', listId: 'b', listName: 'Au marché'),
+        ]),
+      );
+      final names = find.textContaining(RegExp(r'^(Animaux|Au marché)$'));
+      expect(
+        [for (final text in tester.widgetList<Text>(names)) text.data],
+        ['Animaux', 'Au marché', 'Au marché'],
+      );
+      for (final (i, (said, leaves)) in [
+        ('Animaux\n3 connus sur 4', ['chat', 'chien', 'oiseau', 'cheval']),
+        ('Au marché\n1 connu sur 2', ['pain', 'eau']),
+        ('Au marché\n0 connus sur 1', ['lait']),
+      ].indexed) {
+        expect(
+          tester.getSemantics(names.at(i)),
+          isSemantics(label: said, isHeader: true),
+        );
+        final next = i == 2
+            ? double.infinity
+            : tester.getRect(names.at(i + 1)).top;
+        for (final leaf in leaves) {
+          final rect = tester.getRect(pad(leaf));
+          expect(rect.top, greaterThan(tester.getRect(names.at(i)).bottom));
+          expect(rect.bottom, lessThan(next), reason: leaf);
+        }
+      }
+      semantics.dispose();
+    },
+  );
+
+  testWidgets('each pond says what a leaf is and when it turns green', (
+    tester,
+  ) async {
+    await open(tester);
+    expect(
+      find.text(
+        'Une feuille = un mot. Elle devient verte quand tu le connais.',
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(byKey(WidgetKeys.pondRules));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'Une feuille = une règle. Elle devient verte quand tu as appris sa '
+        'leçon.',
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('touching a leaf names its word, its state, its next review and '
@@ -406,7 +471,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(cutTexts(screen), isEmpty);
       // Down to the leaves, under the title and the figures.
-      await tester.drag(find.byType(CustomScrollView), const Offset(0, -300));
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -500));
       await tester.pumpAndSettle();
       final page = tester.getRect(find.byType(CustomScrollView));
       // The last leaf in view, where the card grows.
