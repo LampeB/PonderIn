@@ -396,7 +396,7 @@ patrol test --target patrol_test/quiz_test.dart \
 
 | File | Scenarios |
 |------|-----------|
-| `navigation_test.dart` | Bottom navigation · session setup route · Profile destinations · list detail navigation |
+| `navigation_test.dart` | Bottom navigation · session setup route · Rows of Me · list detail navigation |
 | `user_flows_test.dart` | Create/edit/delete a list through the UI · study the resulting list in typing and flashcard modes |
 | `today_test.dart` | Today → one tap studies the list · Today → the current lesson |
 | `lesson_prerequisites_test.dart` | An unrelated list cannot unlock a lesson · real graduated prerequisite vocabulary unlocks and opens it |
@@ -682,13 +682,14 @@ app starts); device voice and the OS reminder scheduler are recording fakes.
   starter lists offline; for each of the six V1 directions, choosing it seeds
   its lists and a first flashcard session completes and is recorded
 - `quiz_history_flow_test.dart`: a session with mistakes shows its score, then
-  appears with that score in the history of the statistics
+  appears with that score in My sessions
 - `grammar_lesson_flow_test.dart`: a locked lesson leads to its vocabulary;
   once that vocabulary is known, the lesson opens and its typed drill counts
   toward rule mastery
-- `reminder_flow_test.dart`: from the profile, the daily reminder is moved,
+- `reminder_flow_test.dart`: from Me, the daily reminder is moved,
   turned off and allowed; each choice reaches the scheduler and is saved; a
-  reminder turned off stays off after a relaunch
+  reminder turned off stays off after a relaunch; a reminder touched in the open
+  app shows Today, unless a session, a hangul exercise, a lesson or a dialog is on
 - `own_list_flow_test.dart`: a new list gets two typed words and is studied
   at once
 - `import_list_flow_test.dart`: an exported list file is imported from the
@@ -699,7 +700,7 @@ app starts); device voice and the OS reminder scheduler are recording fakes.
   gives back the same pair and words; an empty file and another app's file
   are refused with their own translated message and add nothing (V1-10)
 - `settings_flow_test.dart`: the theme and the app language change the whole
-  app from the settings, and the daily reminder is scheduled again in the new
+  app from Me, and the daily reminder is scheduled again in the new
   language
 - `relaunch_flow_test.dart`: the app is closed cleanly (not killed) and
   opened again on the same database file and saved preferences; a new list, its words, a finished
@@ -760,7 +761,7 @@ app starts); device voice and the OS reminder scheduler are recording fakes.
   shows no such list and imports the file whole again, or still shows the
   list with its words. Three cards graded then "Quitter", or then a kill,
   keep their three grades after a relaunch; the killed session is not
-  recorded and the statistics stay empty
+  recorded and My sessions stays empty
 - `content_update_flow_test.dart`: a new release's starter content (a word
   added to the greetings list, two words corrected), served in place of the
   bundled files with the registry `version` raised; on an install already
@@ -784,7 +785,7 @@ app starts); device voice and the OS reminder scheduler are recording fakes.
   the first launch (the interface language saved before it, as the phone's
   choice): every V1 journey (preparation,
   home, a new list with its menus and dialogs, write, voice and hands-free
-  sessions to their summary, export and import, statistics, profile and
+  sessions to their summary, export and import, My sessions, Me and
   reminders, a grammar lesson, Level 0 hangul) shows no French interface text
   and some text of the chosen language (shared checker:
   `test/helpers/interface_language.dart`); on a 320 × 568 screen with text at
@@ -810,7 +811,7 @@ app starts); device voice and the OS reminder scheduler are recording fakes.
   the keyboard focus), on each main tab and on the screens opened from them
   (an empty then a filled list page and its menu, a session from its set-up
   to its summary, the Lists tab with that list, a card of the cards mode,
-  statistics after it, the profile with a streak, settings,
+  My sessions and that session's summary, Me with a streak, the voice settings,
   reminders, Level 0, a grammar lesson), each scrolled down to its end, in
   the light and the dark theme (V1-11)
 - `navigation_flow_test.dart`: with no account, the sign-in screens are
@@ -819,8 +820,8 @@ app starts); device voice and the OS reminder scheduler are recording fakes.
   root returns to home, on home it closes the app, and on a stacked screen
   it returns to the previous one (V1-25)
 - `v1_scope_flow_test.dart`: a first launch without an account opens on the
-  home screen with a new local profile; since V1-06 no screen outside V1: the
-  settings have no account, subscription or sign-out section; the profile,
+  home screen with a new local profile; since V1-06 no screen outside V1: Me
+  has no account, subscription or sign-out section; Me,
   the add-word dialog and a list's menu offer no sign-out,
   Premium, AI or share link; `/social`, `/paywall` and `/import` show the
   not-found page; a fourth own list is created (the word cap is checked in
@@ -841,7 +842,7 @@ journey is a `group` of six tests (`small`, `phone`, `tablet` × `light`,
   the lists screen with its import link), then a list the learner makes (its
   form, empty, the add dialog, its words, its edit mode, its menu with export, the session set-up)
 - `session_golden_test.dart`: a card session (question, answer, summary),
-  then the home screen with its streak, the statistics and the two ponds; a written
+  then the home screen with its streak, My sessions and the two ponds; a written
   session (question, right and wrong answer); a voice question; a hands-free
   session paused
 - `review_golden_test.dart`: a starter list, then its cards due on the home
@@ -850,7 +851,7 @@ journey is a `group` of six tests (`small`, `phone`, `tablet` × `light`,
 - `lessons_golden_test.dart`: the Path, a grammar lesson (an example, its
   summary, a check, the set-up of its exercises), the letters of a
   hangul group, the hangul table, a hangul exercise and its verdict
-- `profile_golden_test.dart`: the profile, reminders, settings, the app
+- `profile_golden_test.dart`: Me, reminders, the voice settings, the app
   language picker and the home screen in English
 
 | Feature | Screens |
@@ -871,9 +872,9 @@ journey is a `group` of six tests (`small`, `phone`, `tablet` × `light`,
 | 15. Streak | `15-home-streak` |
 | 16. Grammar | `16-path`, `16-lesson`, `16-lesson-example`, `16-lesson-summary`, `16-lesson-check`, `16-prepare-lesson` |
 | 17. Hangul level 0 | `17-hangul-group`, `17-hangul-table`, `17-hangul-exercise`, `17-hangul-verdict` |
-| 18. Progress | `18-progress`, `18-pond-words`, `18-pond-rules` |
+| 18. Progress | `18-my-sessions`, `18-mastered-words`, `18-past-session`, `18-pond-words`, `18-pond-rules` |
 | 19. Reminders | `19-reminders` |
-| 20. Settings | `20-profile`, `20-settings` |
+| 20. Settings | `20-me`, `20-voice` |
 | 21. Interface and language | `21-app-language`, `21-home-in-english` |
 | 22. Bundled content | `22-starter-list` |
 

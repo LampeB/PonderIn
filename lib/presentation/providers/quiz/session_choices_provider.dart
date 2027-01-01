@@ -16,6 +16,9 @@ const defaultSessionCount = int.fromEnvironment(
   defaultValue: 20,
 );
 
+/// The numbers of cards to choose from.
+const sessionCounts = [10, 20, 50, 100];
+
 /// What a vocabulary session studies: a list, or the due or started cards of
 /// every list ([listId] is null).
 typedef SessionSource = ({QuizSource source, String? listId});

@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart' show AppLifecycleListener, Locale;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../../services/notifications/notification_schedule.dart';
 import '../../../services/notifications/notification_service.dart';
 import '../../../core/utils/streak.dart';
 import '../profile/local_profile_provider.dart';
@@ -36,6 +37,14 @@ class StudyNotifSettings {
     streakWarningEnabled: streakWarningEnabled ?? this.streakWarningEnabled,
   );
 
+  /// The time of the reminder the learner gets: the daily one, else the streak
+  /// warning, at 20:00. Null when both are off.
+  String? get nextReminderLabel => dailyReminderEnabled
+      ? reminderTimeLabel
+      : streakWarningEnabled
+      ? '$streakWarningHour:00'
+      : null;
+
   String get reminderTimeLabel {
     final h = reminderHour.toString().padLeft(2, '0');
     final m = reminderMinute.toString().padLeft(2, '0');
@@ -55,6 +64,12 @@ const _kStreakEnabled = 'notif_streak_enabled';
 final notificationServiceProvider = Provider<NotificationService>(
   (_) => NotificationService.instance,
 );
+
+/// A count, so that two taps are two values.
+final reminderTapsProvider = StreamProvider<int>((_) {
+  var count = 0;
+  return NotificationService.taps.map((_) => ++count);
+});
 
 final notificationClockProvider = Provider<DateTime Function()>(
   (_) => DateTime.now,

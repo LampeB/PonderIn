@@ -14,6 +14,7 @@ import 'package:ponderin/core/stt_simulator.dart';
 import 'package:ponderin/core/widget_keys.dart';
 import 'package:ponderin/presentation/providers/quiz/quiz_provider.dart';
 import 'package:ponderin/presentation/screens/pond/pond_pads.dart';
+import 'package:ponderin/presentation/widgets/pond_words.dart';
 
 import '../helpers/flow_app.dart';
 import '../helpers/interface_language.dart';
@@ -268,11 +269,22 @@ void main() {
       await measure('hands-free pause');
       await leave();
 
-      // Statistics with a session, and the profile with a streak.
-      await openFlowStatistics(tester);
-      await measure('statistics after a session');
+      // The sessions, the mastered words, a past session, then Me.
+      await openFlowSessions(tester);
+      await measure('my sessions');
+      await tapFlow(tester, byFlowKey(WidgetKeys.sessionsMastered));
+      await measure('mastered words');
+      await tester.binding.handlePopRoute();
+      await settleFlow(tester);
+      await tapFlow(tester, find.byType(PondShareBar).first);
+      await pumpUntilFound(tester, byFlowKey(WidgetKeys.summary));
+      await measure('a past session');
       await tapFlow(tester, byFlowKey(WidgetKeys.navTab('profile')));
-      await measure('profile with a streak');
+      await measure('me with a streak');
+      await tapFlow(tester, byFlowKey(WidgetKeys.profileStackSize));
+      await measure('stack size');
+      await tester.binding.handlePopRoute();
+      await settleFlow(tester);
 
       // Both ponds, with a leaf named on the card.
       await tapFlow(tester, byFlowKey(WidgetKeys.navTab('pond')));
@@ -293,11 +305,11 @@ void main() {
       await tapFlow(tester, find.byType(PondPad).first);
       await measure('grammar pond');
 
-      // The profile's settings and reminders.
+      // The voice settings and the reminders.
       await tapFlow(tester, byFlowKey(WidgetKeys.navTab('profile')));
-      await tapFlow(tester, byFlowKey(WidgetKeys.profileTileSettings));
-      await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenSettings));
-      await measure('settings');
+      await tapFlow(tester, byFlowKey(WidgetKeys.profileTileVoice));
+      await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenVoice));
+      await measure('voice and listening');
       await tester.binding.handlePopRoute();
       await settleFlow(tester);
       await tapFlow(tester, byFlowKey(WidgetKeys.profileTileNotifications));

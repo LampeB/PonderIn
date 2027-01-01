@@ -8,6 +8,23 @@ import '../../core/theme/pond_palette.dart';
 
 part 'pond_sway.dart';
 
+/// Whether the pond answers a touch with rings: the "Ripples" switch of Me.
+/// Without one above it, a [PondWater] does.
+class PondRipples extends InheritedWidget {
+  const PondRipples({super.key, required this.enabled, required super.child});
+
+  final bool enabled;
+
+  /// Never under reduced motion, whatever the switch says.
+  static bool of(BuildContext context) =>
+      !MediaQuery.disableAnimationsOf(context) &&
+      (context.dependOnInheritedWidgetOfExactType<PondRipples>()?.enabled ??
+          true);
+
+  @override
+  bool updateShouldNotify(PondRipples old) => old.enabled != enabled;
+}
+
 /// The pond behind a screen (docs/design/charte-etang.md, "Water and
 /// ripples"): the water of the current theme, still at rest. A touch sends two
 /// thin rings under [child], from the centre of the [PondTouch] element that
@@ -17,7 +34,7 @@ part 'pond_sway.dart';
 /// [child] lets the water show: a Scaffold there needs a transparent
 /// background.
 ///
-/// No ring under reduced motion. A hidden screen or an app in the background
+/// No ring under reduced motion, nor when [PondRipples] is off. A hidden screen or an app in the background
 /// asks for no frame.
 class PondWater extends StatefulWidget {
   const PondWater({super.key, required this.child});
@@ -37,6 +54,8 @@ class _PondWaterState extends State<PondWater> with TickerProviderStateMixin {
   /// Tells the [PondSway] elements that the rings have moved.
   final _moved = _Signal();
 
+  bool _ripples = true;
+
   /// The touch already handled: an element and the water around it both
   /// receive it, the innermost first.
   int? _lastPointer;
@@ -44,7 +63,8 @@ class _PondWaterState extends State<PondWater> with TickerProviderStateMixin {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) _clear();
+    _ripples = PondRipples.of(context);
+    if (!_ripples) _clear();
   }
 
   @override
@@ -75,10 +95,7 @@ class _PondWaterState extends State<PondWater> with TickerProviderStateMixin {
   void _start(int pointer, Rect from) {
     if (pointer == _lastPointer) return;
     _lastPointer = pointer;
-    if (MediaQuery.disableAnimationsOf(context) ||
-        _touches.length == _maxTouches) {
-      return;
-    }
+    if (!_ripples || _touches.length == _maxTouches) return;
     final touch = _Touch(
       from,
       AnimationController(vsync: this, duration: _Touch.duration),

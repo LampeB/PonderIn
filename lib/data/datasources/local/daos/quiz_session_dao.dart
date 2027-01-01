@@ -143,16 +143,23 @@ class QuizSessionDao extends DatabaseAccessor<AppDatabase>
             ..limit(limit))
           .get();
 
-  /// Sessions and cards over the whole history, not only the sessions the
-  /// screen lists (V1-13).
-  Future<({int sessions, int cards})> getTotals(String userId) async {
+  /// Sessions, cards and right answers over the whole history, not only the
+  /// sessions the screen lists (V1-13).
+  Future<({int sessions, int cards, int correct})> getTotals(
+    String userId,
+  ) async {
     final row = await customSelect(
-      'SELECT COUNT(*) AS sessions, COALESCE(SUM(card_count), 0) AS cards '
+      'SELECT COUNT(*) AS sessions, COALESCE(SUM(card_count), 0) AS cards, '
+      'COALESCE(SUM(correct_count), 0) AS correct '
       'FROM quiz_sessions WHERE user_id = ?',
       variables: [Variable(userId)],
       readsFrom: {quizSessionsTable},
     ).getSingle();
-    return (sessions: row.read<int>('sessions'), cards: row.read<int>('cards'));
+    return (
+      sessions: row.read<int>('sessions'),
+      cards: row.read<int>('cards'),
+      correct: row.read<int>('correct'),
+    );
   }
 
   /// The lists this user studied, most recent session first (HOME-07: the

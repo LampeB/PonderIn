@@ -21,7 +21,7 @@ import 'package:ponderin/presentation/providers/lists/vocabulary_provider.dart';
 import '../helpers/fake_remote.dart';
 import '../helpers/local_owner.dart';
 
-const _shippedVersions = [1, 2, 10, 11, 12, 13, 14, 15, 16, 17];
+const _shippedVersions = [1, 2, 10, 11, 12, 13, 14, 15, 16, 17, 18];
 const _user = 'u1';
 
 // Unix seconds, as Drift stores DateTime columns.
@@ -47,7 +47,7 @@ class _AtVersion implements QueryExecutorUser {
 }
 
 /// An older build (schema 16) opening the file: Drift runs the same
-/// migration with `from` 18 and `to` 16, where no step applies.
+/// migration with `from` 19 and `to` 16, where no step applies.
 class _OlderBuild extends AppDatabase {
   _OlderBuild(super.e) : super.forTesting();
 
@@ -576,6 +576,8 @@ void main() {
         }
         await _expectRowsKept(db, before['quiz_sessions']!, 'quiz_sessions');
         expect(sessions.single.listName, 'Mes mots du marché');
+        // Its words were not kept then: its summary says so.
+        expect(sessions.single.words, isNull);
         expect(
           sessions.single.completedAt,
           DateTime.fromMillisecondsSinceEpoch(_completed * 1000),
@@ -771,7 +773,7 @@ void main() {
   }
 
   // V1-03: the local profile table (schema 17) is additive, like the place of
-  // the words (schema 18). An older build that opens a current file keeps every
+  // the words (schema 18) and the words of a session (schema 19). An older build that opens a current file keeps every
   // row, the profile and the order of the words included, and the next V1
   // launch finds them again.
   test('a current file opened by an older build keeps every row, and the '
@@ -786,6 +788,9 @@ void main() {
     expect((profile.id, profile.source), (_user, 'taken_over'));
     await upgraded.customStatement(
       "UPDATE concepts SET position = 3 WHERE id = 'concept-rice'",
+    );
+    await upgraded.customStatement(
+      "UPDATE quiz_sessions SET words = 'kept' WHERE id = 'session-1'",
     );
     await upgraded.close();
     final current = await _snapshot(file);
@@ -811,6 +816,7 @@ void main() {
     );
     expect(kept, profile);
     expect((await _row(again, 'concepts', 'concept-rice'))!['position'], 3);
+    expect((await _row(again, 'quiz_sessions', 'session-1'))!['words'], 'kept');
     for (final table in before.keys) {
       await _expectRowsKept(again, before[table]!, table);
     }

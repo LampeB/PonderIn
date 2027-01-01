@@ -89,6 +89,7 @@
   "lib/presentation/widgets/pond_card_stack.dart",
   "lib/presentation/widgets/quiz_mode_label.dart",
   "lib/domain/entities/quiz_session.dart",
+  "lib/domain/entities/session_words.dart",
   "lib/domain/usecases/quiz/submit_answer_usecase.dart",
   "lib/services/audio/**",
   "lib/presentation/providers/audio/**",
@@ -154,9 +155,9 @@
   "lib/presentation/providers/script/**",
   "lib/domain/entities/script_course.dart",
 ]
-18 = [  # Progress and statistics
+18 = [  # Progress and sessions
   "lib/presentation/screens/pond/**",
-  "lib/presentation/screens/stats/**",
+  "lib/presentation/screens/sessions/**",
   "lib/presentation/screens/profile/**",
   "lib/presentation/providers/quiz/quiz_history_provider.dart",
 ]
@@ -166,7 +167,7 @@
   "lib/presentation/screens/notifications/**",
 ]
 20 = [  # Settings
-  "lib/presentation/screens/settings/settings_screen.dart",
+  "lib/presentation/screens/settings/voice_settings_screen.dart",
   "lib/presentation/providers/settings/**",
 ]
 21 = [  # Interface, language and accessibility

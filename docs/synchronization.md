@@ -23,14 +23,14 @@ the durable queue of outgoing writes.
   A failed local transaction keeps the summary shown but does not mark the day
   as studied, does not remove its reminder and sends no RPC for an unconfirmed
   write. The remote response only enriches the active account.
-- The streak shown (home, profile, statistics) is computed on the device
+- The streak shown (Today, Me) is computed on the device
   ([decision of 4 December 2026](decisions/2026-12-04-offline-streak.md)): the
   profile's chain as the server last confirmed it, extended by the local study
   days, sent or not. It stays shown as long as its last day is today or
   yesterday, then becomes 0. The current day is read again at midnight and
   when the app comes back to the foreground. The server stays the shared
   record: the days are replayed to it as above.
-  In V1 (no account), the streak and the profile's best streak count only the
+  In V1 (no account), the streak and the longest streak count only the
   local study days
   ([local identity specification](plans/2026-12-18-local-identity.md),
   decision 3).
@@ -240,6 +240,8 @@ the durable queue of outgoing writes.
   (`concepts.position`, schema 18) stays on the device: it is not sent, and a
   change of order alone does not put the word in the outgoing queue. A word
   without a place goes last, in the order it was added.
+- <a id="words-of-a-past-session"></a>The words of a past session
+  (`quiz_sessions.words`, schema 19) stay on the device: they are never sent.
 - A remote list deletion invalidates its concepts and variants and removes the
   associated local progress. Old remote progress must not bring deleted cards
   back. Deleting a concept locally removes its progress in the deletion

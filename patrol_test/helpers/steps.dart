@@ -42,18 +42,18 @@ enum Screen {
   pond,
   grammarLesson,
   profile,
-  stats,
-  settings,
+  sessions,
+  voice,
   notifications,
   paywall,
   importLink,
 }
 
 /// Bottom-nav destinations. Names match `WidgetKeys.navTab(name)`.
-enum NavTab { home, lists, path, pond, profile }
+enum NavTab { home, path, pond, lists, profile }
 
-/// Tappable navigation tiles on the Profile screen.
-enum ProfileTile { stats, settings, notifications, signOut }
+/// Tappable rows of Me.
+enum ProfileTile { sessions, voice, notifications, signOut }
 
 /// Maps a [Screen] to the widget-key on its root Scaffold.
 String _screenRootKey(Screen s) => switch (s) {
@@ -66,8 +66,8 @@ String _screenRootKey(Screen s) => switch (s) {
   Screen.pond => WidgetKeys.screenPond,
   Screen.grammarLesson => WidgetKeys.screenGrammarLesson,
   Screen.profile => WidgetKeys.screenProfile,
-  Screen.stats => WidgetKeys.screenStats,
-  Screen.settings => WidgetKeys.screenSettings,
+  Screen.sessions => WidgetKeys.screenSessions,
+  Screen.voice => WidgetKeys.screenVoice,
   Screen.notifications => WidgetKeys.screenNotifications,
   Screen.paywall => WidgetKeys.screenPaywall,
   Screen.importLink => WidgetKeys.screenImport,
@@ -75,8 +75,8 @@ String _screenRootKey(Screen s) => switch (s) {
 
 /// Maps a [ProfileTile] to its widget-key.
 String _profileTileKey(ProfileTile t) => switch (t) {
-  ProfileTile.stats => WidgetKeys.profileTileStats,
-  ProfileTile.settings => WidgetKeys.profileTileSettings,
+  ProfileTile.sessions => WidgetKeys.profileTileSessions,
+  ProfileTile.voice => WidgetKeys.profileTileVoice,
   ProfileTile.notifications => WidgetKeys.profileTileNotifications,
   ProfileTile.signOut => WidgetKeys.profileSignOut,
 };
@@ -259,7 +259,7 @@ class WhenSteps {
       find.byKey(const ValueKey(WidgetKeys.screenLists)),
       find.byKey(const ValueKey(WidgetKeys.screenListDetail)),
       find.byKey(const ValueKey(WidgetKeys.screenPath)),
-      find.byKey(const ValueKey(WidgetKeys.screenStats)),
+      find.byKey(const ValueKey(WidgetKeys.screenSessions)),
       find.byKey(const ValueKey(WidgetKeys.screenProfile)),
     ].firstWhere((finder) => finder.evaluate().isNotEmpty);
     final context = $.tester.element(routeRoot);
@@ -298,7 +298,7 @@ class WhenSteps {
     await $.pump(const Duration(milliseconds: 600));
   }
 
-  /// Opens a Profile navigation tile (Stats / Settings / Notifications / Sign out).
+  /// Opens a row of Me (My sessions / Voice / Reminders / Sign out).
   /// Scrolls it into view first — the lower tiles sit below the fold.
   Future<void> opensProfileTile(ProfileTile tile) async {
     final f = find.byKey(ValueKey(_profileTileKey(tile)));

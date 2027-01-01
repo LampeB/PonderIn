@@ -86,6 +86,36 @@ void main() {
     rootBundle.clear();
   });
 
+  // REM-21, the part of the system: the plugin tells the app of a touch.
+  testWidgets('a reminder touched while the app is open is announced', (
+    tester,
+  ) async {
+    await _mockNotifications(
+      tester,
+      timeZone: () => 'Europe/Paris',
+      onNotification: (_) => null,
+    );
+    var taps = 0;
+    addTearDown(NotificationService.taps.listen((_) => taps++).cancel);
+    unawaited(
+      tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+        'dexterous.com/flutter/local_notifications',
+        const StandardMethodCodec().encodeMethodCall(
+          const MethodCall('didReceiveNotificationResponse', {
+            'notificationId': 1,
+            'actionId': null,
+            'input': null,
+            'payload': null,
+            'notificationResponseType': 0,
+          }),
+        ),
+        (_) {},
+      ),
+    );
+    await tester.pump();
+    expect(taps, 1);
+  });
+
   testWidgets(
     'cancellation supersedes a pending localized notification body',
     (tester) async {

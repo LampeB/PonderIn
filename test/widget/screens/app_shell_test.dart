@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:ponderin/core/theme/app_theme.dart';
 import 'package:ponderin/core/widget_keys.dart';
 import 'package:ponderin/presentation/providers/auth/auth_provider.dart'
     show accountsEnabledProvider;
@@ -109,7 +110,7 @@ void main() {
                 '/path',
                 '/pond',
                 '/profile',
-                '/stats',
+                '/sessions',
               ])
                 GoRoute(path: path, builder: (_, _) => const Text('Content')),
             ],
@@ -130,7 +131,10 @@ void main() {
             ),
             pushOnReconnectProvider.overrideWith((ref) {}),
           ],
-          child: MaterialApp.router(routerConfig: router),
+          child: MaterialApp.router(
+            theme: AppTheme.light,
+            routerConfig: router,
+          ),
         ),
       );
       await tester.pumpAndSettle();
@@ -162,7 +166,7 @@ void main() {
       final icon = find.descendant(of: home, matching: find.byType(Icon));
       Focus.of(tester.element(icon)).requestFocus();
       await tester.pump();
-      for (var i = 0; i < 3; i++) {
+      for (var i = 0; i < 2; i++) {
         await tester.sendKeyEvent(LogicalKeyboardKey.tab);
         await tester.pump();
       }
@@ -191,8 +195,8 @@ void main() {
           closeTo(64, .1),
         );
       }
-      // The statistics are opened from the profile: its tab is the active one.
-      router.go('/stats');
+      // Opened from Me: its tab is the active one.
+      router.go('/sessions');
       await tester.pumpAndSettle();
       expect(
         tester
@@ -274,13 +278,17 @@ void main() {
     expect(find.text('page-content'), findsOneWidget); // content still usable
   });
 
-  testWidgets('V0 navigation has five equal slots and no raised study button', (
-    tester,
-  ) async {
+  testWidgets('five equal tabs, in the order of the pond charter: Today, '
+      'Path, Pond, Lists, Me', (tester) async {
     await pump(tester, connectivity: [ConnectivityResult.wifi]);
 
-    for (final tab in ['home', 'lists', 'path', 'pond', 'profile']) {
-      expect(find.byKey(ValueKey(WidgetKeys.navTab(tab))), findsOneWidget);
+    final tabs = [
+      for (final tab in ['home', 'path', 'pond', 'lists', 'profile'])
+        tester.getRect(find.byKey(ValueKey(WidgetKeys.navTab(tab)))),
+    ];
+    for (var i = 1; i < tabs.length; i++) {
+      expect(tabs[i].left, greaterThan(tabs[i - 1].left));
+      expect(tabs[i].width, moreOrLessEquals(tabs[0].width, epsilon: 0.5));
     }
     expect(find.byKey(const ValueKey('nav.study')), findsNothing);
   });
@@ -336,7 +344,7 @@ void main() {
             (ref) => Stream.value([ConnectivityResult.none]),
           ),
         ],
-        child: MaterialApp.router(routerConfig: router),
+        child: MaterialApp.router(theme: AppTheme.light, routerConfig: router),
       ),
     );
     await tester.pumpAndSettle();

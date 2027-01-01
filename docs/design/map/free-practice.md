@@ -7,7 +7,8 @@ PR 4). It replaces the three-choice sheet of 27 November and the general set-up.
 
 - **Entries**: Today, by "Change" (opens on the due cards or the list that the
   large card shows; number and direction are the last ones prepared, while Today
-  itself starts 20 cards at most, both directions) or
+  itself starts the stack size chosen in Me, 20 cards by default, both
+  directions) or
   "Another activity" (opens on the last choices); a list, by "Set up session"
   (opens on that list and its pair, including outside the pairs of the header).
 - **One screen, four choices**: what to study, mode, number of cards, direction,
@@ -67,7 +68,7 @@ PR 4). It replaces the three-choice sheet of 27 November and the general set-up.
   it loads or after an error, the lists stay selectable without an invented
   study status, with a local retry of that read only. The preview
   controls also announce the name of their list in the three V0 locales.
-- The short session uses the existing cap of 20 cards; the button
+- The short session uses the stack size chosen in Me (20 cards by default); the button
   shows this cap, reduced to the number of playable cards of the selected source,
   pair and direction when that is lower. A choice without a
   card cannot start the quiz; a pool that has become empty lets the user try again

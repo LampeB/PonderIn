@@ -1051,7 +1051,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
     final race = SttRace(engines, capture: shared ? recorder : null);
     _activeRace = race;
     _analysisBipPlayed = false;
-    // User-tunable (Réglages → Temps d'écoute). The bar drains over exactly
+    // User-tunable (Moi → Voix et écoute). The bar drains over exactly
     // this window, starting when the mic is really open.
     final listenWindow = Duration(
       seconds: ref.read(audioSettingsProvider).listenSeconds,

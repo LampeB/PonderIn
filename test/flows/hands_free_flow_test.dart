@@ -11,7 +11,6 @@
 // widget tests that use the real listening path (quiz_screen_test), not a
 // proof of its own.
 import 'package:drift/drift.dart' hide isNotNull, isNull;
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ponderin/core/stt_simulator.dart';
 import 'package:ponderin/core/widget_keys.dart';
@@ -66,22 +65,13 @@ void main() {
     expect(events, hasLength(session.cardCount));
     expect(events.map((e) => (e.correct, e.rating)).toSet(), {(true, 'good')});
 
-    // HF-22: the hands-free session is in the progress history.
+    // HF-22: the hands-free session is in the history.
     await tapFlow(tester, byFlowKey(WidgetKeys.summaryDone));
-    await openFlowStatistics(tester);
-    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenStats));
-    expect(find.text('SESSIONS RÉCENTES'), findsOneWidget);
-    expect(find.byIcon(Icons.headphones_rounded), findsOneWidget);
-    final tile = find.ancestor(
-      of: find.byIcon(Icons.headphones_rounded),
-      matching: find.byWidgetPredicate(
-        (widget) => widget.runtimeType.toString() == '_SessionTile',
-      ),
-    );
+    await openFlowSessions(tester);
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenSessions));
     expect(
-      find.descendant(
-        of: tile,
-        matching: find.textContaining('${session.cardCount} cartes'),
+      find.text(
+        'Mains libres, ${session.correctCount} sur ${session.cardCount}',
       ),
       findsOneWidget,
     );

@@ -1,4 +1,4 @@
-// Layer F — Importing a list file: from the Vocabulary tab's menu, the
+// Layer F — Importing a list file: from the Lists tab, the
 // learner picks an exported list file and finds it among their lists; a
 // damaged file is refused with a message and adds nothing.
 import 'dart:convert';

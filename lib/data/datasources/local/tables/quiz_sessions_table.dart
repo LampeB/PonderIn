@@ -26,6 +26,12 @@ class QuizSessionsTable extends Table {
   IntColumn get masteredWordCount => integer().named('mastered_word_count')();
   DateTimeColumn get completedAt => dateTime().named('completed_at')();
 
+  /// The words of the session and whether they were known, as JSON
+  /// (`encodeSessionWords`). A copy, like [listName]: a word changed or deleted
+  /// later keeps its place in the history. Null for a session from before
+  /// schema 19.
+  TextColumn get words => text().nullable()();
+
   @override
   Set<Column> get primaryKey => {id};
 }

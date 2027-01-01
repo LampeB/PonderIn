@@ -59,7 +59,7 @@ steering card (private) links all the cards; V1-01 and V1-02 frame the
 decisions and the migration, V1-09 (false positives of typed answers) was
 delivered on 4 December: strict typing and declared variants. On 7 December,
 Thomas tightened typing (only the dictionary form: apostrophes, hyphens and spaces required, no added article or "to") and simplified voice: a single similarity score, with no meaning rule (V1, see `docs/seed-content-authoring.md`). On 25 December he added one exception: another Korean word the app knows is refused (VOICE-21).
-V1-12 (the Progress screen comes back) was delivered on 6 December; V1-13 (progress aggregates) is partly delivered: old summaries keep their count (Thomas's decision); number and percentage formats follow the interface language since 21 December (STAT-08); "Mastered" is counted live since 22 December, on Statistics (STAT-03) and on the profile (STAT-12); the profile's best streak counts the study days kept on the device since 22 December, so a break no longer erases it (STRK-07); still to do: the measurement on a large volume.
+V1-12 (the Progress screen comes back) was delivered on 6 December; V1-13 (progress aggregates) is partly delivered: old summaries keep their count (Thomas's decision); number and percentage formats follow the interface language since 21 December (STAT-08); "Mastered" is counted live since 22 December, in My sessions (STAT-03); Me counts the words known since 31 December (STAT-12); the longest streak counts the study days kept on the device since 22 December, so a break no longer erases it (STRK-07); still to do: the measurement on a large volume.
 Ticket tracking stays in a private Notion board, the documentation in the
 repository's Obsidian vault and the code/PRs/CI in GitHub.
 
@@ -149,7 +149,7 @@ for other languages.
 ### Test tools
 
 - Hidden admin screen of debug and acceptance-testing builds (batches 1 to 3,
-  complete): two-finger long press on the Settings page, once the local
+  complete): two-finger long press on Me, once the local
   profile is ready. It shows the environment (server, commit, local profile),
   the "Grammaire : tout
   débloquer" (grammar: unlock everything) switch (moved from Settings, also
@@ -200,7 +200,10 @@ cards; PR 4 (30 December), Today and Prepare a session, the first two screens
 in this look; PR 5 (30 December), the Path, which replaces the Lessons tab, and
 the hangul exercise; PR 6 (31 December), the lesson, its summary and the set-up
 of its exercises; PR 7 (31 December), the stack of cards, the written quiz and
-the quiz summary; PR 8 (31 December), the voice and hands-free modes; PR 9 (31 December), the lists and the list detail, with a word order the learner chooses (schema 18); PR 10 (31 December), the Pond, one leaf per word and per grammar rule, in the place of the Progress tab (the statistics are opened from the profile). The others keep the previous one until their PR. The series will also bring the light variants and migrate the
+the quiz summary; PR 8 (31 December), the voice and hands-free modes; PR 9 (31 December), the lists and the list detail, with a word order the learner chooses (schema 18); PR 10 (31 December), the Pond, one leaf per word and per grammar rule, in the place of the Progress tab;
+PR 11 (31 December), Me, My sessions and the reminders, with the order and the
+names of the five tabs; the profile, the settings page and the statistics are
+gone, and the words of each session are kept on the device (schema 19). The others keep the previous one until their PR. The series will also bring the light variants and migrate the
 screens listed below, except social and payment, which are not in V1.
 
 ### V3 finish
@@ -211,7 +214,7 @@ screens listed below, except social and payment, which are not in V1.
 - The scrolling of Today and Prepare a session is signalled; generalising the dive-ins is still to finish.
 - Two lists changed in the same second have no fixed order between them.
 - Migrate the screens not included:
-  profile, settings, shell/navigation, social and payment.
+  social and payment.
 
 ### V1 acceptance testing on a phone (5 December 2026)
 
@@ -344,7 +347,7 @@ Since 2 December, the main measure is the
 `tool/check-behaviours.ps1`; V1-07 moved OFF-05, OFF-06 and OFF-07 to
 verified on 18 December, V1-06 moves OFF-12 and SETG-11, V1-23 moves VOICE-13 and VOICE-14, V1-10 moves IO-08, IO-09 and IO-10, V1-08 moves WORD-08, V1-09 moves WORD-04, the emulator moves HF-23 and HF-24, the hard-coded texts ticket moves UI-02), **none without a test** and 2
 device only. **Coverage by behaviour**
-(✅ or 🐞, excluding ⏳): 338 / 342 = 98.8 % on 31 December (the Pond: STAT-13 to STAT-17 added as verified), 333 / 337 = 98.8 % earlier that day (the lists: LIST-17 to LIST-19, WORD-17 and WORD-18 added as verified), 328 / 332 = 98.8 % earlier that day (aloud and hands-free: QUIZ-21, VOICE-23 to VOICE-25 and HF-26 added as verified), 323 / 327 = 98.8 % earlier that day (the quiz: CARD-11 to CARD-14, QUIZ-19 and QUIZ-20 added as verified), 317 / 321 = 98.8 % earlier that day (the lesson: GRAM-24 to GRAM-29 added as verified), 311 / 315 = 98.7 % on 30 December (the Path: GRAM-19 to GRAM-23, HAN-06 and UI-15 added as verified), 304 / 308 = 98.7 % earlier that day (Today and Prepare a session: HOME-19 to HOME-21, SET-12, SET-13 and UI-14 added as verified), 298 / 302 = 98.7 % earlier that day (UI-13, the app icon, and REM-20, the reminder icon, added as verified), 296 / 300 = 98.7 % on 27 December (VOICE-22, the offline engine of Google voice typing, added as device only), 296 / 299 = 99.0 % on 25 December (VOICE-21, another known Korean word refused by voice, added as verified), 295 / 298 = 99.0 % on 24 December (VOICE-19, the consent to the online speech service, and VOICE-20, a language the phone does not have, added as verified), 293 / 296 = 99.0 % earlier that day (VOICE-17 and VOICE-18, the speech model download shown and never repeated in a loop, added as verified), 291 / 294 = 99.0 % on 23 December (CONT-04, the cross-review of the content texts, moves from partial to verified), 290 / 294 = 98.6 % earlier that day (HF-23, a call during a hands-free session, and HF-24, the locked screen, verified on the emulator), 288 / 294 = 98.0 % before that (REM-14 to REM-16, the daily reminder on a real Android system, move from device only to verified on the emulator), 285 / 294 = 96.9 % on 22 December (STAT-12, the same "Mastered" count on the profile, added as verified), 284 / 293 = 96.9 % earlier that day (STAT-03, the live "Mastered" count, and SETG-07, the voice pitch, move from partial to verified), 282 / 293 = 96.2 % on 21 December (279 / 290 before V1-14 added REM-17 to REM-19, the approximate reminder, as verified), 277 / 290 = 95.5 % on 20 December (276 / 290 just before V1-11, as counted by `tool/check-behaviours.ps1`, the PRs since 13 December having moved the count without updating this line; V1-11 moved UI-08 from partial to verified, which adds one; UI-05 to UI-07, from known defect to verified, were already counted), 274 / 289 = 94.8 % on 13 December (260 / 284 on 8 December). Since 13 December
+(✅ or 🐞, excluding ⏳): 344 / 348 = 98.9 % on 31 December (Me and My sessions: STAT-18, STAT-19, REM-21, SETG-12, SETG-13 and UI-16 added as verified), 338 / 342 = 98.8 % earlier that day (the Pond: STAT-13 to STAT-17 added as verified), 333 / 337 = 98.8 % earlier that day (the lists: LIST-17 to LIST-19, WORD-17 and WORD-18 added as verified), 328 / 332 = 98.8 % earlier that day (aloud and hands-free: QUIZ-21, VOICE-23 to VOICE-25 and HF-26 added as verified), 323 / 327 = 98.8 % earlier that day (the quiz: CARD-11 to CARD-14, QUIZ-19 and QUIZ-20 added as verified), 317 / 321 = 98.8 % earlier that day (the lesson: GRAM-24 to GRAM-29 added as verified), 311 / 315 = 98.7 % on 30 December (the Path: GRAM-19 to GRAM-23, HAN-06 and UI-15 added as verified), 304 / 308 = 98.7 % earlier that day (Today and Prepare a session: HOME-19 to HOME-21, SET-12, SET-13 and UI-14 added as verified), 298 / 302 = 98.7 % earlier that day (UI-13, the app icon, and REM-20, the reminder icon, added as verified), 296 / 300 = 98.7 % on 27 December (VOICE-22, the offline engine of Google voice typing, added as device only), 296 / 299 = 99.0 % on 25 December (VOICE-21, another known Korean word refused by voice, added as verified), 295 / 298 = 99.0 % on 24 December (VOICE-19, the consent to the online speech service, and VOICE-20, a language the phone does not have, added as verified), 293 / 296 = 99.0 % earlier that day (VOICE-17 and VOICE-18, the speech model download shown and never repeated in a loop, added as verified), 291 / 294 = 99.0 % on 23 December (CONT-04, the cross-review of the content texts, moves from partial to verified), 290 / 294 = 98.6 % earlier that day (HF-23, a call during a hands-free session, and HF-24, the locked screen, verified on the emulator), 288 / 294 = 98.0 % before that (REM-14 to REM-16, the daily reminder on a real Android system, move from device only to verified on the emulator), 285 / 294 = 96.9 % on 22 December (STAT-12, the same "Mastered" count on the profile, added as verified), 284 / 293 = 96.9 % earlier that day (STAT-03, the live "Mastered" count, and SETG-07, the voice pitch, move from partial to verified), 282 / 293 = 96.2 % on 21 December (279 / 290 before V1-14 added REM-17 to REM-19, the approximate reminder, as verified), 277 / 290 = 95.5 % on 20 December (276 / 290 just before V1-11, as counted by `tool/check-behaviours.ps1`, the PRs since 13 December having moved the count without updating this line; V1-11 moved UI-08 from partial to verified, which adds one; UI-05 to UI-07, from known defect to verified, were already counted), 274 / 289 = 94.8 % on 13 December (260 / 284 on 8 December). Since 13 December
 ([decision of 6 December](docs/decisions/2026-12-06-coverage-by-feature.md), PR 1 of its plan) the 90 % target
 applies to **each feature**: CI fails when a feature falls below it (no
 exception left since 23 December, when CONT-04 took feature 22, bundled
@@ -397,8 +400,8 @@ away all cards are due, and a phone clock set back schedules no card in the
 past. An exported list goes to the share sheet and is imported again with the
 same pair and the same words; a damaged or empty file, or one from another
 app, is refused without creating anything, with its own translated message
-(V1-10, 19 December). Each database version present in `main` (1, 2, 10 to 17) is tested on
-upgrade with the learner's data, and a version 18 file opened by an older
+(V1-10, 19 December). Each database version present in `main` (1, 2, 10 to 18) is tested on
+upgrade with the learner's data, and a version 19 file opened by an older
 build keeps every row; an upgrade stopped halfway now leaves the old
 database intact (transaction, 3 December). The app killed during an import or
 a list deletion leaves the list whole or absent, never half done, and cards
@@ -614,7 +617,7 @@ duplicates, commands and old results are kept in the registers of the
   the router, is deleted with its test and its line in `theme_sweep_test`.
   The streak reminder stays covered on the real `/home` route by
   `authenticated_reminders_test`; the streak value shown is checked on home
-  (`streak_flow_test`), not yet on the profile or the statistics (STRK-06 in
+  (`streak_flow_test`), and on Me (STRK-06 in
   the [behaviour catalogue](docs/tests/behaviours.md)).
 - PR validation: since 29 December, each PR is reviewed by Claude alone. A
   pass = the reviewers required by the PR's files, size, sensitive zones and

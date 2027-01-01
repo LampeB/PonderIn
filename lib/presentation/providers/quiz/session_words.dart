@@ -1,15 +1,10 @@
+import '../../../domain/entities/session_words.dart';
 import 'quiz_provider.dart';
 import 'session_assembly.dart';
 
-/// A word of a finished session: in the studied language, then in the other.
-typedef SessionWord = ({String target, String base});
-
 /// The words of a finished session, in the order they came. A word is known
 /// when none of its cards is in [missedCards].
-({List<SessionWord> toStudy, List<SessionWord> known}) sessionWords(
-  QuizState quiz, {
-  required String target,
-}) {
+SessionWords sessionWords(QuizState quiz, {required String target}) {
   final missed = {for (final card in missedCards(quiz)) card.wordKey};
   final seen = <Object>{};
   final toStudy = <SessionWord>[];

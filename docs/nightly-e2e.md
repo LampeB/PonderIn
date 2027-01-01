@@ -22,7 +22,7 @@ has its own schedule.
 | Import a file | `offline/no_network_test.dart` | Android's file app |
 | Flashcards, typed input, voice, hands-free | `quiz_test.dart`, `quiz_ecrire_test.dart` | simulated answers |
 | Language pairs | `language_pairs_test.dart` | list created by code |
-| Review dates (FSRS) and statistics | `offline/no_network_test.dart` | the app without `TEST_MODE` |
+| Review dates (FSRS) and My sessions | `offline/no_network_test.dart` | the app without `TEST_MODE` |
 | Resume after closing | `offline/no_network_test.dart` | a new process of the app |
 | Path, lessons, their prerequisites and Level 0 | `lesson_prerequisites_test.dart`, `script_course_test.dart` | progress written by code |
 | Navigation and Today | `navigation_test.dart`, `today_test.dart` | by touch, except the session setup, opened by its route |

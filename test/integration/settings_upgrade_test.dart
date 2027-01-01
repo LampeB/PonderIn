@@ -30,7 +30,7 @@ class _Reminders implements NotificationService {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-/// Every setting of the Settings and Notifications screens, as an older
+/// Every setting of the former Settings screen and of the reminders, as an older
 /// version left it on the phone. None is a default value. The interface
 /// language is not here: `easy_localization` saves it under its own `locale`
 /// key, and the journeys flow (interface_language_journeys_flow_test.dart)

@@ -462,7 +462,8 @@ void main() {
         expect(history.single.mode, QuizMode.flashcard);
         expect(history.single.cardCount, 1);
         expect(history.single.masteredWordCount, 1);
-        expect(history.single.accuracy, 1.0);
+        expect(history.single.correctCount, 1);
+        expect(history.single.words?.known, hasLength(1));
         expect(civilDate(history.single.completedAt.toLocal()), studyDay);
 
         // With a stale profile and no in-memory study date, use SQLite.

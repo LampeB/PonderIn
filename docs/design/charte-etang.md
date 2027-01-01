@@ -204,7 +204,7 @@ note of [map/](map/app-map.md) in the same PR.
 | 8 | Aloud, hands-free | done |
 | 9 | Lists, list detail | done |
 | 10 | Word pond and grammar pond; they replace the Progress tab | done |
-| 11 | Me, My sessions, Reminders | to do |
+| 11 | Me, My sessions, Reminders | done |
 | 12 | Dive | to do |
 | 13 | First launch, Opening, Not found, removal of the old style | to do |
 
@@ -221,7 +221,7 @@ the repository) show the look and change no rule of the app by themselves:
 - **PR 4** (done, 30 December), what was settled:
   - One tap starts the **due cards** of every list, or the **list studied last**
     when nothing is due. The duration counts 25 seconds a card, rounded up, for
-    the cards of that session (20 at most), not for every due card.
+    the cards of that session (the stack size at most), not for every due card.
   - The app remembers the mode of the last vocabulary session, whatever opened
     it (HOME-19), and the choices of the last prepared one (SET-12). They stay on
     the device.
@@ -331,7 +331,7 @@ the repository) show the look and change no rule of the app by themselves:
     replace the percentage.
   - **One button studies the list** (LIST-18): the words to study, both ways, in
     the last mode used, without a set-up. It says how many it will ask: a list
-    too long for one session says "Study 20 cards", a short list wholly known
+    too long for one session says "Study 20 cards" (the stack size of Me since PR 11), a short list wholly known
     says "Review the list". Hands-free and the set-up with every choice stay in the
     menu and in Prepare a session.
   - **"Edit" opens the edit mode** of a list: rename, change or delete a word,
@@ -344,9 +344,7 @@ the repository) show the look and change no rule of the app by themselves:
   - The translation of a word is **under it**, in both modes and on every screen
     size, so that Hangul is not cut in the middle.
 - **PR 10** (done, 31 December), what was settled:
-  - The Pond is the fourth tab, at `/pond`, in the place of Progress. The
-    **statistics** keep their screen (figures, chart, recent sessions), opened
-    from the profile until PR 11 brings My sessions.
+  - The Pond is at `/pond`, in the place of Progress.
   - It shows the pair on display: one leaf per word of its lists, the oldest
     list first, with the figures of Today (HOME-20). A rule is known once its lesson
     is learnt.
@@ -359,17 +357,34 @@ the repository) show the look and change no rule of the app by themselves:
     Dive (PR 12), which shows past mistakes.
   - The leaves drift a little from a grid, always in the same way, so that each
     keeps a target of 48 dp and is built only when it comes into view.
-- **PR 11**: the order of the tabs is still Today, Vocabulary, Path, Pond,
-  Profile. With Me, the last tab to be replaced, they take the order and the
-  names of the [table of screens](#screens).
-- **PR 11 and 13**: V1 has no account. Sign-out and "I already have an account",
-  drawn in the mock-ups, stay hidden (OFF-02, OFF-12). The first launch opens
+- **PR 11** (done, 31 December), what was settled:
+  - The **five tabs** have the order and the names of the
+    [table of screens](#screens). Me keeps the address `/profile`.
+  - **Me** counts the words and the rules *known*, with the figures of the
+    Pond, not the words *mastered*: these are in My sessions. The languages are
+    changed there with the sheet of Today.
+  - The **statistics screen** is gone. My sessions keeps its totals in one line,
+    and its chart of mastered words on a sheet, behind the row "Mastered words".
+  - The summary of a **past session** shows its words: they are kept on the
+    device since database version 19
+    ([synchronization](../synchronization.md#words-of-a-past-session)). A session
+    from before says that its words were not kept.
+  - The **stack size** is that of the sessions started in one tap, from Today
+    and from a list; Prepare a session keeps its own last choice, and
+    hands-free from the menu of a list its 10 cards. The
+    **Ripples** switch stops the rings and the sway of the pads.
+  - A **reminder** opens Today, except during a session, a hangul exercise or a
+    lesson, which goes on, or while a dialog is open.
+  - The row of the reminders in Me gives the time of the daily reminder, or 20:00
+    when only the streak warning is on.
+  - The hidden **test tools** and the **STT lab** open from Me, still limited to
+    test and diagnostic builds. The sign-out shows only with accounts (V2). The
+    avatar and the subscription have no place in Me: V3 decides where the
+    subscription goes.
+- **PR 13**, first launch: V1 has no account. "I already have an account",
+  drawn in the mock-ups, stays hidden (OFF-02, OFF-12). The first launch opens
   the home screen directly today: PR 13 rewrites OFF-01 to OFF-03 with Thomas
-  (all three are high risk). The stack size and the Ripples switch are new
-  settings. The hidden test tools and the STT lab open from Settings: they move
-  to Me, still limited to test and diagnostic builds. Opening the summary of a
-  past session is new: today the history keeps only counts, not the words of a
-  session. Exporting progress is still an open question ([V1
+  (all three are high risk). Exporting progress is still an open question ([V1
   plan](../plans/2026-11-29-offline-v1.md)).
 - **PR 12**: `PondWater` draws the radial water only: add the Dive water
   (`diveWater`, already in the palette). Dive shows only what the app holds on the device. No text is

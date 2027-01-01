@@ -261,6 +261,23 @@ void main() {
       await unmountScreen(tester);
     });
 
+    testWidgets('the size of a stack set in Me is that of the session', (
+      tester,
+    ) async {
+      final opened = await _pump(
+        tester,
+        due: 300,
+        saved: const {'settings_stack_size': 50},
+      );
+      expect(
+        find.text('Dans toutes tes listes. Environ 21 min.'),
+        findsOneWidget,
+      );
+      await _tap(tester, _start);
+      expect(opened.quizzes.single.cardLimit, 50);
+      await unmountScreen(tester);
+    });
+
     testWidgets('they can be reviewed while the lists cannot be read', (
       tester,
     ) async {

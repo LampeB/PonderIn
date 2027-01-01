@@ -49,7 +49,7 @@ refuses any address that is not https or whose first segment is not
 
 It also adds `TEST_TOOLS=true` and the commit (`GIT_SHA`): the
 acceptance-testing build has the hidden admin screen, opened by a two-finger
-long press on the Settings page ([test tools](../test-tools.md)). The commit is
+long press on Me, the last tab ([test tools](../test-tools.md)). The commit is
 read when the script runs: run the script again before every
 acceptance-testing build.
 

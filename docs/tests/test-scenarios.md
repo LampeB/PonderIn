@@ -111,12 +111,10 @@ tiny dedicated table since Stats + summary depend on it.
 Covered by `domain/subscription_type_test.dart` (8 tests): `hasAccess` for
 free/student/premium, `displayLabel`, `fromString`. ✅
 
-### 1.8 QuizSession.accuracy getter — `domain/entities/quiz_session.dart`
+### 1.8 Removed
 
-| # | Behaviour | Layer | Status |
-|---|-----------|-------|--------|
-| 1.8.1 | `accuracy = correctCount / cardCount` as a percent; 0 cards → 0 (no divide-by-zero) | U | 🆕 |
-| 1.8.2 | Rounding matches what the summary screen shows (e.g. 2/3 → 67%) | U | 🆕 |
+The `QuizSession.accuracy` getter left the code on 31 December 2026: My sessions
+shows a count ("3 out of 4"), never a percentage.
 
 ### 1.9–1.11 Supporting utilities
 - `string_ext` (accents, isKorean/isFrench, language detection) — `core/string_ext_test.dart` ✅
@@ -230,9 +228,9 @@ independent CI targets. Assertions use **screen-root keys**
 
 | # | Executable scenario | Reaches | Status |
 |---|---------------------|---------|--------|
-| 4.0.1 | Bottom-nav tabs open Home / Lists / Path / Pond / Profile | home, lists, path, pond, profile | ✅ written in `navigation_test.dart` |
+| 4.0.1 | Bottom-nav tabs open Today / Path / Pond / Lists / Me | home, path, pond, lists, profile | ✅ written in `navigation_test.dart` |
 | 4.0.2 | Retained setup route opens Start-a-session | startSession | ✅ written in `navigation_test.dart` |
-| 4.0.4 | Profile tiles open Stats / Settings / Notifications | stats, settings, notifications | ✅ written in `navigation_test.dart` |
+| 4.0.4 | Rows of Me open My sessions / Voice and listening / Reminders | sessions, voice settings, notifications | ✅ written in `navigation_test.dart` |
 | 4.0.5 | Tapping a list opens its detail | listDetail | ✅ written in `navigation_test.dart` |
 
 The old Social tab and Home-bell scenario (former row 4.0.3) are not part of
@@ -289,7 +287,7 @@ accuracy**, and **per-card verdict** assertions.
 | 4.3.8 | **Per-card verdict** — a correct typed answer shows the right verdict on its card (`then.verdictIsCorrect()`). Proven via typing because its verdict waits for Continue; hands-free auto-advances. | ✅ |
 | 4.3.9 | **Per-card verdict** — a wrong typed answer shows the wrong verdict on its card (`then.verdictIsWrong()`) | ✅ |
 | 4.3.10 | **KO→FR direction** — typing the French answer → 100% (`when.choosesDirection(Dir.koToFr)`) | ✅ |
-| 4.3.11 | **Mixed accuracy** — 1 of 2 correct → 50% (proves the summary maths end-to-end, complements 1.8) | 🔧 needs a 2-word seed + per-card scripted outcomes (`given.aListWithWords`, alternating STT) |
+| 4.3.11 | **Mixed accuracy** — 1 of 2 correct → 50% (proves the summary maths end-to-end) | 🔧 needs a 2-word seed + per-card scripted outcomes (`given.aListWithWords`, alternating STT) |
 | 4.3.12 | **Voice “Clavier” fallback** — tap keyboard toggle, type the answer instead of speaking → counts as answered | 🔧 `when.switchesToKeyboardInVoice()`, `when.typesCurrentAnswer(word)` (keys `voiceKeyboard`, `ecrireInput` exist) |
 | 4.3.13 | **Hands-free skip/repeat** — `hfSkip` advances a card; `hfRepeat` re-plays/re-listens | 🔧 `when.skipsHandsFreeCard()`, `when.repeatsHandsFreeCard()` (keys `hfSkip`/`hfRepeat` exist) |
 | 4.3.14 | **Card count selection** — choosing 10 with a one-word list gives a session of that one card, completed at 100% (no card is repeated); the limit itself is proved on the host (SET-07) | ✅ |
@@ -300,7 +298,7 @@ accuracy**, and **per-card verdict** assertions.
 > **Intentionally deferred (CI-unfriendly):** 4.3.11 mixed-accuracy and 4.3.13
 > hands-free skip/repeat need per-card outcome control the global STT simulator
 > can’t give deterministically (hands-free also auto-advances too fast to tap
-> reliably) — mixed-accuracy maths is proven at the unit layer (1.8) instead.
+> reliably) — the score of a session with mistakes is proven on the host (`quiz_history_flow_test`) instead.
 > 4.3.12 voice “Clavier” fallback is proven by a widget test
 > (`quiz_screen_test.dart`, "Clavier switches the card to a typed answer").
 
@@ -314,21 +312,21 @@ accuracy**, and **per-card verdict** assertions.
 
 > Actual purchase (RevenueCat) is **🖐️ device-only**. The store SDK left the code with V1-05 and comes back with V3.
 
-### 4.5 Settings & notifications — new file `settings_test.dart`
+### 4.5 Me & reminders — new file `me_test.dart`
 
 | # | Scenario | Status |
 |---|----------|--------|
-| 4.5.1 | Change theme Light→Dark persists across navigation | 🔧 `when.opensSettings()`, `when.choosesTheme(Theme.dark)`, `then.themeIs(dark)` + keys |
+| 4.5.1 | Change theme Light→Dark persists across navigation | 🔧 `when.opensMe()`, `when.choosesTheme(Theme.dark)`, `then.themeIs(dark)` + keys |
 | 4.5.2 | Change UI language (locale) updates visible copy | 🔧 keys on language picker; prefer asserting a keyed label changes |
-| 4.5.3 | Notification daily-reminder toggle on → time picker enabled | 🔧 `when.opensNotificationSettings()`, keys on toggles |
+| 4.5.3 | Notification daily-reminder toggle on → time picker enabled | 🔧 `when.opensReminders()`, keys on toggles |
 
 > Sending a real OS notification / permission prompts are **🖐️ device-only**, except the daily reminder (`patrol_test/offline/`).
 
-### 4.6 Stats after a session — new file `stats_test.dart`
+### 4.6 My sessions after a session — new file `sessions_test.dart`
 
 | # | Scenario | Status |
 |---|----------|--------|
-| 4.6.1 | Complete a quiz, open Stats → session count incremented, latest session row shows the mode + accuracy just achieved | 🔧 `when.opensStats()`, `then.statsShowRecentSession(mode, percent)` + keys on stats chips/rows |
+| 4.6.1 | Complete a quiz, open My sessions → session count incremented, latest session row shows the mode + the score just achieved | 🔧 `when.opensSessions()`, `then.sessionsShowLast(mode, score)`; keys exist on the rows |
 
 ### 4.7 Social — new file `social_test.dart` (lower priority; feature partly scaffolded)
 
@@ -390,7 +388,7 @@ assumed:
 4. **Per-card verdict + KO→FR + mixed-accuracy E2E** (4.3.8–4.3.11) — small, mostly-existing vocabulary.
 5. **Freemium → paywall** (4.4) — a core monetization gate with zero coverage.
 6. Summary/scheduling **widget** tests (3.3–3.4) — fast, protect the numbers users see.
-7. Settings / Stats / Import / Social E2E (4.5–4.8) — broader journeys, more new steps.
+7. Me / My sessions / Import / Social E2E (4.5–4.8) — broader journeys, more new steps.
 
 ---
 
@@ -412,7 +410,7 @@ is a `WidgetKeys` constant wired into the widget on both sides.
 - `when.renamesList(old, new)` / `when.exportsList()` — keys `listDetailRename`, `listDetailExport` exist (4.2.7/4.2.9).
 - `when.signsOut()` — outside V1, in `patrol_test/accounts/helpers/account.dart` (4.1.6).
 - `when.submitsSignUp({email, username, password})` — keys on auth fields (4.1.5).
-- `when.opensSettings()` / `when.choosesTheme()` / `when.opensNotificationSettings()` (4.5).
+- `when.opensMe()` / `when.choosesTheme()` / `when.opensReminders()` (4.5).
 - `when.opensStats()` (4.6); `when.opensSocial()` (4.7).
 
 **New `then`:**

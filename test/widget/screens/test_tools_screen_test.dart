@@ -63,7 +63,7 @@ void main() {
         ),
         GoRoute(
           path: testToolsEntryPath,
-          builder: (_, _) => const Scaffold(body: Text('settings')),
+          builder: (_, _) => const Scaffold(body: Text('me')),
         ),
         ...testToolsRoutes,
       ],
@@ -115,7 +115,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('on Settings, a two-finger long press opens the screen once', (
+  testWidgets('on Me, a two-finger long press opens the screen once', (
     tester,
   ) async {
     await pumpApp(tester);
@@ -129,12 +129,10 @@ void main() {
     await holdTwoFingers(tester);
     await tester.pageBack();
     await tester.pumpAndSettle();
-    expect(find.text('settings'), findsOneWidget);
+    expect(find.text('me'), findsOneWidget);
   });
 
-  testWidgets('elsewhere than Settings, the gesture does nothing', (
-    tester,
-  ) async {
+  testWidgets('elsewhere than Me, the gesture does nothing', (tester) async {
     // A quiz or a lesson is never open under the screen (Thomas, 9 December).
     await pumpApp(tester, start: '/');
     await holdTwoFingers(tester);
@@ -160,7 +158,7 @@ void main() {
     await pumpApp(tester, signedIn: false);
     await holdTwoFingers(tester);
     expect(find.byType(TestToolsScreen), findsNothing);
-    expect(find.text('settings'), findsOneWidget);
+    expect(find.text('me'), findsOneWidget);
   });
 
   testWidgets('« Marquer connue » marks that list and reports it', (
@@ -408,6 +406,6 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.byType(TestToolsScreen), findsNothing);
-    expect(find.text('settings'), findsOneWidget);
+    expect(find.text('me'), findsOneWidget);
   });
 }

@@ -74,6 +74,9 @@ class FlowReminders implements NotificationService {
   /// The interface language of each daily reminder scheduled, in order.
   final dailyLanguages = <String?>[];
   int cancelledDaily = 0;
+
+  /// A reminder touched by the learner, one value each.
+  final taps = StreamController<int>.broadcast();
   int permissionRequests = 0;
 
   @override
@@ -582,6 +585,7 @@ Future<FlowApp> launchFlowApp(
           if (clock != null) notificationClockProvider.overrideWithValue(clock),
           vocabularyRemoteProvider.overrideWithValue(FakeRemote()),
           notificationServiceProvider.overrideWithValue(reminders),
+          reminderTapsProvider.overrideWith((ref) => reminders.taps.stream),
           audioPlayerServiceProvider.overrideWith((ref) => audio),
           pushOnReconnectProvider.overrideWith((ref) {}),
           connectivityStreamProvider.overrideWith(
@@ -718,11 +722,11 @@ Future<void> tapFlow(WidgetTester tester, Finder target) async {
   await settleFlow(tester);
 }
 
-/// Opens the statistics and the history, from the profile.
-Future<void> openFlowStatistics(WidgetTester tester) async {
+/// Opens the sessions studied, from Me.
+Future<void> openFlowSessions(WidgetTester tester) async {
   await tapFlow(tester, byFlowKey(WidgetKeys.navTab('profile')));
-  await tapFlow(tester, byFlowKey(WidgetKeys.profileTileStats));
-  await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenStats));
+  await tapFlow(tester, byFlowKey(WidgetKeys.profileTileSessions));
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenSessions));
 }
 
 /// Opens the menu of [word] in the edit mode of a list, then taps [key] there.
@@ -993,14 +997,9 @@ Future<void> closeFlowApp(WidgetTester tester) async {
   await tester.pump();
 }
 
-/// The "Rappel d'étude" switch of the notifications screen (French UI).
+/// The switch of the daily reminder.
 Finder flowDailyReminderSwitch() => find.descendant(
-  of: find.ancestor(
-    of: find.text("Rappel d'étude"),
-    matching: find.byWidgetPredicate(
-      (widget) => widget.runtimeType.toString() == '_SwitchTile',
-    ),
-  ),
+  of: byFlowKey(WidgetKeys.reminderDaily),
   matching: find.byType(Switch),
 );
 

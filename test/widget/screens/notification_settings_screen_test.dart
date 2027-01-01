@@ -148,7 +148,9 @@ void main() {
     await tester.ensureVisible(tile);
     await tester.pumpAndSettle();
     await tester.tap(tile);
-    await tester.pumpAndSettle();
+    // The rings on the water outlast the message at the bottom.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
   }
 
   for (final granted in [true, false]) {

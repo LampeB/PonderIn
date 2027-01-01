@@ -3764,6 +3764,15 @@ class $QuizSessionsTableTable extends QuizSessionsTable
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _wordsMeta = const VerificationMeta('words');
+  @override
+  late final GeneratedColumn<String> words = GeneratedColumn<String>(
+    'words',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -3777,6 +3786,7 @@ class $QuizSessionsTableTable extends QuizSessionsTable
     durationSeconds,
     masteredWordCount,
     completedAt,
+    words,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -3885,6 +3895,12 @@ class $QuizSessionsTableTable extends QuizSessionsTable
     } else if (isInserting) {
       context.missing(_completedAtMeta);
     }
+    if (data.containsKey('words')) {
+      context.handle(
+        _wordsMeta,
+        words.isAcceptableOrUnknown(data['words']!, _wordsMeta),
+      );
+    }
     return context;
   }
 
@@ -3938,6 +3954,10 @@ class $QuizSessionsTableTable extends QuizSessionsTable
         DriftSqlType.dateTime,
         data['${effectivePrefix}completed_at'],
       )!,
+      words: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}words'],
+      ),
     );
   }
 
@@ -3970,6 +3990,12 @@ class QuizSessionsTableData extends DataClass
   /// Total mastered words across ALL lists at the moment the session ended.
   final int masteredWordCount;
   final DateTime completedAt;
+
+  /// The words of the session and whether they were known, as JSON
+  /// (`encodeSessionWords`). A copy, like [listName]: a word changed or deleted
+  /// later keeps its place in the history. Null for a session from before
+  /// schema 19.
+  final String? words;
   const QuizSessionsTableData({
     required this.id,
     required this.userId,
@@ -3982,6 +4008,7 @@ class QuizSessionsTableData extends DataClass
     required this.durationSeconds,
     required this.masteredWordCount,
     required this.completedAt,
+    this.words,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -3999,6 +4026,9 @@ class QuizSessionsTableData extends DataClass
     map['duration_seconds'] = Variable<int>(durationSeconds);
     map['mastered_word_count'] = Variable<int>(masteredWordCount);
     map['completed_at'] = Variable<DateTime>(completedAt);
+    if (!nullToAbsent || words != null) {
+      map['words'] = Variable<String>(words);
+    }
     return map;
   }
 
@@ -4017,6 +4047,9 @@ class QuizSessionsTableData extends DataClass
       durationSeconds: Value(durationSeconds),
       masteredWordCount: Value(masteredWordCount),
       completedAt: Value(completedAt),
+      words: words == null && nullToAbsent
+          ? const Value.absent()
+          : Value(words),
     );
   }
 
@@ -4037,6 +4070,7 @@ class QuizSessionsTableData extends DataClass
       durationSeconds: serializer.fromJson<int>(json['durationSeconds']),
       masteredWordCount: serializer.fromJson<int>(json['masteredWordCount']),
       completedAt: serializer.fromJson<DateTime>(json['completedAt']),
+      words: serializer.fromJson<String?>(json['words']),
     );
   }
   @override
@@ -4054,6 +4088,7 @@ class QuizSessionsTableData extends DataClass
       'durationSeconds': serializer.toJson<int>(durationSeconds),
       'masteredWordCount': serializer.toJson<int>(masteredWordCount),
       'completedAt': serializer.toJson<DateTime>(completedAt),
+      'words': serializer.toJson<String?>(words),
     };
   }
 
@@ -4069,6 +4104,7 @@ class QuizSessionsTableData extends DataClass
     int? durationSeconds,
     int? masteredWordCount,
     DateTime? completedAt,
+    Value<String?> words = const Value.absent(),
   }) => QuizSessionsTableData(
     id: id ?? this.id,
     userId: userId ?? this.userId,
@@ -4081,6 +4117,7 @@ class QuizSessionsTableData extends DataClass
     durationSeconds: durationSeconds ?? this.durationSeconds,
     masteredWordCount: masteredWordCount ?? this.masteredWordCount,
     completedAt: completedAt ?? this.completedAt,
+    words: words.present ? words.value : this.words,
   );
   QuizSessionsTableData copyWithCompanion(QuizSessionsTableCompanion data) {
     return QuizSessionsTableData(
@@ -4103,6 +4140,7 @@ class QuizSessionsTableData extends DataClass
       completedAt: data.completedAt.present
           ? data.completedAt.value
           : this.completedAt,
+      words: data.words.present ? data.words.value : this.words,
     );
   }
 
@@ -4119,7 +4157,8 @@ class QuizSessionsTableData extends DataClass
           ..write('correctCount: $correctCount, ')
           ..write('durationSeconds: $durationSeconds, ')
           ..write('masteredWordCount: $masteredWordCount, ')
-          ..write('completedAt: $completedAt')
+          ..write('completedAt: $completedAt, ')
+          ..write('words: $words')
           ..write(')'))
         .toString();
   }
@@ -4137,6 +4176,7 @@ class QuizSessionsTableData extends DataClass
     durationSeconds,
     masteredWordCount,
     completedAt,
+    words,
   );
   @override
   bool operator ==(Object other) =>
@@ -4152,7 +4192,8 @@ class QuizSessionsTableData extends DataClass
           other.correctCount == this.correctCount &&
           other.durationSeconds == this.durationSeconds &&
           other.masteredWordCount == this.masteredWordCount &&
-          other.completedAt == this.completedAt);
+          other.completedAt == this.completedAt &&
+          other.words == this.words);
 }
 
 class QuizSessionsTableCompanion
@@ -4168,6 +4209,7 @@ class QuizSessionsTableCompanion
   final Value<int> durationSeconds;
   final Value<int> masteredWordCount;
   final Value<DateTime> completedAt;
+  final Value<String?> words;
   final Value<int> rowid;
   const QuizSessionsTableCompanion({
     this.id = const Value.absent(),
@@ -4181,6 +4223,7 @@ class QuizSessionsTableCompanion
     this.durationSeconds = const Value.absent(),
     this.masteredWordCount = const Value.absent(),
     this.completedAt = const Value.absent(),
+    this.words = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   QuizSessionsTableCompanion.insert({
@@ -4195,6 +4238,7 @@ class QuizSessionsTableCompanion
     required int durationSeconds,
     required int masteredWordCount,
     required DateTime completedAt,
+    this.words = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        userId = Value(userId),
@@ -4218,6 +4262,7 @@ class QuizSessionsTableCompanion
     Expression<int>? durationSeconds,
     Expression<int>? masteredWordCount,
     Expression<DateTime>? completedAt,
+    Expression<String>? words,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -4232,6 +4277,7 @@ class QuizSessionsTableCompanion
       if (durationSeconds != null) 'duration_seconds': durationSeconds,
       if (masteredWordCount != null) 'mastered_word_count': masteredWordCount,
       if (completedAt != null) 'completed_at': completedAt,
+      if (words != null) 'words': words,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -4248,6 +4294,7 @@ class QuizSessionsTableCompanion
     Value<int>? durationSeconds,
     Value<int>? masteredWordCount,
     Value<DateTime>? completedAt,
+    Value<String?>? words,
     Value<int>? rowid,
   }) {
     return QuizSessionsTableCompanion(
@@ -4262,6 +4309,7 @@ class QuizSessionsTableCompanion
       durationSeconds: durationSeconds ?? this.durationSeconds,
       masteredWordCount: masteredWordCount ?? this.masteredWordCount,
       completedAt: completedAt ?? this.completedAt,
+      words: words ?? this.words,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -4302,6 +4350,9 @@ class QuizSessionsTableCompanion
     if (completedAt.present) {
       map['completed_at'] = Variable<DateTime>(completedAt.value);
     }
+    if (words.present) {
+      map['words'] = Variable<String>(words.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -4322,6 +4373,7 @@ class QuizSessionsTableCompanion
           ..write('durationSeconds: $durationSeconds, ')
           ..write('masteredWordCount: $masteredWordCount, ')
           ..write('completedAt: $completedAt, ')
+          ..write('words: $words, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -8912,6 +8964,7 @@ typedef $$QuizSessionsTableTableCreateCompanionBuilder =
       required int durationSeconds,
       required int masteredWordCount,
       required DateTime completedAt,
+      Value<String?> words,
       Value<int> rowid,
     });
 typedef $$QuizSessionsTableTableUpdateCompanionBuilder =
@@ -8927,6 +8980,7 @@ typedef $$QuizSessionsTableTableUpdateCompanionBuilder =
       Value<int> durationSeconds,
       Value<int> masteredWordCount,
       Value<DateTime> completedAt,
+      Value<String?> words,
       Value<int> rowid,
     });
 
@@ -8991,6 +9045,11 @@ class $$QuizSessionsTableTableFilterComposer
 
   ColumnFilters<DateTime> get completedAt => $composableBuilder(
     column: $table.completedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get words => $composableBuilder(
+    column: $table.words,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -9058,6 +9117,11 @@ class $$QuizSessionsTableTableOrderingComposer
     column: $table.completedAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get words => $composableBuilder(
+    column: $table.words,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$QuizSessionsTableTableAnnotationComposer
@@ -9109,6 +9173,9 @@ class $$QuizSessionsTableTableAnnotationComposer
     column: $table.completedAt,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get words =>
+      $composableBuilder(column: $table.words, builder: (column) => column);
 }
 
 class $$QuizSessionsTableTableTableManager
@@ -9162,6 +9229,7 @@ class $$QuizSessionsTableTableTableManager
                 Value<int> durationSeconds = const Value.absent(),
                 Value<int> masteredWordCount = const Value.absent(),
                 Value<DateTime> completedAt = const Value.absent(),
+                Value<String?> words = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => QuizSessionsTableCompanion(
                 id: id,
@@ -9175,6 +9243,7 @@ class $$QuizSessionsTableTableTableManager
                 durationSeconds: durationSeconds,
                 masteredWordCount: masteredWordCount,
                 completedAt: completedAt,
+                words: words,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -9190,6 +9259,7 @@ class $$QuizSessionsTableTableTableManager
                 required int durationSeconds,
                 required int masteredWordCount,
                 required DateTime completedAt,
+                Value<String?> words = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => QuizSessionsTableCompanion.insert(
                 id: id,
@@ -9203,6 +9273,7 @@ class $$QuizSessionsTableTableTableManager
                 durationSeconds: durationSeconds,
                 masteredWordCount: masteredWordCount,
                 completedAt: completedAt,
+                words: words,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

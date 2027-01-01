@@ -1,4 +1,5 @@
 import '../../../presentation/providers/quiz/quiz_provider.dart';
+import 'session_words.dart';
 
 class QuizSession {
   const QuizSession({
@@ -13,6 +14,7 @@ class QuizSession {
     required this.durationSeconds,
     required this.masteredWordCount,
     required this.completedAt,
+    this.words,
   });
 
   final String id;
@@ -27,5 +29,6 @@ class QuizSession {
   final int masteredWordCount;
   final DateTime completedAt;
 
-  double get accuracy => cardCount == 0 ? 0 : correctCount / cardCount;
+  /// Null: they were not kept (a session from an older version).
+  final SessionWords? words;
 }

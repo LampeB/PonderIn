@@ -11,6 +11,7 @@ import '../providers/lists/vocabulary_provider.dart';
 import '../providers/quiz/study_day_sync_provider.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
+import '../../core/theme/pond_palette.dart';
 import '../../core/widget_keys.dart';
 
 const _kTestMode = bool.fromEnvironment('TEST_MODE');
@@ -105,7 +106,7 @@ class AppShell extends ConsumerWidget {
   const AppShell({super.key, required this.child});
   final Widget child;
 
-  static const _routes = ['/home', '/lists', '/path', '/pond', '/profile'];
+  static const _routes = ['/home', '/path', '/pond', '/lists', '/profile'];
 
   int _selectedIndex(BuildContext context) {
     final loc = GoRouterState.of(context).matchedLocation;
@@ -113,8 +114,12 @@ class AppShell extends ConsumerWidget {
     if (loc.startsWith('/grammar') || loc.startsWith('/script')) {
       return _routes.indexOf('/path');
     }
-    // The statistics are opened from the profile.
-    if (loc.startsWith('/stats')) return _routes.indexOf('/profile');
+    // Opened from Me.
+    if (loc.startsWith('/sessions') ||
+        loc.startsWith('/voice') ||
+        loc.startsWith('/notifications')) {
+      return _routes.indexOf('/profile');
+    }
     for (var i = 0; i < _routes.length; i++) {
       if (loc.startsWith(_routes[i])) return i;
     }
@@ -215,7 +220,7 @@ const _kBarHeight = 72.0;
 const _kTilePadding = 2.0;
 
 // Tighter tracking than the eyebrow style so that the longest label
-// (« VOCABULAIRE ») fits one line on a typical phone.
+// (« AUJOURD’HUI ») fits one line on a typical phone.
 final _labelStyle = AppTextStyles.eyebrowSm.copyWith(letterSpacing: 0.4);
 
 // ── Nav widget ─────────────────────────────────────────────────────────────────
@@ -228,31 +233,29 @@ class _VkBottomNav extends StatelessWidget {
 
   static const _tabs = [
     _SlotDef(Icons.today_outlined, Icons.today_rounded, 'shell.nav_home'),
-    _SlotDef(Icons.bookmark_border, Icons.bookmark, 'shell.nav_lists'),
     _SlotDef(Icons.route_outlined, Icons.route, 'shell.nav_path'),
     _SlotDef(Icons.spa_outlined, Icons.spa, 'shell.nav_pond'),
+    _SlotDef(Icons.bookmark_border, Icons.bookmark, 'shell.nav_lists'),
     _SlotDef(
       Icons.person_outline_rounded,
       Icons.person_rounded,
       'shell.nav_profile',
     ),
   ];
-  static const _tabNames = ['home', 'lists', 'path', 'pond', 'profile'];
+  static const _tabNames = ['home', 'path', 'pond', 'lists', 'profile'];
 
   @override
   Widget build(BuildContext context) {
     final safeBottom = MediaQuery.of(context).padding.bottom;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bgColor = isDark
-        ? AppColors.paperDark.withValues(alpha: 0.96)
-        : const Color(0xFAF6F1EA);
-    final borderColor = isDark ? const Color(0x1AFFFFFF) : AppColors.line;
+    final palette = PondPalette.of(context);
 
     return Container(
       constraints: const BoxConstraints(minHeight: _kBarHeight),
       decoration: BoxDecoration(
-        color: bgColor,
-        border: Border(top: BorderSide(color: borderColor, width: 1)),
+        color: palette.tabBar,
+        border: Border(
+          top: BorderSide(color: palette.onWater.withValues(alpha: .1)),
+        ),
       ),
       padding: EdgeInsets.only(bottom: safeBottom),
       child: LayoutBuilder(
@@ -328,10 +331,8 @@ class _NavTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final color = active
-        ? (isDark ? AppColors.onDark : AppColors.ink)
-        : (isDark ? AppColors.onDarkMuted : AppColors.muted);
+    final palette = PondPalette.of(context);
+    final color = active ? palette.label : palette.onWater;
     final label = def.labelKey.tr();
     final button = TextButton(
       onPressed: onTap,

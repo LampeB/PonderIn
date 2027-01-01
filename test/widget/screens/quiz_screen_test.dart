@@ -7566,7 +7566,7 @@ void main() {
       expect(session.mode, QuizMode.flashcard.name);
       expect(session.direction, QuizDirectionChoice.koToFr.name);
       expect((session.correctCount, session.cardCount), (1, 1));
-      // The history the statistics screen shows reads the same row back.
+      // My sessions reads the same row back.
       final providers = ProviderScope.containerOf(
         tester.element(find.byType(QuizScreen)),
       );

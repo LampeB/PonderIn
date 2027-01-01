@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/languages.dart';
+import '../../../core/languages.dart' show uiLocaleCode;
 import '../../../core/theme/pond_palette.dart';
 import '../../../core/theme/pond_text.dart';
 import '../../../core/widget_keys.dart';
@@ -21,6 +21,8 @@ import '../../providers/quiz/quiz_provider.dart';
 import '../../providers/quiz/session_choices_provider.dart';
 import '../../providers/quiz/streak_provider.dart';
 import '../../providers/settings/default_pair_provider.dart';
+import '../../providers/settings/pond_settings_provider.dart';
+import '../../widgets/pair_sheet.dart';
 import '../../widgets/pond_card.dart';
 import '../../widgets/pond_water.dart';
 import '../../widgets/quiz_mode_label.dart';
@@ -176,7 +178,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     }
     final dueCount = due.requireValue;
     if (dueCount > 0) {
-      final cards = math.min(dueCount, defaultSessionCount);
+      final cards = math.min(dueCount, ref.watch(stackSizeProvider));
       return _SessionCard(
         pair: pair,
         source: dueSource,
@@ -228,7 +230,10 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
         onRetry: () => ref.invalidate(cardsProvider),
       );
     }
-    final cards = math.min(available.requireValue, defaultSessionCount);
+    final cards = math.min(
+      available.requireValue,
+      ref.watch(stackSizeProvider),
+    );
     return cards == 0
         ? _SessionCard(
             pair: pair,
@@ -285,7 +290,7 @@ class _Header extends ConsumerWidget {
         PondTouch(
           child: TextButton(
             key: const ValueKey(WidgetKeys.homePairPicker),
-            onPressed: () => _pickPair(context, ref),
+            onPressed: () => showPairSheet(context, ref),
             style: TextButton.styleFrom(
               foregroundColor: palette.onWater,
               minimumSize: const Size(48, 48),
@@ -317,38 +322,6 @@ class _Header extends ConsumerWidget {
       ],
     );
   }
-
-  void _pickPair(BuildContext context, WidgetRef ref) => showPondSheet<void>(
-    context,
-    title: 'v3.current_pair'.tr(),
-    builder: (sheetContext) => Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          'v3.pair_path'.tr(),
-          style: PondText.body.copyWith(color: PondPalette.inkSecondary),
-        ),
-        const SizedBox(height: 8),
-        for (final option in guidedLearningPairs)
-          PondChoice(
-            key: ValueKey(WidgetKeys.homePair(option.$1, option.$2)),
-            label:
-                '${Languages.flagFor(option.$1)}  '
-                '${Languages.autonym(option.$1)} → '
-                '${Languages.autonym(option.$2)}',
-            // Without the flag.
-            spokenLabel:
-                '${Languages.autonym(option.$1)} → '
-                '${Languages.autonym(option.$2)}',
-            selected: option == pair,
-            onTap: () {
-              ref.read(defaultPairProvider.notifier).set(option.$1, option.$2);
-              Navigator.pop(sheetContext);
-            },
-          ),
-      ],
-    ),
-  );
 }
 
 /// What the large card holds: a session to start, or the [reading] that stands

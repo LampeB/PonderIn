@@ -61,19 +61,8 @@ Future<void> _walk(WidgetTester tester, String language, String autonym) async {
   expect(french.on(tester), isNotEmpty);
 
   await tapFlow(tester, byFlowKey(WidgetKeys.navTab('profile')));
-  await tapFlow(tester, byFlowKey(WidgetKeys.profileTileSettings));
-  await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenSettings));
-  await tester.scrollUntilVisible(
-    find.text("Langue de l'application"),
-    300,
-    scrollable: find
-        .descendant(
-          of: byFlowKey(WidgetKeys.screenSettings),
-          matching: find.byType(Scrollable),
-        )
-        .first,
-  );
-  await tapFlow(tester, find.text("Langue de l'application"));
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenProfile));
+  await tapFlow(tester, byFlowKey(WidgetKeys.profileLanguage));
   await tapFlow(tester, find.text(autonym));
   // The picker stays open so another language can be tried: its close button
   // already speaks the new language (recette V1, A9).
@@ -89,7 +78,7 @@ Future<void> _walk(WidgetTester tester, String language, String autonym) async {
   await settleFlow(tester);
   expect(
     Localizations.localeOf(
-      tester.element(byFlowKey(WidgetKeys.screenSettings)),
+      tester.element(byFlowKey(WidgetKeys.screenProfile)),
     ).languageCode,
     language,
   );
@@ -97,7 +86,16 @@ Future<void> _walk(WidgetTester tester, String language, String autonym) async {
     find.text(interfaceText(language, 'settings.language_label')),
     findsWidgets,
   );
-  await french.expectNone(tester, 'settings');
+  await french.expectNone(tester, 'me');
+  await tapFlow(tester, byFlowKey(WidgetKeys.profileStackSize));
+  await french.expectNone(tester, 'stack size');
+  await tester.binding.handlePopRoute();
+  await settleFlow(tester);
+  await tapFlow(tester, byFlowKey(WidgetKeys.profileTileVoice));
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenVoice));
+  await french.expectNone(tester, 'voice and listening');
+  await tester.binding.handlePopRoute();
+  await settleFlow(tester);
 
   // Each tab.
   for (final tab in ['profile', 'pond', 'path', 'lists', 'home']) {
