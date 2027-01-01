@@ -137,7 +137,7 @@ class AppShell extends ConsumerWidget {
     final offline = connectivity != null && isOffline(connectivity);
     final selected = _selectedIndex(context);
     final path = GoRouterState.of(context).uri.path;
-    final inSession = path == '/quiz';
+    final inSession = path == '/quiz' || path == '/dive';
 
     // System Back (UI-10, V1-25). A stacked screen goes back to the previous
     // one: the shell's navigator pops it before this scope is asked. This

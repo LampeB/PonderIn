@@ -15,6 +15,7 @@ import '../../../domain/usecases/quiz/get_due_cards_usecase.dart'
 import '../../navigation/shell_route_visibility.dart';
 import '../../providers/grammar/grammar_provider.dart';
 import '../../providers/lists/vocabulary_provider.dart';
+import '../../providers/quiz/dive_provider.dart';
 import '../../providers/quiz/quiz_availability_provider.dart';
 import '../../providers/quiz/quiz_history_provider.dart';
 import '../../providers/quiz/quiz_provider.dart';
@@ -73,6 +74,18 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
           langA: pair.$1,
           langB: pair.$2,
         ),
+      ),
+    );
+  }
+
+  /// The words that [_start] would ask, one at a time and in detail.
+  void _dive((String, String) pair, SessionSource source, int cards) {
+    if (_starting) return;
+    _starting = true;
+    unawaited(
+      context.push(
+        '/dive',
+        extra: DiveArgs.session(source, cards: cards, pair: pair),
       ),
     );
   }
@@ -188,6 +201,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
         detail: '${'today.all_lists'.tr()} ${_duration(cards)}',
         button: 'v3.start'.tr(),
         onPressed: () => _start(pair, dueSource, cards),
+        onDive: () => _dive(pair, dueSource, cards),
       );
     }
 
@@ -251,6 +265,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
             detail: '${'today.nothing_due'.tr()} ${_duration(cards)}',
             button: 'v3.start'.tr(),
             onPressed: () => _start(pair, source, cards),
+            onDive: () => _dive(pair, source, cards),
           );
   }
 
@@ -334,6 +349,7 @@ class _SessionCard extends ConsumerWidget {
     this.detail,
     this.button,
     this.onPressed,
+    this.onDive,
     this.reading,
   });
 
@@ -341,6 +357,9 @@ class _SessionCard extends ConsumerWidget {
   final SessionSource? source;
   final String? title, detail, button;
   final VoidCallback? onPressed;
+
+  /// Null: the button starts no session.
+  final VoidCallback? onDive;
   final Widget? reading;
 
   @override
@@ -372,6 +391,14 @@ class _SessionCard extends ConsumerWidget {
             label: button!,
             onPressed: onPressed,
           ),
+          if (onDive case final dive?)
+            Center(
+              child: PondLink(
+                key: const ValueKey(WidgetKeys.todayDive),
+                label: 'today.dive'.tr(),
+                onPressed: dive,
+              ),
+            ),
         ],
         const SizedBox(height: 8),
         Wrap(

@@ -171,11 +171,11 @@ Listes, Moi).
 | Written quiz and exercises | No mock-up. The same stack for the typed quiz, where the card leaves after the answer is checked; the lesson exercises keep their formats on the same paper card |
 | Aloud | One card and a large microphone with three states: ready, listening, answer. Showing the answer and switching to the keyboard stay available |
 | Hands-free | Readable from afar: one word, one state, one very large Pause button, with Repeat and Skip under it; paused, Resume and "Quit the session" |
-| Quiz summary | Score bar, words to study in full first, then the known ones. One button towards the missed words: a normal session until PR 12 brings Dive |
+| Quiz summary | Score bar, words to study in full first, then the known ones. One button towards the missed words, in Dive |
 | Pond | Two ponds, chosen at the top: words (small pads, green with a tick when known, plain brown when to study) and grammar (large pads, open lotus when known, closed bud when to study). Touching a pad names it |
 | Lists | The current list as a large card with its button, the others as rows with their progress. "New list", import and export stay |
 | List detail | Words with their state; one button to study the words to review; "Edit" to rename, add, remove and reorder words, or delete the list |
-| Dive | The long format, one word at a time: voice, sentences, past mistakes, written check. Always chosen, never imposed: everything is short by default |
+| Dive | The long format, one word at a time: voice, a sentence, past mistakes, written check. Opened from Today and from the quiz summary. Always chosen, never imposed: everything is short by default |
 | Me | Words known, rules, days in a row; My sessions; settings for learning (languages, reminders, stack size, voice) and display (theme, ripples, app language). The consents for the speech model and the online speech service stay |
 | My sessions | History by day; each row opens the summary of the session |
 | Reminders | Daily reminder and its time, streak warning, preview. Touching a reminder opens Today, ready to start |
@@ -205,7 +205,7 @@ note of [map/](map/app-map.md) in the same PR.
 | 9 | Lists, list detail | done |
 | 10 | Word pond and grammar pond; they replace the Progress tab | done |
 | 11 | Me, My sessions, Reminders | done |
-| 12 | Dive | to do |
+| 12 | Dive | done |
 | 13 | First launch, Opening, Not found, removal of the old style | to do |
 
 **Each PR replaces its own tab only.** Nothing leaves the app before its
@@ -292,9 +292,8 @@ the repository) show the look and change no rule of the app by themselves:
     directions counts once, and is known when each of its cards was answered,
     and rightly. The percentage, the count and "Restart" stay, although the
     mock-up omits them.
-  - "Study the missed words" is a normal session on the missed cards: it grades
-    and is kept in the history. A grammar session does not offer it: its
-    exercises are not words. The mock-up says that these words come back
+  - The button towards the missed words opens Dive since PR 12. A grammar session
+    does not offer it: its exercises are not words. The mock-up says that these words come back
     tomorrow: the app does not, since the date depends on each word.
   - A word too long for its card gets smaller, down to the size of a title (20),
     so that it is not cut on a narrow screen or in large text.
@@ -353,8 +352,8 @@ the repository) show the look and change no rule of the app by themselves:
     serve as the key. To confirm with Thomas in his review.
   - Touching a leaf rings it and names it on the card at the bottom: the word,
     its translation, its state, its next review when it is known, its list; for a
-    rule, its lesson. The mock-up also counts the recent mistakes: that stays for
-    Dive (PR 12), which shows past mistakes.
+    rule, its lesson. The mock-up also counts the recent mistakes: that is in
+    Dive (PR 12).
   - The leaves drift a little from a grid, always in the same way, so that each
     keeps a target of 48 dp and is built only when it comes into view.
 - **PR 11** (done, 31 December), what was settled:
@@ -381,15 +380,28 @@ the repository) show the look and change no rule of the app by themselves:
     test and diagnostic builds. The sign-out shows only with accounts (V2). The
     avatar and the subscription have no place in Me: V3 decides where the
     subscription goes.
+- **PR 12** (done, 1 January), what was settled:
+  - **Two entries.** On Today, the underlined "Dive into these words" under
+    Start: the words that Start would ask, each once. On the quiz summary, the
+    main button: the missed words, in place of the normal session of PR 7. A
+    past session and a grammar session do not offer it.
+  - Dive **is not a session**: it changes neither the review dates nor the
+    history nor the streak. The word is on screen during the check, so a right
+    answer proves nothing.
+  - It shows only what the device holds, and no text is generated. A word
+    without a sentence has no sentence card.
+  - The **trail** is the number of mistakes of the last 7 days, in both
+    directions. The mock-up also names the word it is confused with: the app
+    does not keep the wrong answers, so it cannot say it.
+  - The **check** never blocks: "Next word" is always there. No duration is
+    shown.
+  - The tab bar is hidden, as in a session, and a reminder touched meanwhile
+    does not close Dive.
 - **PR 13**, first launch: V1 has no account. "I already have an account",
   drawn in the mock-ups, stays hidden (OFF-02, OFF-12). The first launch opens
   the home screen directly today: PR 13 rewrites OFF-01 to OFF-03 with Thomas
   (all three are high risk). Exporting progress is still an open question ([V1
   plan](../plans/2026-11-29-offline-v1.md)).
-- **PR 12**: `PondWater` draws the radial water only: add the Dive water
-  (`diveWater`, already in the palette). Dive shows only what the app holds on the device. No text is
-  generated. The v7 plan opens it from the home screen and the quiz summary; the
-  v8 Today does not draw that entry: settle it here.
 - **PR 13**: the screens kept for V2 behind the accounts switch (social, link
   import, sign-in) still use the old style: do not break them when removing it.
 

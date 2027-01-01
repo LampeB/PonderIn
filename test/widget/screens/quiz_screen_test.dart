@@ -46,6 +46,7 @@ import 'package:ponderin/presentation/providers/notifications/notification_provi
 import 'package:ponderin/presentation/providers/quiz/quiz_history_provider.dart';
 import 'package:ponderin/presentation/providers/quiz/streak_provider.dart';
 import 'package:ponderin/presentation/providers/purchases/purchase_provider.dart';
+import 'package:ponderin/presentation/providers/quiz/dive_provider.dart';
 import 'package:ponderin/presentation/providers/quiz/quiz_provider.dart';
 import 'package:ponderin/presentation/providers/quiz/session_choices_provider.dart';
 import 'package:ponderin/presentation/providers/settings/audio_settings_provider.dart';
@@ -880,6 +881,7 @@ void main() {
   late AppDatabase db;
   late _FakeProgressRepo progressRepo;
   String? navigatedTo;
+  DiveArgs? dive;
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
@@ -951,6 +953,7 @@ void main() {
         ? QuizDirection.koToFr
         : QuizDirection.frToKo;
     navigatedTo = null;
+    dive = null;
     final dueCards = <VariantProgress>[];
     final declared = DeclaredAnswers();
     await tester.runAsync(() async {
@@ -1198,6 +1201,13 @@ void main() {
             ),
           ),
           GoRoute(path: '/quiz', builder: (_, _) => quiz),
+          GoRoute(
+            path: '/dive',
+            builder: (_, state) {
+              dive = state.extra! as DiveArgs;
+              return const Scaffold();
+            },
+          ),
         ],
         GoRoute(
           path: '/home',
@@ -7461,37 +7471,54 @@ void main() {
       );
     });
 
-    testWidgets('the missed words start a session of their own, recorded like '
-        'any other', (tester) async {
+    testWidgets('the missed words open a dive on them, each once, and the '
+        'summary waits', (tester) async {
       await pump(
         tester,
         mode: QuizMode.flashcard,
+        entry: '/lists',
         words: [('chat', '고양이'), ('chien', '개'), ('pomme', '사과')],
         account: signedIn,
       );
       for (final known in [false, true, false]) {
         await knowCard(tester, known: known);
       }
-      final again = find.byKey(const ValueKey(WidgetKeys.summaryStudyMissed));
-      await tester.tap(again);
+      await tester.tap(find.byKey(const ValueKey(WidgetKeys.summaryDive)));
       await tick(tester, times: 4);
-      expect(find.text('chat'), findsOneWidget);
-      await knowCard(tester);
-      expect(find.text('pomme'), findsOneWidget);
-      await knowCard(tester);
+      final missed = (await tester.runAsync(
+        () => db.conceptDao.getConceptsByIds(dive!.conceptIds!),
+      ))!;
+      expect(dive!.pair, ('fr', 'ko'));
+      final shown = <String>[];
+      for (final id in dive!.conceptIds!) {
+        final variants = (await tester.runAsync(
+          () => db.conceptDao.getVariantsByConceptIds([id], 'fr'),
+        ))!;
+        shown.add(variants.single.word);
+      }
+      expect(missed, hasLength(2));
+      expect(shown, ['chat', 'pomme']);
 
-      // Both are known now: nothing is left to study.
+      expect(await tester.binding.handlePopRoute(), isTrue);
+      await tick(tester, times: 4);
       expect(find.byKey(const ValueKey(WidgetKeys.summary)), findsOneWidget);
-      expect(again, findsNothing);
-      expect(await grades(tester), 5);
-      final counts = [
-        for (final session in await sessions(tester))
-          (session.correctCount, session.cardCount),
-      ];
-      expect(counts, unorderedEquals([(1, 3), (2, 2)]));
+      expect(await grades(tester), 3);
+      expect(await sessions(tester), hasLength(1));
     });
 
-    testWidgets('the exercises of a lesson offer no session on the missed '
+    testWidgets('nothing missed, no dive on the summary', (tester) async {
+      await pump(
+        tester,
+        mode: QuizMode.flashcard,
+        words: [('chat', '고양이')],
+        account: signedIn,
+      );
+      await knowCard(tester);
+      expect(find.byKey(const ValueKey(WidgetKeys.summary)), findsOneWidget);
+      expect(find.byKey(const ValueKey(WidgetKeys.summaryDive)), findsNothing);
+    });
+
+    testWidgets('the exercises of a lesson offer no dive into the missed '
         'ones', (tester) async {
       await pump(
         tester,
@@ -7512,42 +7539,11 @@ void main() {
         find.byKey(const ValueKey(WidgetKeys.summaryToStudy)),
         findsOneWidget,
       );
-      expect(
-        find.byKey(const ValueKey(WidgetKeys.summaryStudyMissed)),
-        findsNothing,
-      );
+      expect(find.byKey(const ValueKey(WidgetKeys.summaryDive)), findsNothing);
       expect(
         find.byKey(const ValueKey(WidgetKeys.summaryDone)),
         findsOneWidget,
       );
-    });
-
-    testWidgets('the missed words start again in hands-free mode', (
-      tester,
-    ) async {
-      final voice = _VoiceHarness();
-      await pump(
-        tester,
-        mode: QuizMode.handsFree,
-        words: [('chat', '고양이')],
-        voice: voice,
-      );
-      // Passed twice without an answer, the word is still to study.
-      for (var i = 0; i < 2; i++) {
-        await tick(tester, times: 8);
-        await tester.tap(find.byKey(const ValueKey(WidgetKeys.hfSkip)));
-        await tick(tester, times: 4);
-      }
-      expect(progressRepo.saved, isEmpty);
-      final opened = voice.capture.opens;
-      await tester.tap(
-        find.byKey(const ValueKey(WidgetKeys.summaryStudyMissed)),
-      );
-      await tick(tester, times: 12);
-      expect(find.byType(StudyWord), findsOneWidget);
-      expect(voice.capture.opens, greaterThan(opened));
-      await unmountScreen(tester);
-      await tester.pump(const Duration(seconds: 8));
     });
 
     testWidgets('a finished session is recorded with its mode and direction', (

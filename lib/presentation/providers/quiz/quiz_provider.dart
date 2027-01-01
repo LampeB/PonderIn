@@ -663,20 +663,6 @@ class QuizNotifier extends AutoDisposeFamilyNotifier<QuizState, Object> {
     _startOn(quizCards, epoch, args);
   }
 
-  /// A new session on the cards missed in the one just finished, each once.
-  /// They keep its mode and its list.
-  Future<void> studyMissedCards() async {
-    final args = _lastArgs;
-    if (!_ownsSession || args == null || !state.isComplete) return;
-    final cards = missedCards(state);
-    final loading = _newSessionState(args: args, userId: _sessionUserId);
-    final epoch = _sessionEpoch;
-    state = loading;
-    // The screen sees the loading first, as for any session.
-    await null;
-    if (_isCurrentSession(epoch)) _startOn(cards, epoch, args);
-  }
-
   void _startOn(List<QuizCard> quizCards, int epoch, QuizArgs args) {
     _cardShownAt = quizCards.isEmpty ? null : DateTime.now();
     state = state.copyWith(

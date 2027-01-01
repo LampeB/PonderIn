@@ -1,7 +1,7 @@
 // Layer G — A session in each mode, its summary, the progress it leaves and
 // the streak it starts: a list of two words studied with cards, by writing,
-// by voice and hands free, captured at three sizes in the light and the dark
-// theme (features 9, 10, 11, 12, 13, 15 and 18).
+// by voice and hands free, then a dive, captured at three sizes in the light
+// and the dark theme (features 9, 10, 11, 12, 13, 15, 18 and 23).
 import 'package:drift/drift.dart' show Value;
 import 'package:fl_chart/fl_chart.dart' show LineChart;
 import 'package:flutter/material.dart';
@@ -136,6 +136,16 @@ void main() {
         '13-hands-free-paused',
         ready: byFlowKey(WidgetKeys.hfResume),
       );
+    });
+  });
+
+  group('a dive from Today shows the first word of the session to come', () {
+    goldenJourney((camera) async {
+      final tester = camera.tester;
+      await camera.launch();
+      await pumpUntilFound(tester, byFlowKey(WidgetKeys.todayDive));
+      await tapFlow(tester, byFlowKey(WidgetKeys.todayDive));
+      await camera.shot('23-dive', ready: byFlowKey(WidgetKeys.diveInput));
     });
   });
 }

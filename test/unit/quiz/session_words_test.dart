@@ -58,13 +58,13 @@ void main() {
     expect(missedCards(quiz), [dog, catBack]);
   });
 
-  test('the missed directions of a word do not follow each other', () {
+  test('a word missed in both directions is one word to dive into', () {
     final apple = _card('pomme', '사과', word: 'apple');
     final quiz = QuizState(
       cards: [cat, dog, catBack, apple],
       grades: const {0: false, 1: true, 2: false, 3: false},
     );
-    expect(missedCards(quiz), [cat, apple, catBack]);
+    expect(missedWords(quiz), ['cat', 'apple']);
   });
 
   test('a card repeated in a session comes back once', () {

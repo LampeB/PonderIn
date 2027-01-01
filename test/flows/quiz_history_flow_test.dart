@@ -57,7 +57,7 @@ void main() {
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.summary));
     expect(find.text('$percent\u00a0%'), findsOneWidget);
     expect(byFlowKey(WidgetKeys.summaryToStudy), findsOneWidget);
-    expect(byFlowKey(WidgetKeys.summaryStudyMissed), findsNothing);
+    expect(byFlowKey(WidgetKeys.summaryDive), findsNothing);
     expect(byFlowKey(WidgetKeys.summaryRestart), findsNothing);
     await tapFlow(tester, byFlowKey(WidgetKeys.summaryDone));
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenSessions));

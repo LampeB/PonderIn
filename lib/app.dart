@@ -15,6 +15,7 @@ import 'presentation/screens/onboarding/auth_screen.dart';
 import 'presentation/screens/home/today_screen.dart';
 import 'presentation/screens/lists/lists_screen.dart';
 import 'presentation/screens/lists/list_detail_screen.dart';
+import 'presentation/screens/quiz/dive_screen.dart';
 import 'presentation/screens/quiz/quiz_screen.dart';
 import 'presentation/screens/quiz/prepare_session_screen.dart';
 import 'presentation/screens/quiz/start_session_screen.dart';
@@ -37,6 +38,7 @@ import 'presentation/providers/auth/auth_provider.dart'
 import 'presentation/providers/notifications/notification_provider.dart'
     show reminderTapsProvider;
 import 'presentation/providers/profile/local_profile_provider.dart';
+import 'presentation/providers/quiz/dive_provider.dart' show DiveArgs;
 import 'presentation/providers/quiz/quiz_provider.dart' show QuizArgs;
 import 'presentation/providers/settings/pond_settings_provider.dart';
 import 'presentation/providers/settings/settings_provider.dart';
@@ -195,12 +197,13 @@ class _PonderInAppState extends ConsumerState<PonderInApp> {
   }
 
   /// A reminder touched while the app is open, wherever it was left. A session,
-  /// a hangul exercise or a lesson is not lost for it, nor is the hidden test
-  /// screen left while it writes; the start of the app goes on by itself. An
-  /// open dialog stays too, with what the learner is typing in it.
+  /// a dive, a hangul exercise or a lesson is not lost for it, nor is the hidden
+  /// test screen left while it writes; the start of the app goes on by itself.
+  /// An open dialog stays too, with what the learner is typing in it.
   void _openToday() {
     const kept = [
       '/quiz',
+      '/dive',
       '/script/',
       '/grammar/',
       '/start-session-grammar',
@@ -260,6 +263,10 @@ class _PonderInAppState extends ConsumerState<PonderInApp> {
           GoRoute(
             path: '/quiz',
             builder: (_, state) => QuizScreen(args: state.extra as QuizArgs),
+          ),
+          GoRoute(
+            path: '/dive',
+            builder: (_, state) => DiveScreen(args: state.extra! as DiveArgs),
           ),
           vocabularySessionRoute(),
           // Grammar is a separate flow, never mixed into vocab setup.

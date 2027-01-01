@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../navigation/shell_route_visibility.dart';
+import '../../providers/quiz/dive_provider.dart';
 import '../../providers/quiz/quiz_provider.dart';
 import '../../providers/quiz/session_choices_provider.dart';
 import '../../providers/quiz/session_words.dart';
@@ -228,8 +229,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
     });
   }
 
-  /// Starts the session, or one on the cards that the last one [missedOnly].
-  Future<void> _loadSession({bool missedOnly = false}) {
+  Future<void> _loadSession() {
     _sessionStarted = true;
     _listenToken++;
     _stopPreviousCardCapture();
@@ -244,9 +244,10 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
     _voiceKbIndex = null;
     _foregroundApplied = _canRun;
     final quiz = ref.read(_quiz.notifier);
-    final loading = missedOnly
-        ? quiz.studyMissedCards()
-        : quiz.loadCards(widget.args, promptLocale: uiLocaleCode(context));
+    final loading = quiz.loadCards(
+      widget.args,
+      promptLocale: uiLocaleCode(context),
+    );
     quiz.setForeground(_foregroundApplied);
     return loading;
   }
@@ -1582,11 +1583,16 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
         notSaved: quizState.notSaved,
         onDone: _quit,
         onRestart: _loadSession,
-        // The exercises of a lesson are drawn again each time: no word to
-        // take up.
-        onStudyMissed: widget.args.source == QuizSource.grammar
+        // The exercises of a lesson are not words.
+        onDive: widget.args.source == QuizSource.grammar
             ? null
-            : () => _loadSession(missedOnly: true),
+            : () => context.push(
+                '/dive',
+                extra: DiveArgs.words(
+                  missedWords(quizState),
+                  pair: (widget.args.langA, widget.args.langB),
+                ),
+              ),
       );
     }
 

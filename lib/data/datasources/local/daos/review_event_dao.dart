@@ -55,6 +55,20 @@ class ReviewEventDao extends DatabaseAccessor<AppDatabase>
     reviewEventsTable,
   )..where((t) => t.id.equals(id))).getSingleOrNull();
 
+  /// The answers given to [variantIds] since [since], in every direction.
+  Future<List<ReviewEventsTableData>> getSince(
+    DateTime since, {
+    required String userId,
+    required Iterable<String> variantIds,
+  }) =>
+      (select(reviewEventsTable)..where(
+            (t) =>
+                t.userId.equals(userId) &
+                t.variantId.isIn(variantIds) &
+                t.createdAt.isBiggerOrEqualValue(since),
+          ))
+          .get();
+
   /// All events for a user, newest first — the stats dashboard's raw feed.
   Future<List<ReviewEventsTableData>> getByUser(String userId) =>
       (select(reviewEventsTable)

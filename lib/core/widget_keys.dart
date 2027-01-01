@@ -39,6 +39,7 @@ abstract final class WidgetKeys {
   static const homePairPicker = 'home.pair_picker';
   static const todayStart = 'today.start';
   static const todayChange = 'today.change';
+  static const todayDive = 'today.dive';
   static const todayOther = 'today.other';
   static const todayLesson = 'today.lesson';
   static const reviewDueRetry = 'review.due.retry';
@@ -136,9 +137,20 @@ abstract final class WidgetKeys {
   static const summary = 'summary';
   static const summaryRestart = 'summary.restart';
   static const summaryDone = 'summary.done';
-  static const summaryStudyMissed = 'summary.study_missed';
+  static const summaryDive = 'summary.dive';
   static const summaryToStudy = 'summary.to_study';
   static const summaryKnown = 'summary.known';
+
+  // ── Dive ───────────────────────────────────────────────────────────────────
+  static const screenDive = 'screen.dive';
+  static const diveSurface = 'dive.surface'; // leaves, at any word
+  static const diveListen = 'dive.listen';
+  static const diveListenExample = 'dive.listen_example';
+  static const diveInput = 'dive.input';
+  static const diveCheck = 'dive.check';
+  static const diveVerdict = 'dive.verdict';
+  static const diveNext = 'dive.next'; // the next word, or back after the last
+  static const diveRetry = 'dive.retry';
 
   // ── Lists screen + create/rename dialog ────────────────────────────────────
   static const listsFab = 'lists.fab'; // "Nouvelle liste"

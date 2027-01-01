@@ -347,7 +347,7 @@ void main() {
         findsOneWidget,
       );
       expect(_key(WidgetKeys.summaryRestart), findsNothing);
-      expect(_key(WidgetKeys.summaryStudyMissed), findsNothing);
+      expect(_key(WidgetKeys.summaryDive), findsNothing);
       expect(find.text('sessions.words_not_kept'.tr()), findsNothing);
       await tester.tap(_key(WidgetKeys.summaryDone));
       await tester.pumpAndSettle();
