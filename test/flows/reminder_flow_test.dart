@@ -100,6 +100,18 @@ void main() {
     await closeFlowApp(tester);
   });
 
+  // REM-21: the learner still has to choose their languages.
+  testWidgets('a reminder touched on the first launch screen leaves it open', (
+    tester,
+  ) async {
+    final app = await launchFlowApp(tester, profileId: null);
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenFirstLaunch));
+    app.reminders.taps.add(1);
+    await settleFlow(tester);
+    expect(byFlowKey(WidgetKeys.screenFirstLaunch), findsOneWidget);
+    await closeFlowApp(tester);
+  });
+
   // REM-21: from any screen, but never out of a session, a dive, an exercise of
   // Level 0 or a lesson, which would start again from the beginning.
   testWidgets('a reminder touched in the open app shows Today, unless a '

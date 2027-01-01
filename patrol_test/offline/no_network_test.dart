@@ -51,7 +51,7 @@ void main() {
     config: _config,
     timeout: const Timeout(Duration(minutes: 5)),
     ($) async {
-      await openApp($);
+      expect(await openApp($), isFalse, reason: 'the first launch screen');
       final db = _database($);
       final prefs = await SharedPreferences.getInstance();
       expect(jsonEncode(await _studied(db)), prefs.getString(_studiedKey));
@@ -92,7 +92,7 @@ void main() {
 /// A new install to its home screen and starter lists, a new list, a flashcard
 /// session, the history, a file import and a setting, all by touch.
 Future<void> _journey(PatrolIntegrationTester $) async {
-  await openApp($);
+  expect(await openApp($), isTrue, reason: 'the first launch screen');
   final db = _database($);
   await waitFor(
     () async => (await db.select(db.vocabularyListsTable).get()).isNotEmpty,

@@ -1,11 +1,9 @@
 # Pond charter (charte étang, v8)
 
-**Status: 🟢 decided by Thomas, target of the 13 PRs below. The app has its icon,
-palette, type scale and pond background; Today, Prepare a session, the Path, the
-hangul exercise, the lesson, the quiz in its four modes, the quiz summary, the
-lists, the list detail and the Pond use them (31 December 2026).**
-What the other screens show today is described in
-[V3 — Card trail](v3-card-trail.md). Decision:
+**Status: 🟢 decided by Thomas, in the app since 1 January 2027: its 13 PRs are
+done, and the style before it is gone.** The screens kept for V2 (sign-in, link
+import, social) have its colours too, without a redesign. The fixes and limits
+written before it are still in [V3 — Card trail](v3-card-trail.md). Decision:
 [pond charter in 13 PRs](../decisions/2026-12-29-pond-charter.md).
 
 A calm pond. The learner moves from one leaf to the next, without hurry.
@@ -36,7 +34,8 @@ files below are exports of it, except the reminder icon.
 
 `test/unit/core/app_icon_test.dart` checks the files, their sizes and the
 circle. After a change to the drawing, export every size again, and redraw the
-reminder icon if the shape changed.
+reminder icon if the shape changed. `assets/images/ponderin-icon.png`, 288 px, is
+the iOS icon reduced for the first launch and the opening.
 
 ## Five layout rules
 
@@ -125,12 +124,13 @@ Four limits come out of the same computation:
   Korean. All are [bundled](bundled-fonts.md); a new weight needs its file.
 - Text sizes: 13 (minimum), 16 (body), 20, 28, 40. Korean is never under 18 in a
   lesson or a quiz: its styles start at 20; the letter of a hangul exercise, 96, and
-  the word of a hands-free card, 56, are outside the scale. The mock-ups are drawn on a phone 260 px wide: do not copy
+  the word of a hands-free card, 56, are outside the scale, like the names of the
+  tabs, 10: five of them share the width of a phone. The mock-ups are drawn on a phone 260 px wide: do not copy
   their pixel sizes. In the code: `PondText` (`lib/core/theme/pond_text.dart`).
 - Spacing: 4, 8, 12, 16, 24, 32, 48.
 - Cards are matt paper with a thin edge and a soft shadow: no gradient, no
   gloss. The large card is tilted by 0.6° at most, never the others. Corner
-  radii are those of `V3Radii`: sheet 20, card 18, block 14, button 12.
+  radii are those of `PondRadii`: sheet 20, card 18, block 14, button 12.
 
 ## Water and ripples
 
@@ -179,7 +179,7 @@ Listes, Moi).
 | Me | Words known, rules, days in a row; My sessions; settings for learning (languages, reminders, stack size, voice) and display (theme, ripples, app language). The consents for the speech model and the online speech service stay |
 | My sessions | History by day; each row opens the summary of the session |
 | Reminders | Daily reminder and its time, streak warning, preview. Touching a reminder opens Today, ready to start |
-| First launch | Icon, name, one sentence, the two languages, one Start button |
+| First launch | Icon, name, one sentence, the two languages with one link to change them, one Start button. Shown once, before the tabs |
 | Opening | The splash and its messages, on the same water in both themes (no mock-up) |
 | Not found | One sentence and one button back to Today |
 
@@ -206,7 +206,7 @@ note of [map/](map/app-map.md) in the same PR.
 | 10 | Word pond and grammar pond; they replace the Progress tab | done |
 | 11 | Me, My sessions, Reminders | done |
 | 12 | Dive | done |
-| 13 | First launch, Opening, Not found, removal of the old style | to do |
+| 13 | First launch, Opening, Not found, removal of the old style | done |
 
 **Each PR replaces its own tab only.** Nothing leaves the app before its
 replacement is there.
@@ -317,7 +317,7 @@ the repository) show the look and change no rule of the app by themselves:
     the reading glow is gone. Only what measures moves: the bar of
     the time left, the state of a speech engine, the download of its model.
   - The keyboard that replaces the microphone is the field of the written quiz.
-  - The two questions about the speech engines, before the session, keep their
+  - The two questions about the speech engines, before the session, kept their
     look until PR 13.
 - **PR 9** (done, 31 December), what was settled:
   - The large card is the list **studied last in the pair on display**, or the
@@ -397,17 +397,32 @@ the repository) show the look and change no rule of the app by themselves:
     shown.
   - The tab bar is hidden, as in a session, and a reminder touched meanwhile
     does not close Dive.
-- **PR 13**, first launch: V1 has no account. "I already have an account",
-  drawn in the mock-ups, stays hidden (OFF-02, OFF-12). The first launch opens
-  the home screen directly today: PR 13 rewrites OFF-01 to OFF-03 with Thomas
-  (all three are high risk). Exporting progress is still an open question ([V1
-  plan](../plans/2026-11-29-offline-v1.md)).
-- **PR 13**: the screens kept for V2 behind the accounts switch (social, link
-  import, sign-in) still use the old style: do not break them when removing it.
+- **PR 13** (done, 1 January), what was settled:
+  - The **first launch** shows on a phone that holds no work: no answer, no
+    session, no list of one's own. It asks for no account and names none: "I
+    already have an account", drawn in the mock-ups, stays hidden until V2
+    (OFF-02, OFF-12).
+  - **Start** prepares the starter lists of the pair chosen, and only those
+    (OFF-03). It then opens the Path on the alphabet when the learner studies
+    Korean, Today otherwise. The later launches open Today. This destination was
+    put to Thomas on 1 January.
+  - Left before Start, it shows again at the next launch. A reminder touched
+    meanwhile does not close it.
+  - Its sentence names no language, as the pair is not always French and Korean.
+    One link changes the two languages, with the sheet of Today.
+  - The **opening** is the same page without the card: the bar is its only
+    movement, and a failure shows its message and "Try again" in its place.
+  - The plain buttons, with an outline, no longer have a pale ground: the water
+    shows through, as rule 3 says.
+  - The screens kept for V2 behind the accounts switch (sign-in, link import,
+    social) have the colours, the type and the water of the charter, in the
+    layout they had: V2 draws them again.
+  - Exporting progress is still an open question ([V1
+    plan](../plans/2026-11-29-offline-v1.md)).
 
 ## What this charter replaces
 
-Until its PR is merged, each screen follows the current documents.
+All the PRs are done: the second column is history.
 
 | Document | Replaced by the PRs above | Kept |
 | --- | --- | --- |

@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:patrol/patrol.dart';
-import 'package:ponderin/core/widget_keys.dart';
 import 'package:ponderin/core/errors/failure.dart';
+import 'first_launch.dart';
 import 'reset_app.dart';
 import 'package:ponderin/main.dart' as app;
 import 'package:ponderin/presentation/providers/lists/vocabulary_provider.dart';
@@ -43,13 +43,11 @@ void isolatedPatrolTest(
   );
 }
 
-/// Opens the app and waits for its home screen: V1 has no welcome or sign-in
-/// screen. The first start creates the local profile.
+/// Opens the app, passes the first launch screen of a new install and waits for
+/// Today: V1 has no sign-in screen. The first start creates the local profile.
 Future<void> launchApp(PatrolIntegrationTester $) async {
   unawaited(app.main());
-  await $(
-    find.byKey(const ValueKey(WidgetKeys.screenHome)),
-  ).waitUntilVisible(timeout: const Duration(minutes: 2));
+  await reachToday($);
 }
 
 /// Deletes all lists named [name] via Riverpod (bypasses the UI).

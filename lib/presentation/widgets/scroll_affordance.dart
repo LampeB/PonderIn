@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
-import '../../core/theme/app_text_styles.dart';
+import '../../core/theme/pond_palette.dart';
+import '../../core/theme/pond_text.dart';
 
 /// A readable scroll surface that makes further content explicit.
 ///
@@ -30,7 +31,8 @@ class ScrollAffordance extends StatefulWidget {
   final String hint;
   final EdgeInsetsGeometry padding;
 
-  /// Keeps short content spread across the viewport while long content scrolls.
+  /// Makes short content at least as tall as the viewport, while long content
+  /// scrolls: a [Column] then spreads its parts with its `mainAxisAlignment`.
   final bool fillViewport;
 
   @override
@@ -95,7 +97,7 @@ class _ScrollAffordanceState extends State<ScrollAffordance> {
                   double.infinity,
                 ),
               ),
-              child: IntrinsicHeight(child: widget.child!),
+              child: widget.child,
             )
           : widget.child;
       return NotificationListener<UserScrollNotification>(
@@ -144,7 +146,7 @@ class _ScrollAffordanceState extends State<ScrollAffordance> {
                     duration: const Duration(milliseconds: 120),
                     child: DecoratedBox(
                       decoration: BoxDecoration(
-                        color: Theme.of(context).colorScheme.surface,
+                        color: PondPalette.of(context).paper,
                         borderRadius: BorderRadius.circular(999),
                         boxShadow: const [
                           BoxShadow(color: Color(0x1F000000), blurRadius: 10),
@@ -160,14 +162,15 @@ class _ScrollAffordanceState extends State<ScrollAffordance> {
                           children: [
                             Text(
                               widget.hint,
-                              style: AppTextStyles.caption.copyWith(
-                                color: Theme.of(context).colorScheme.onSurface,
+                              style: PondText.caption.copyWith(
+                                color: PondPalette.ink,
                               ),
                             ),
                             const SizedBox(width: 3),
                             const Icon(
                               Icons.keyboard_arrow_down_rounded,
                               size: 17,
+                              color: PondPalette.ink,
                             ),
                           ],
                         ),

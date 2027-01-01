@@ -31,16 +31,15 @@
   "lib/main.dart",
   "lib/app.dart",
   "lib/presentation/screens/onboarding/splash_screen.dart",
+  "lib/presentation/screens/onboarding/first_launch_screen.dart",
+  "lib/presentation/widgets/opening_page.dart",
+  "lib/presentation/providers/profile/first_launch_provider.dart",
   "lib/core/network/connectivity_status.dart",
   "lib/data/seed/starter_seeder.dart",
 ]
 4 = [  # Today (the home screen)
   "lib/presentation/screens/home/**",
-  "lib/presentation/design/v3/v3_pond.dart",
-  "lib/presentation/design/v3/v3_tokens.dart",
-  "lib/presentation/widgets/v3_pond.dart",
   "lib/presentation/widgets/pond_water.dart",
-  "lib/presentation/widgets/dotted_ground.dart",
   "lib/presentation/widgets/hangul_text.dart",
   "lib/presentation/widgets/pond_card.dart",
   "lib/presentation/widgets/list_preview_sheet.dart",
@@ -69,7 +68,6 @@
 7 = [  # Import and export
   "lib/domain/usecases/lists/import_export_usecase.dart",
   "lib/presentation/screens/import/**",
-  "lib/presentation/widgets/vk_waveform.dart",
 ]
 8 = [  # Preparing a session
   "lib/presentation/screens/quiz/start_session_screen.dart",
@@ -175,7 +173,6 @@
   "lib/core/languages.dart",
   "lib/core/theme/**",
   "lib/presentation/widgets/scroll_affordance.dart",
-  "lib/presentation/widgets/frosted_box.dart",
 ]
 22 = [  # Bundled content
   "lib/data/seed/seed_catalog.dart",

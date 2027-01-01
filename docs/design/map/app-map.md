@@ -27,7 +27,7 @@ Legend: 🟢 decided (user) · 🟠 proposed — to vet (Claude) ·
 | Today (home screen) | [Pond charter](../charte-etang.md) | 🟢 | — (delivered 30 December 2026, PR 4; it replaces the plateau and the Today's path screen, S18) |
 | Preload gate | [[preload-gate]] | 🟢 | (mocked up 2026-08-21) retry after a failed preparation delivered (V1-24, OFF-09); remaining: offline design |
 | Today's path (mechanics) | [[daily-chain]] | 🟢 | Today shows a live recommendation; the plan frozen each day was never built |
-| Onboarding | [[onboarding]] | 🟠 | pace, placement |
+| Onboarding | [[onboarding]] | 🟢 | first launch screen delivered (1 January 2027); pace and placement stay 🟠 |
 
 ## Learn
 

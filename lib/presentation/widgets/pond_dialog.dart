@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/pond_palette.dart';
+import '../../core/theme/pond_radii.dart';
 import '../../core/theme/pond_text.dart';
-import '../design/v3/v3_tokens.dart';
 
 /// The colours of a dialog, a menu or a field laid on paper. The paper is light
 /// in both themes, and so is all that is written on it.
@@ -21,11 +21,11 @@ ThemeData pondPaperTheme(BuildContext context) {
   final secondary = PondText.body.copyWith(color: PondPalette.inkSecondary);
   OutlineInputBorder border(Color color, [double width = 1]) =>
       OutlineInputBorder(
-        borderRadius: const BorderRadius.all(V3Radii.button),
+        borderRadius: const BorderRadius.all(PondRadii.button),
         borderSide: BorderSide(color: color, width: width),
       );
   const buttonShape = RoundedRectangleBorder(
-    borderRadius: BorderRadius.all(V3Radii.button),
+    borderRadius: BorderRadius.all(PondRadii.button),
   );
   return theme.copyWith(
     colorScheme: colors.copyWith(surface: paper),
@@ -43,7 +43,7 @@ ThemeData pondPaperTheme(BuildContext context) {
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.all(V3Radii.card),
+        borderRadius: BorderRadius.all(PondRadii.card),
       ),
       titleTextStyle: PondText.title.copyWith(color: PondPalette.ink),
       contentTextStyle: body,
@@ -52,7 +52,7 @@ ThemeData pondPaperTheme(BuildContext context) {
       color: paper,
       surfaceTintColor: Colors.transparent,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.all(V3Radii.card),
+        borderRadius: BorderRadius.all(PondRadii.card),
       ),
       labelTextStyle: WidgetStateProperty.resolveWith(
         (states) => states.contains(WidgetState.disabled) ? secondary : body,

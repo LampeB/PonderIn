@@ -7,10 +7,10 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/languages.dart' show uiLocaleCode;
 import '../../../core/theme/pond_palette.dart';
+import '../../../core/theme/pond_radii.dart';
 import '../../../core/theme/pond_text.dart';
 import '../../../core/widget_keys.dart';
 import '../../../domain/entities/grammar_rule.dart';
-import '../../design/v3/v3_tokens.dart' show V3Radii;
 import '../../providers/grammar/grammar_provider.dart';
 import '../../providers/settings/default_pair_provider.dart';
 import '../../widgets/hangul_text.dart';
@@ -333,7 +333,7 @@ class _TappableExample extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
     color: PondPalette.innerPaper,
-    borderRadius: const BorderRadius.all(V3Radii.block),
+    borderRadius: const BorderRadius.all(PondRadii.block),
     clipBehavior: Clip.antiAlias,
     child: PondInk(
       color: PondPalette.ink,
@@ -546,7 +546,7 @@ class _CheckChoice extends StatelessWidget {
           width: right == null ? 1 : 2.5,
         ),
         shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(V3Radii.block),
+          borderRadius: BorderRadius.all(PondRadii.block),
         ),
       ),
       onPressed: onPressed,

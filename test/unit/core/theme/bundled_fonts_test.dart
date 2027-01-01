@@ -51,14 +51,11 @@ void main() {
     final assets = (await AssetManifest.loadFromAssetBundle(
       rootBundle,
     )).listAssets();
-    // The weights the interface draws (the flow tests' font requests of
-    // 13 December 2026, see docs/design/bundled-fonts.md).
+    // The weights the interface draws (docs/design/bundled-fonts.md).
     const used = [
-      'Figtree-Regular', 'Figtree-Medium', 'Figtree-SemiBold', //
-      'Figtree-Bold', 'Figtree-ExtraBold', 'SpaceGrotesk-Regular',
-      'SpaceGrotesk-SemiBold', 'SpaceGrotesk-Bold', 'SpaceMono-Regular',
-      'SpaceMono-Bold', 'DMSerifDisplay-Regular', 'NotoSansKR-Medium',
-      'NotoSansKR-SemiBold', 'NotoSansKR-Bold', 'NotoSerifKR-SemiBold',
+      'SpaceGrotesk-Regular', 'SpaceGrotesk-SemiBold', 'SpaceGrotesk-Bold', //
+      'SpaceMono-Regular', 'SpaceMono-Bold', 'DMSerifDisplay-Regular',
+      'NotoSansKR-Medium', 'NotoSerifKR-SemiBold',
     ];
     expect(assets, containsAll(['$bundledFontsFolder/OFL.txt']));
     for (final font in used) {

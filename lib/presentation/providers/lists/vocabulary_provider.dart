@@ -28,6 +28,7 @@ import '../../../core/config/app_config.dart';
 import '../../../core/errors/failure.dart';
 import '../../../core/errors/app_exception.dart';
 import '../auth/auth_provider.dart';
+import '../profile/first_launch_provider.dart';
 import '../profile/local_profile_provider.dart';
 import '../settings/default_pair_provider.dart';
 import '../purchases/purchase_provider.dart';
@@ -198,11 +199,14 @@ final seedStarterListsProvider = FutureProvider<void>((ref) async {
   if (_kTestMode) return;
   final userId = ref.watch(localOwnerIdProvider);
   if (userId == null || userId.isEmpty) return;
+  // The learner has not chosen their languages yet: nothing to prepare (OFF-03).
+  final firstLaunch = ref.watch(firstLaunchProvider.future);
   ref.watch(defaultPairProvider);
   final pairRestored = ref.read(defaultPairProvider.notifier).restored;
   final seeder = ref.watch(starterSeederProvider);
   var active = true;
   ref.onDispose(() => active = false);
+  if (await firstLaunch || !active) return;
   // A remote pull improves an existing account, but must not prevent a new
   // user (or an offline user) from receiving the bundled starter curriculum.
   try {

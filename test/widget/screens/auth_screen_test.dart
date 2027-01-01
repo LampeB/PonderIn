@@ -240,24 +240,11 @@ void main() {
           screen: const WelcomeScreen(),
           themeMode: theme,
         );
-        final finder = find.widgetWithText(
-          OutlinedButton,
-          'welcome.cta_signin'.tr(),
-        );
-        final button = tester.widget<OutlinedButton>(finder);
-        final fill = button.style!.backgroundColor!.resolve({})!;
-        final text = tester
-            .widget<Text>(
-              find.descendant(of: finder, matching: find.byType(Text)),
-            )
-            .style!
-            .color!;
-        final values = [
-          fill.computeLuminance(),
-          Color.alphaBlend(text, fill).computeLuminance(),
-        ]..sort();
         expect(
-          (values.last + .05) / (values.first + .05),
+          await renderedTextContrast(
+            tester,
+            find.text('welcome.cta_signin'.tr()),
+          ),
           greaterThanOrEqualTo(4.5),
         );
         await unmountScreen(tester);

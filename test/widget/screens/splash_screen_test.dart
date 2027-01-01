@@ -4,10 +4,12 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:ponderin/core/theme/app_theme.dart';
 import 'package:ponderin/core/widget_keys.dart';
 import 'package:ponderin/data/datasources/local/app_database.dart';
 import 'package:ponderin/presentation/navigation/auth_redirect.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ponderin/domain/entities/app_user.dart';
 import 'package:ponderin/domain/entities/subscription_type.dart';
 import 'package:ponderin/domain/repositories/auth_repository.dart';
@@ -16,6 +18,7 @@ import 'package:ponderin/presentation/providers/lists/vocabulary_provider.dart';
 import 'package:ponderin/presentation/providers/profile/local_profile_provider.dart';
 import 'package:ponderin/presentation/screens/onboarding/splash_screen.dart';
 
+import '../../helpers/local_owner.dart';
 import '../../helpers/pump_screen.dart';
 
 class _DelayedAuthNotifier extends AuthNotifier {
@@ -73,6 +76,7 @@ void main() {
       screen: const SplashScreen(),
       settle: false,
       overrides: [
+        alreadyStarted,
         localProfileProvider.overrideWith((ref) => profile.future),
         seedStarterListsProvider.overrideWith((ref) => starterContent.future),
       ],
@@ -104,6 +108,38 @@ void main() {
     expect(find.text('Home ready'), findsOneWidget);
   });
 
+  // OFF-09, after « Commencer » too: the retry still opens the alphabet.
+  testWidgets('a preparation that fails after the first launch offers a retry, '
+      'then opens the alphabet', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    var seedTries = 0;
+    await pumpScreen(
+      tester,
+      screen: const SplashScreen(starting: true),
+      settle: false,
+      overrides: [
+        alreadyStarted,
+        localProfileProvider.overrideWith((ref) async => _profile),
+        seedStarterListsProvider.overrideWith((ref) async {
+          if (seedTries++ == 0) throw StateError('seed failed');
+        }),
+      ],
+      routes: [
+        GoRoute(
+          path: '/path',
+          builder: (_, state) => Text('Path ${state.uri.query}'),
+        ),
+      ],
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey(WidgetKeys.splashRetry)));
+    await tester.pump();
+    await tester.pump();
+    await tester.pump();
+    expect(seedTries, 2);
+    expect(find.text('Path start=alphabet'), findsOneWidget);
+  });
+
   // OFF-09 (V1-24): a failed preparation stays on the splash with a message
   // and « Réessayer »; home does not open on its own.
   testWidgets('a failed preparation shows a message and a retry', (
@@ -115,6 +151,7 @@ void main() {
       screen: const SplashScreen(),
       settle: false,
       overrides: [
+        alreadyStarted,
         localProfileProvider.overrideWith((ref) async => _profile),
         seedStarterListsProvider.overrideWith((ref) {
           seedTries++;
@@ -160,6 +197,7 @@ void main() {
       screen: const SplashScreen(),
       settle: false,
       overrides: [
+        alreadyStarted,
         localProfileProvider.overrideWith((ref) async => _profile),
         seedStarterListsProvider.overrideWith((ref) {
           seedTries++;
@@ -201,6 +239,7 @@ void main() {
       screen: const SplashScreen(),
       settle: false,
       overrides: [
+        alreadyStarted,
         localProfileProvider.overrideWith((ref) async => _profile),
         seedStarterListsProvider.overrideWith((ref) {
           seedTries++;
@@ -225,7 +264,10 @@ void main() {
     await tester.pump();
     // Both taps land before the rebuild removes the button.
     final retry = tester.widget<FilledButton>(
-      find.byKey(const ValueKey(WidgetKeys.splashRetry)),
+      find.descendant(
+        of: find.byKey(const ValueKey(WidgetKeys.splashRetry)),
+        matching: find.byType(FilledButton),
+      ),
     );
     retry.onPressed!();
     retry.onPressed!();
@@ -247,6 +289,7 @@ void main() {
       screen: const SplashScreen(),
       settle: false,
       overrides: [
+        alreadyStarted,
         localProfileProvider.overrideWith((ref) async {
           profileTries++;
           if (profileTries == 1) throw StateError('database locked');
@@ -390,6 +433,7 @@ void main() {
       screen: const SplashScreen(),
       settle: false,
       overrides: [
+        alreadyStarted,
         localProfileProvider.overrideWith((ref) async => _profile),
         seedStarterListsProvider.overrideWith(
           (ref) => Completer<void>().future,
@@ -448,7 +492,10 @@ void main() {
             ),
             seedStarterListsProvider.overrideWith((ref) => seed.future),
           ],
-          child: MaterialApp.router(routerConfig: router),
+          child: MaterialApp.router(
+            theme: AppTheme.light,
+            routerConfig: router,
+          ),
         ),
       );
       session.value = true;
@@ -596,7 +643,10 @@ void main() {
         await tester.pumpWidget(
           UncontrolledProviderScope(
             container: container,
-            child: MaterialApp.router(routerConfig: router),
+            child: MaterialApp.router(
+              theme: AppTheme.light,
+              routerConfig: router,
+            ),
           ),
         );
         await tester.pump(const Duration(milliseconds: 11));

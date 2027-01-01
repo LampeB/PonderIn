@@ -32,7 +32,7 @@ each feature; the line coverage of each feature is displayed (not blocking yet).
 | 3 | Data (`D`) | `test/integration/` | every PR | 90 % of `lib/data` |
 | 4 | Flow (`F`) | `test/flows/` | every PR | every V1 journey |
 | 5 | Device E2E (`E`) | `patrol_test/` | Android nightly and on demand; also on the PRs that touch the app or its assets (offline suite: no network, reminders, hands-free) or the suites themselves (the others); iOS weekly proposed, to discuss with lot E of the behaviour plan | every critical journey |
-| 6 | Golden (`G`) | `test/golden/` | PRs that touch the app or its assets, nightly and on demand (`golden.yml`) | every V1 journey screen, 3 sizes, light and dark: 45 screens, 270 captures; dialogs not captured yet ([writing guide §5.1](writing-tests.md#51-golden-layer-testgolden)) |
+| 6 | Golden (`G`) | `test/golden/` | PRs that touch the app or its assets, nightly and on demand (`golden.yml`) | every V1 journey screen, 3 sizes, light and dark: 48 screens, 288 captures; dialogs not captured yet ([writing guide §5.1](writing-tests.md#51-golden-layer-testgolden)) |
 
 Global floor for layers 1–4: 90 % of lines without generated code.
 
@@ -678,9 +678,14 @@ Supabase is never initialised, and each launch opens on a local profile
 (`launchFlowApp` writes one, or a `seed` hook prepares the database before the
 app starts); device voice and the OS reminder scheduler are recording fakes.
 
-- `first_launch_flow_test.dart`: first launch seeds the French → Korean
-  starter lists offline; for each of the six V1 directions, choosing it seeds
+- `first_launch_flow_test.dart`: the first launch asks for the two languages,
+  offline, then Start seeds the lists of that pair only and opens the alphabet
+  (Korean) or Today; left before Start it asks again, and a learner with their
+  own list never sees it; for each of the six V1 directions, choosing it seeds
   its lists and a first flashcard session completes and is recorded
+- `opening_pages_flow_test.dart`: the first launch, a failed opening and the
+  page not found, on a small phone with doubled text in French, English and
+  Korean, then their names, targets and contrast in both themes
 - `quiz_history_flow_test.dart`: a session with mistakes shows its score, then
   appears with that score in My sessions
 - `grammar_lesson_flow_test.dart`: a locked lesson leads to its vocabulary;
@@ -823,8 +828,8 @@ app starts); device voice and the OS reminder scheduler are recording fakes.
   page with a button home (V1-06); the system Back on each tab
   root returns to home, on home it closes the app, and on a stacked screen
   it returns to the previous one (V1-25)
-- `v1_scope_flow_test.dart`: a first launch without an account opens on the
-  home screen with a new local profile; since V1-06 no screen outside V1: Me
+- `v1_scope_flow_test.dart`: a first launch offers no account and creates a
+  local profile; since V1-06 no screen outside V1: Me
   has no account, subscription or sign-out section; Me,
   the add-word dialog and a list's menu offer no sign-out,
   Premium, AI or share link; `/social`, `/paywall` and `/import` show the
@@ -845,6 +850,8 @@ journey is a `group` of six tests (`small`, `phone`, `tablet` × `light`,
   study, starter lists,
   the lists screen with its import link), then a list the learner makes (its
   form, empty, the add dialog, its words, its edit mode, its menu with export, the session set-up)
+- `opening_golden_test.dart`: the first launch, a failed opening, an unknown
+  address
 - `session_golden_test.dart`: a card session (question, answer, summary),
   then the home screen with its streak, My sessions and the two ponds; a written
   session (question, right and wrong answer); a voice question; a hands-free

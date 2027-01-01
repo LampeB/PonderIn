@@ -8,9 +8,9 @@ import 'package:flutter/services.dart';
 
 import '../../../core/languages.dart';
 import '../../../core/theme/pond_palette.dart';
+import '../../../core/theme/pond_radii.dart';
 import '../../../core/theme/pond_text.dart';
 import '../../../core/widget_keys.dart';
-import '../../design/v3/v3_tokens.dart';
 import '../../providers/quiz/quiz_provider.dart';
 import '../../widgets/hangul_text.dart';
 import '../../widgets/pond_card.dart';
@@ -206,7 +206,7 @@ class _FlashcardStudyState extends State<FlashcardStudy> {
     child: DecoratedBox(
       position: DecorationPosition.foreground,
       decoration: BoxDecoration(
-        borderRadius: const BorderRadius.all(V3Radii.card),
+        borderRadius: const BorderRadius.all(PondRadii.card),
         border: _focusShown
             ? Border.all(color: PondPalette.action, width: 3)
             : null,
@@ -274,7 +274,7 @@ class _FlashcardStudyState extends State<FlashcardStudy> {
         (pull < 0 ? PondPalette.toStudyLeaves : PondPalette.knownLeaves).first,
         pull.abs() * PondPalette.verdictTint,
       ),
-      borderRadius: const BorderRadius.all(V3Radii.card),
+      borderRadius: const BorderRadius.all(PondRadii.card),
       clipBehavior: Clip.antiAlias,
       child: Semantics(
         // The front turns on a tap: a button with a name for screen readers,
@@ -357,7 +357,7 @@ class _Verdict extends StatelessWidget {
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   color: PondPalette.of(context).paper,
-                  borderRadius: const BorderRadius.all(V3Radii.button),
+                  borderRadius: const BorderRadius.all(PondRadii.button),
                   border: Border.all(color: color, width: 2),
                 ),
                 child: Padding(

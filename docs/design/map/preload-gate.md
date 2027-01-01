@@ -2,6 +2,14 @@
 
 **Status: 🟢 decided**
 
+## On the pond — 2027-01-01 (pond charter, PR 13)
+
+The opening is the page of the first launch without its card: icon, name,
+sentence, then the line "Preparing your cards" and its bar at the bottom. The
+skeleton described below is gone: the bar alone moves. A first launch stops on
+[its own screen](onboarding.md) before the preparation; the opening comes back
+after Start.
+
 ## V3 implementation — 2026-09-29
 
 `SplashScreen` waits for authentication to be restored then, for a

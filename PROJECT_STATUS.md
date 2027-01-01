@@ -166,7 +166,7 @@ for other languages.
 The following visible flow is implemented and connected:
 
 ```text
-splash/auth + seed → Today → (list/prerequisites, Prepare a session)
+opening + first launch (the two languages) + seed → Today → (list/prerequisites, Prepare a session)
 → one of the four modes → summary
 ```
 
@@ -203,14 +203,13 @@ of its exercises; PR 7 (31 December), the stack of cards, the written quiz and
 the quiz summary; PR 8 (31 December), the voice and hands-free modes; PR 9 (31 December), the lists and the list detail, with a word order the learner chooses (schema 18); PR 10 (31 December), the Pond, one leaf per word and per grammar rule, in the place of the Progress tab;
 PR 11 (31 December), Me, My sessions and the reminders, with the order and the
 names of the five tabs; the profile, the settings page and the statistics are
-gone, and the words of each session are kept on the device (schema 19); PR 12 (1 January), Dive, one word at a time and in detail, opened from Today and from the quiz summary. The others keep the previous one until their PR. The series will also bring the light variants and migrate the
-screens listed below, except social and payment, which are not in V1.
+gone, and the words of each session are kept on the device (schema 19); PR 12 (1 January), Dive, one word at a time and in detail, opened from Today and from the quiz summary. PR 13 (1 January), the last one: the first launch (the two languages and Start), the opening and the page not found, and the old style is gone from the code. The series is
+done; the screens kept for V2 have its colours, without a redesign.
 
 ### V3 finish
 
 - The V3 entry points, Today, Prepare a session and the exit commands use
   FR/EN/KO. The audit of the other review flows is still to complete.
-- The splash still has no light variant (pond charter PR 13).
 - The scrolling of Today and Prepare a session is signalled; generalising the dive-ins is still to finish.
 - Two lists changed in the same second have no fixed order between them.
 - Migrate the screens not included:
@@ -263,7 +262,7 @@ even with the option given.
 
 The app's test pyramid is formalised in six levels (Unit, Widget, Data, Flow,
 Device E2E, Golden) in the [writing guide](docs/tests/writing-tests.md#1-the-test-pyramids).
-The Flow level is delivered (`test/flows/`, the whole app on the host, with no account and a local profile since V1-04), and the Golden level since 13 December (`test/golden/`, 45 screens of the V1 journeys at three sizes, light and dark, run by `golden.yml`); E2E runs every night on an emulator with no account: a whole journey with no network, the reminders, and a hands-free session through a locked screen and a call (`patrol_test/offline/`, `e2e-offline.yml`), then lists, sessions, lessons and navigation (`e2e.yml`, V1-18):
+The Flow level is delivered (`test/flows/`, the whole app on the host, with no account and a local profile since V1-04), and the Golden level since 13 December (`test/golden/`, 48 screens of the V1 journeys at three sizes, light and dark, run by `golden.yml`); E2E runs every night on an emulator with no account: a whole journey with no network, the reminders, and a hands-free session through a locked screen and a call (`patrol_test/offline/`, `e2e-offline.yml`), then lists, sessions, lessons and navigation (`e2e.yml`, V1-18):
 the [test plan](docs/plans/2026-11-30-test-pyramid.md) aimed at 90 % coverage
 excluding generated code; the target was reached in batch 3. Measurement of
 2 December in CI: **90.2 %** excluding generated code and Drift table classes
@@ -374,7 +373,7 @@ check that is always true
 ([decision](docs/decisions/2026-12-09-tests-qui-peuvent-echouer.md)). An
 edited word starts again from zero like a new word, as Thomas's rule asks
 (WORD-08, V1-08, 19 December). The first launch
-opens on the home screen with no account to create (OFF-02, V1-04). Since
+asks for the two languages and no account (OFF-01 to OFF-03, 1 January). Since
 V1-06 no other screen outside V1 (account, subscription, AI, share link,
 social) is offered, and the 4th list is created like the others (OFF-12,
 SETG-11). On Android, the

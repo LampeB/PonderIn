@@ -58,6 +58,7 @@ import '../../providers/speech/elevenlabs_speech_provider.dart';
 import '../../providers/speech/shared_pcm_capture_provider.dart';
 import '../../providers/speech/system_speech_recognition_provider.dart';
 import '../../widgets/pond_card.dart';
+import '../../widgets/pond_dialog.dart';
 import '../../widgets/pond_water.dart';
 import '../../widgets/scroll_affordance.dart';
 import '../../widgets/study/speech_model_status_line.dart';
@@ -1272,7 +1273,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
     if (await notifier.restored != OnlineSpeechConsent.unknown || !mounted) {
       return;
     }
-    final answer = await showDialog<OnlineSpeechConsent>(
+    final answer = await showPondDialog<OnlineSpeechConsent>(
       context: context,
       barrierDismissible: false,
       builder: (ctx) => AlertDialog(
@@ -1318,7 +1319,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
   }
 
   Future<void> _showWhisperConsentDialog() async {
-    final answer = await showDialog<WhisperConsent>(
+    final answer = await showPondDialog<WhisperConsent>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text('quiz.whisper_consent_title'.tr()),

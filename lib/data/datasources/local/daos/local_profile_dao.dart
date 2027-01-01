@@ -135,6 +135,22 @@ class LocalProfileDao extends DatabaseAccessor<AppDatabase>
     return candidates.first.ownerId;
   }
 
+  /// Whether [owner] has done anything here: an answer given, a session
+  /// finished, a list of their own, deleted or not. The starter lists alone do
+  /// not count.
+  Future<bool> hasOwnData(String owner) async {
+    final row = await customSelect(
+      'SELECT EXISTS(SELECT 1 FROM vocabulary_lists '
+      "WHERE owner_id = ?1 AND origin = 'user') "
+      'OR EXISTS(SELECT 1 FROM review_events WHERE user_id = ?1) '
+      'OR EXISTS(SELECT 1 FROM variant_progress WHERE user_id = ?1) '
+      'OR EXISTS(SELECT 1 FROM grammar_progress WHERE user_id = ?1) '
+      'OR EXISTS(SELECT 1 FROM quiz_sessions WHERE user_id = ?1) AS found',
+      variables: [Variable.withString(owner)],
+    ).getSingle();
+    return row.read<bool>('found');
+  }
+
   /// Counts, for each distinct owner value, what it holds: lists by origin,
   /// words, progress rows, review events and its most recent activity date.
   Future<List<OwnerInventory>> inventory() async {

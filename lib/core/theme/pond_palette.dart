@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 /// The colours of the pond charter (docs/design/charte-etang.md), for both
-/// themes. Each PR of the series moves its screens from [V3Colors] to it.
+/// themes.
 ///
 /// Every pair the charter allows is measured in
 /// `test/unit/core/theme/pond_palette_test.dart`. On the Dive water only

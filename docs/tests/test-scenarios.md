@@ -191,7 +191,6 @@ for deterministic rest states. Find by key/type/icon, read rendered properties.
 | # | Widget / behaviour | Layer | Status |
 |---|--------------------|-------|--------|
 | 3.1 | Verdict of a spoken answer: a card in green or brown paper, with a mark and a word | W | ✅ `quiz_screen_test.dart` |
-| 3.2 | Waveform — listening-state animation renders | W | ✅ `vk_waveform_test.dart` |
 | 3.3 | **Scheduling-feedback label** maps an interval to copy: 1d→“Demain” (tomorrow), n→“dans n jours” (in n days), soon→“Réviser bientôt” (review soon) | W | 🆕 |
 | 3.4 | **Quiz summary** renders accuracy `%`, correct/total, and restart/home actions from a given `QuizSession` | W | 🆕 |
 | 3.5 | **Start-session count chips** render 10/20/50/100 with 20 pre-selected (default) | W | ✅ `prepare_session_screen_test.dart` |
