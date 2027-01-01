@@ -104,7 +104,7 @@ class _SocialScreenState extends ConsumerState<SocialScreen>
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: Row(
                   children: [
-                    _TabPill(
+                    _Pill(
                       label: 'social.tab_friends'.tr(),
                       selected: _currentTab == 0,
                       onTap: () {
@@ -113,7 +113,7 @@ class _SocialScreenState extends ConsumerState<SocialScreen>
                       },
                     ),
                     const SizedBox(width: 8),
-                    _TabPill(
+                    _Pill(
                       label: 'social.tab_leaderboard'.tr(),
                       selected: _currentTab == 1,
                       onTap: () {
@@ -149,8 +149,8 @@ class _SocialScreenState extends ConsumerState<SocialScreen>
 
 // ── Tab pill ──────────────────────────────────────────────────────────────────
 
-class _TabPill extends StatelessWidget {
-  const _TabPill({
+class _Pill extends StatelessWidget {
+  const _Pill({
     required this.label,
     required this.selected,
     required this.onTap,
@@ -162,9 +162,6 @@ class _TabPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = PondPalette.of(context);
-    // Selected: ink bg / onDark text — looks good in both themes (high contrast).
-    // Unselected: surfaceContainerHighest bg / palette.onWater text — adapts to theme.
-
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
@@ -173,9 +170,7 @@ class _TabPill extends StatelessWidget {
         decoration: BoxDecoration(
           color: selected ? palette.onWater : Colors.transparent,
           borderRadius: BorderRadius.circular(999),
-          border: Border.all(
-            color: selected ? palette.onWater : palette.onWater,
-          ),
+          border: Border.all(color: palette.onWater),
         ),
         child: Text(
           label,
@@ -442,37 +437,42 @@ class _FriendCard extends ConsumerWidget {
             ),
             const SizedBox(width: 4),
           ],
-          PopupMenuButton<String>(
-            icon: Icon(
-              Icons.more_vert,
-              color: PondPalette.inkSecondary,
-              size: 18,
-            ),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-            ),
-            itemBuilder: (_) => [
-              PopupMenuItem(
-                value: 'remove',
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.person_remove_outlined,
-                      size: 16,
-                      color: PondPalette.link,
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      'social.remove_friend_menu'.tr(),
-                      style: PondText.button.copyWith(color: PondPalette.link),
-                    ),
-                  ],
-                ),
+          Theme(
+            data: pondPaperTheme(context),
+            child: PopupMenuButton<String>(
+              icon: Icon(
+                Icons.more_vert,
+                color: PondPalette.inkSecondary,
+                size: 18,
               ),
-            ],
-            onSelected: (v) {
-              if (v == 'remove') _confirmRemove(context, ref);
-            },
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+              itemBuilder: (_) => [
+                PopupMenuItem(
+                  value: 'remove',
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.person_remove_outlined,
+                        size: 16,
+                        color: PondPalette.link,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        'social.remove_friend_menu'.tr(),
+                        style: PondText.button.copyWith(
+                          color: PondPalette.link,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+              onSelected: (v) {
+                if (v == 'remove') _confirmRemove(context, ref);
+              },
+            ),
           ),
         ],
       ),
@@ -531,7 +531,7 @@ class _LeaderboardTab extends ConsumerWidget {
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
           child: Row(
             children: [
-              _PeriodPill(
+              _Pill(
                 label: 'social.leaderboard_period_week'.tr(),
                 selected: period == LeaderboardPeriod.weekly,
                 onTap: () =>
@@ -539,7 +539,7 @@ class _LeaderboardTab extends ConsumerWidget {
                         LeaderboardPeriod.weekly,
               ),
               const SizedBox(width: 8),
-              _PeriodPill(
+              _Pill(
                 label: 'social.leaderboard_period_month'.tr(),
                 selected: period == LeaderboardPeriod.monthly,
                 onTap: () =>
@@ -547,7 +547,7 @@ class _LeaderboardTab extends ConsumerWidget {
                         LeaderboardPeriod.monthly,
               ),
               const SizedBox(width: 8),
-              _PeriodPill(
+              _Pill(
                 label: 'social.leaderboard_period_all'.tr(),
                 selected: period == LeaderboardPeriod.allTime,
                 onTap: () =>
@@ -602,43 +602,6 @@ class _LeaderboardTab extends ConsumerWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _PeriodPill extends StatelessWidget {
-  const _PeriodPill({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = PondPalette.of(context);
-
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: BoxDecoration(
-          color: selected ? palette.onWater : Colors.transparent,
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(
-            color: selected ? palette.onWater : palette.onWater,
-          ),
-        ),
-        child: Text(
-          label,
-          style: PondText.button.copyWith(
-            color: selected ? palette.water[1] : palette.onWater,
-          ),
-        ),
-      ),
     );
   }
 }

@@ -380,7 +380,7 @@
   "first_launch.learn": "学ぶ言語",
   "first_launch.change": "言語を変更",
   "first_launch.alphabet": "まずはハングルの文字から始めます。",
-  "not_found.home": "ホームに戻る",
+  "not_found.home": "今日に戻る",
   "lesson.check_label": "確認",
   "lesson.check_correct": "正解です！",
   "lesson.check_wrong": "おしい！正解は {answer} です。",

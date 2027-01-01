@@ -50,7 +50,7 @@ They apply to every new or redone screen.
 5. **Two small capital labels per screen at most**, header and tabs excluded.
 
 The eight screens drawn before these rules (Path, Lesson, Quiz, Quiz summary,
-Pond, List detail, Dive, First launch) keep their design; their PR brings them
+Pond, List detail, Dive, First launch) keep their design; their PR brought them
 closer to the rules at the margin.
 
 ## Colours
@@ -399,7 +399,7 @@ the repository) show the look and change no rule of the app by themselves:
     does not close Dive.
 - **PR 13** (done, 1 January), what was settled:
   - The **first launch** shows on a phone that holds no work: no answer, no
-    session, no list of one's own. It asks for no account and names none: "I
+    session, no hangul exercise, no list of one's own. It asks for no account and names none: "I
     already have an account", drawn in the mock-ups, stays hidden until V2
     (OFF-02, OFF-12).
   - **Start** prepares the starter lists of the pair chosen, and only those

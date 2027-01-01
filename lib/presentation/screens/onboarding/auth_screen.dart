@@ -379,7 +379,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                               width: 20,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2,
-                                color: Colors.white,
+                                color: PondPalette.inkSecondary,
                               ),
                             )
                           : Text(

@@ -85,6 +85,17 @@ void main() {
     await closeFlowApp(tester);
   });
 
+  testWidgets('a learner who only practised the alphabet never sees the first '
+      'launch screen', (tester) async {
+    await launchFlowApp(
+      tester,
+      profileId: null,
+      preferences: {'script.best.ko.vowels': 60},
+    );
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
+    await closeFlowApp(tester);
+  });
+
   // Every other pair, chosen on that screen: its lists and no others.
   for (final (langA, langB) in [
     ('en', 'ko'),

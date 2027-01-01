@@ -380,7 +380,7 @@
   "first_launch.learn": "IMPARO",
   "first_launch.change": "Cambia lingue",
   "first_launch.alphabet": "Iniziamo dall’alfabeto, l’hangul.",
-  "not_found.home": "Torna alla home",
+  "not_found.home": "Torna a Oggi",
   "lesson.check_label": "VERIFICA",
   "lesson.check_correct": "Giusto!",
   "lesson.check_wrong": "Non proprio: la risposta è {answer}.",

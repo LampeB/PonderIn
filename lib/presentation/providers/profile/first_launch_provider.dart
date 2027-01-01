@@ -5,12 +5,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../data/datasources/local/daos/local_profile_dao.dart';
 import '../auth/auth_provider.dart' show accountsEnabledProvider;
 import '../lists/vocabulary_provider.dart' show appDatabaseProvider;
+import '../script/script_provider.dart' show ScriptBestScores;
 import 'local_profile_provider.dart';
 
 /// Whether the learner still has to choose their languages on the first launch
 /// screen (OFF-01). Until then no starter list is prepared (OFF-03).
 ///
-/// A phone that already holds answers, sessions or lists of its own skips that
+/// A phone that already holds answers, sessions, exercises or lists of its own skips that
 /// screen, even if its profile was created before the screen existed. Always
 /// false with accounts (V2), which have their own welcome screen.
 final firstLaunchProvider = AsyncNotifierProvider<FirstLaunchNotifier, bool>(
@@ -29,6 +30,7 @@ class FirstLaunchNotifier extends AsyncNotifier<bool> {
     final prefs = await SharedPreferences.getInstance();
     if (prefs.getBool(doneKey) ?? false) return false;
     return profile.source == LocalProfileSource.created.value &&
+        !ScriptBestScores.anyIn(prefs) &&
         !await db.localProfileDao.hasOwnData(profile.id);
   }
 
