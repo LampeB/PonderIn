@@ -65,6 +65,10 @@ void main() {
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.pathPad(_ruleId)));
     await tapFlow(tester, byFlowKey(WidgetKeys.pathPad(_ruleId)));
     expect(byFlowKey(WidgetKeys.grammarRuleOpenLesson(_ruleId)), findsNothing);
+    expect(
+      byFlowKey(WidgetKeys.grammarRuleClosedLesson(_ruleId)),
+      findsOneWidget,
+    );
     await tapFlow(
       tester,
       find

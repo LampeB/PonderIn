@@ -661,7 +661,7 @@ void main() {
       final locked = statuses[1];
       expect(locked.availability, RuleAvailability.locked);
       expect(locked.missingLists, const ['Legacy list']);
-      expect(locked.unlockFraction, 0);
+      expect(locked.prerequisiteTotal, isNull);
       expect(locked.enoughWords, isFalse);
 
       final mastered = statuses[2];

@@ -9,7 +9,9 @@ import 'package:go_router/go_router.dart';
 import '../../../core/languages.dart' show uiLocaleCode;
 import '../../../core/number_format.dart';
 import '../../../core/theme/pond_palette.dart';
+import '../../../core/theme/pond_radii.dart';
 import '../../../core/theme/pond_text.dart';
+import '../../../core/utils/list_mastery.dart';
 import '../../../core/widget_keys.dart';
 import '../../../domain/entities/script_course.dart';
 import '../../providers/grammar/grammar_provider.dart';
@@ -438,7 +440,8 @@ class _GroupCard extends StatelessWidget {
   }
 }
 
-/// The card of a lesson: its progress and its button, or what opens it.
+/// The card of a lesson: its progress and its button; closed, the button greyed
+/// and the vocabulary that opens it.
 class _LessonCard extends StatelessWidget {
   const _LessonCard({
     required this.number,
@@ -471,35 +474,52 @@ class _LessonCard extends StatelessWidget {
                     : 'grammar.status_unlocked')
                 .tr(),
             learnt: learnt,
+            closed: locked,
           ),
           const SizedBox(height: 12),
           if (locked) ...[
-            _Bar(
-              label: 'grammar.unlock_progress'.tr(),
-              fraction: status.unlockFraction,
+            // Greyed: seen, but closed until the vocabulary below is known.
+            PondMainButton(
+              key: ValueKey(WidgetKeys.grammarRuleClosedLesson(rule.id)),
+              label: 'grammar.open_lesson'.tr(),
+              icon: Icons.lock_outline_rounded,
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: 12),
             Text(
-              'grammar.unlock_requirement'.tr(),
-              style: PondText.caption.copyWith(color: PondPalette.inkSecondary),
+              'path.learn_first'.tr(),
+              style: PondText.body.copyWith(color: PondPalette.ink),
             ),
-            const SizedBox(height: 8),
-            for (final token in rule.prerequisiteLists)
-              _Bar(
+            for (final token in rule.prerequisiteLists) ...[
+              const SizedBox(height: 8),
+              _Vocabulary(
                 key: ValueKey(WidgetKeys.grammarPrerequisiteList(token)),
-                label: grammarPrerequisiteLabel(
+                name: grammarPrerequisiteLabel(
                   token,
                   status.prereqNames,
                   catalogNames,
                   sources: status.prereqSources,
                   source: sourceLang,
                 ),
-                fraction: status.prereqProgress[token] ?? 0,
+                progress: status.prerequisite(token),
+                // A lone list is also the total.
+                minimum: rule.prerequisiteLists.length == 1
+                    ? kPrerequisiteUnlockThreshold
+                    : kPrerequisiteListMinimum,
                 onTap: switch (status.prereqListIds[token]) {
                   null => null,
                   final listId => () => context.push('/lists/$listId'),
                 },
               ),
+            ],
+            if (rule.prerequisiteLists.length > 1)
+              if (status.prerequisiteTotal case final total?) ...[
+                const SizedBox(height: 8),
+                _Vocabulary(
+                  name: 'path.vocabulary_total'.tr(),
+                  progress: total,
+                  minimum: kPrerequisiteUnlockThreshold,
+                ),
+              ],
           ] else ...[
             _Bar(
               label: 'grammar.mastery_progress'.tr(
@@ -539,12 +559,14 @@ class _CardTitle extends StatelessWidget {
       Text(title, style: PondText.title.copyWith(color: PondPalette.ink));
 }
 
-/// The state of a lesson in words, with a tick once it is [learnt].
+/// The state of a lesson in words, with a tick once it is [learnt] and a lock
+/// while it is [closed].
 class _State extends StatelessWidget {
-  const _State(this.text, {required this.learnt});
+  const _State(this.text, {required this.learnt, this.closed = false});
 
   final String text;
   final bool learnt;
+  final bool closed;
 
   @override
   Widget build(BuildContext context) {
@@ -553,8 +575,12 @@ class _State extends StatelessWidget {
       padding: const EdgeInsets.only(top: 4),
       child: Row(
         children: [
-          if (learnt) ...[
-            Icon(Icons.check_rounded, size: 20, color: color),
+          if (learnt || closed) ...[
+            Icon(
+              learnt ? Icons.check_rounded : Icons.lock_outline_rounded,
+              size: 20,
+              color: color,
+            ),
             const SizedBox(width: 4),
           ],
           Expanded(
@@ -566,72 +592,145 @@ class _State extends StatelessWidget {
   }
 }
 
-/// A progress with its name and percentage. With [onTap], its name is a link.
+/// The progress of a lesson, with its name and percentage.
 class _Bar extends StatelessWidget {
-  const _Bar({
-    super.key,
-    required this.label,
-    required this.fraction,
-    this.onTap,
-  });
+  const _Bar({required this.label, required this.fraction});
 
   final String label;
   final double fraction;
+
+  @override
+  Widget build(BuildContext context) {
+    final value = fraction.clamp(0.0, 1.0);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(label, style: PondText.body.copyWith(color: PondPalette.ink)),
+          const SizedBox(height: 4),
+          Row(
+            children: [
+              Expanded(
+                child: LinearProgressIndicator(
+                  value: value,
+                  minHeight: 8,
+                  borderRadius: BorderRadius.circular(4),
+                  color: PondPalette.knownOnPaper,
+                  backgroundColor: PondPalette.innerPaper,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                formatPercent(context, (value * 100).round()),
+                style: PondText.caption.copyWith(
+                  color: PondPalette.inkSecondary,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Vocabulary that a closed lesson needs: a ring, never the bar of a lesson,
+/// with the words known and how many it takes. With [onTap], a framed row that
+/// opens the list; without, a plain line.
+class _Vocabulary extends StatelessWidget {
+  const _Vocabulary({
+    super.key,
+    required this.name,
+    required this.progress,
+    required this.minimum,
+    this.onTap,
+  });
+
+  final String name;
+  final PrerequisiteProgress progress;
+
+  /// The share of the words it takes.
+  final double minimum;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    final onTap = this.onTap;
-    final value = fraction.clamp(0.0, 1.0);
-    final bar = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Text.rich(
-          TextSpan(
-            text: label,
-            style: onTap == null
-                ? null
-                : const TextStyle(
-                    color: PondPalette.link,
-                    fontWeight: FontWeight.w600,
-                    decoration: TextDecoration.underline,
+    final PrerequisiteProgress(:known, :total, :fraction) = progress;
+    final enough = total > 0 && fraction >= minimum;
+    final color = enough
+        ? PondPalette.knownOnPaper
+        : PondPalette.toStudyOnPaper;
+    final detail = total == 0
+        ? 'path.vocabulary_empty'.tr()
+        : [
+            (known == 1 ? 'lists.known_of_one' : 'lists.known_of').tr(
+              namedArgs: {'known': '$known', 'total': '$total'},
+            ),
+            if (!enough)
+              'path.words_needed'.tr(
+                namedArgs: {'needed': '${progress.needed(minimum)}'},
+              ),
+          ].join('\n');
+    final row = Padding(
+      padding: const EdgeInsets.all(8),
+      child: Row(
+        children: [
+          ExcludeSemantics(
+            child: SizedBox.square(
+              dimension: 28,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  CircularProgressIndicator(
+                    value: fraction,
+                    strokeWidth: 4,
+                    color: color,
+                    backgroundColor: PondPalette.innerPaper,
                   ),
+                  if (enough) Icon(Icons.check_rounded, size: 18, color: color),
+                ],
+              ),
+            ),
           ),
-          style: PondText.body.copyWith(color: PondPalette.ink),
-        ),
-        const SizedBox(height: 4),
-        Row(
-          children: [
-            Expanded(
-              child: LinearProgressIndicator(
-                value: value,
-                minHeight: 8,
-                borderRadius: BorderRadius.circular(4),
-                color: PondPalette.knownOnPaper,
-                backgroundColor: PondPalette.innerPaper,
-              ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  name,
+                  style: onTap == null
+                      ? PondText.body.copyWith(color: PondPalette.ink)
+                      : PondText.button.copyWith(color: PondPalette.link),
+                ),
+                Text(
+                  detail,
+                  style: PondText.caption.copyWith(
+                    color: PondPalette.inkSecondary,
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(width: 8),
-            Text(
-              formatPercent(context, (value * 100).round()),
-              style: PondText.caption.copyWith(color: PondPalette.inkSecondary),
+          ),
+          if (onTap != null)
+            const Icon(
+              Icons.chevron_right_rounded,
+              size: 20,
+              color: PondPalette.link,
             ),
-          ],
-        ),
-      ],
+        ],
+      ),
     );
-    return onTap == null
-        ? Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: bar)
-        : PondTouch(
-            child: PondInk(
-              color: PondPalette.ink,
-              onTap: onTap,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: bar,
-              ),
-            ),
-          );
+    if (onTap == null) return row;
+    return PondTouch(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: const BorderRadius.all(PondRadii.button),
+          border: Border.all(color: PondPalette.link, width: 1.5),
+        ),
+        child: PondInk(color: PondPalette.ink, onTap: onTap, child: row),
+      ),
+    );
   }
 }

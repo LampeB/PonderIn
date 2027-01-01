@@ -190,12 +190,14 @@ class PondMainButton extends StatelessWidget {
   const PondMainButton({
     super.key,
     required this.label,
+    this.icon,
     this.onPressed,
     this.autofocus = false,
     this.large = false,
   });
 
   final String label;
+  final IconData? icon;
   final VoidCallback? onPressed;
   final bool autofocus;
 
@@ -221,7 +223,17 @@ class PondMainButton extends StatelessWidget {
             ? PondText.button.copyWith(fontSize: PondText.title.fontSize)
             : PondText.button,
       ),
-      child: Text(label, textAlign: TextAlign.center),
+      child: switch (icon) {
+        null => Text(label, textAlign: TextAlign.center),
+        final icon => Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: 20),
+            const SizedBox(width: 8),
+            Flexible(child: Text(label, textAlign: TextAlign.center)),
+          ],
+        ),
+      },
     ),
   );
 }

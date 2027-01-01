@@ -23,8 +23,8 @@ import 'package:ponderin/presentation/screens/grammar/grammar_lesson_screen.dart
 import '../../helpers/pump_screen.dart';
 
 /// The Path: a lily pad per lesson, with the card of one of them open beside it.
-/// A closed lesson shows HOW to open it (overall + per-prerequisite-list bars),
-/// an open one its button, a learnt one its tick.
+/// A closed lesson shows its button greyed and the vocabulary that opens it, an
+/// open one its button, a learnt one its tick.
 
 GrammarRule _rule(String id, String title, {List<String> prereqs = const []}) =>
     GrammarRule(
@@ -319,44 +319,143 @@ void main() {
     });
   }
 
-  testWidgets(
-    'a locked rule shows the unlock bar plus one bar per prerequisite '
-    'list, and no start button',
-    (tester) async {
-      await pump(tester, [
-        RuleStatus(
-          rule: _rule(
-            'r1',
-            'La particule de thème',
-            prereqs: ['Salutations', 'La nourriture'],
-          ),
-          availability: RuleAvailability.locked,
-          missingLists: const ['La nourriture'],
-          enoughWords: true,
-          correct: 0,
-          prereqProgress: const {'Salutations': 0.9, 'La nourriture': 0.45},
-          prereqTotals: const {'Salutations': 20, 'La nourriture': 20},
-          prereqNames: const {
-            'Salutations': 'Salutations',
-            'La nourriture': 'La nourriture',
-          },
-        ),
-      ]);
+  /// A closed lesson that needs lists of 20 words, with the words known in each
+  /// of them (null: the learner does not have that list).
+  RuleStatus closedLesson(Map<String, int?> known) => RuleStatus(
+    rule: _rule('r1', 'La particule de thème', prereqs: known.keys.toList()),
+    availability: RuleAvailability.locked,
+    missingLists: const [],
+    enoughWords: true,
+    correct: 0,
+    prereqProgress: {
+      for (final MapEntry(:key, :value) in known.entries)
+        key: (value ?? 0) / 20,
+    },
+    prereqTotals: {
+      for (final MapEntry(:key, :value) in known.entries)
+        key: value == null ? 0 : 20,
+    },
+    prereqNames: {for (final name in known.keys) name: name},
+    prereqListIds: {
+      for (final MapEntry(:key, :value) in known.entries)
+        if (value != null) key: 'id-$key',
+    },
+  );
+  Finder inCard(Finder matching) =>
+      find.descendant(of: card('r1'), matching: matching);
+  Finder vocabulary(String name) =>
+      find.byKey(ValueKey(WidgetKeys.grammarPrerequisiteList(name)));
+  Finder inVocabulary(String name, Finder matching) =>
+      find.descendant(of: vocabulary(name), matching: matching);
 
+  testWidgets('a locked lesson shows its button greyed, and the vocabulary to '
+      'learn first', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await pump(tester, [
+      closedLesson({'Salutations': 9}),
+      lesson('r2', correct: 3),
+    ]);
+    await tester.ensureVisible(pad('r1'));
+    await tester.tap(pad('r1'));
+    await tester.pumpAndSettle();
+
+    final closed = find.byKey(
+      ValueKey(WidgetKeys.grammarRuleClosedLesson('r1')),
+    );
+    expect(
+      tester.getSemantics(
+        find.descendant(of: closed, matching: find.byType(FilledButton)),
+      ),
+      isSemantics(
+        label: 'grammar.open_lesson'.tr(),
+        isButton: true,
+        hasEnabledState: true,
+        isEnabled: false,
+        hasTapAction: false,
+      ),
+    );
+    expect(
+      find.descendant(
+        of: closed,
+        matching: find.byIcon(Icons.lock_outline_rounded),
+      ),
+      findsOneWidget,
+    );
+    expect(inCard(find.text('path.learn_first'.tr())), findsOneWidget);
+    await tester.tap(closed, warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(navigatedTo, isNull);
+
+    // The bar belongs to an open lesson only, and the ring to the vocabulary.
+    expect(inCard(find.byType(LinearProgressIndicator)), findsNothing);
+    expect(inCard(find.byType(CircularProgressIndicator)), findsOneWidget);
+    await tester.ensureVisible(pad('r2'));
+    await tester.tap(pad('r2'));
+    await tester.pumpAndSettle();
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.byIcon(Icons.lock_outline_rounded), findsNothing);
+    expect(find.text('path.learn_first'.tr()), findsNothing);
+    semantics.dispose();
+  });
+
+  testWidgets(
+    'a locked lesson tells the words known in each list and how many it takes',
+    (tester) async {
+      // 15 of 20 is enough for a list, 24 of 40 is not for the total.
+      await pump(tester, [
+        closedLesson({'Salutations': 15, 'La nourriture': 9}),
+      ]);
       expect(
-        find.byKey(ValueKey(WidgetKeys.grammarRuleCard('r1'))),
+        inVocabulary('Salutations', find.text('15 connus sur 20')),
         findsOneWidget,
       );
-      // Both prerequisite lists are named with their own progress bar.
-      expect(find.text('Salutations'), findsOneWidget);
-      expect(find.text('La nourriture'), findsOneWidget);
-      // Equal-sized lists: (18 + 9) / (20 + 20) = 67.5%.
-      expect(find.text('68%'), findsOneWidget);
+      expect(
+        inVocabulary('Salutations', find.byIcon(Icons.check_rounded)),
+        findsOneWidget,
+      );
+      expect(
+        inVocabulary(
+          'La nourriture',
+          find.text('9 connus sur 20\nIl en faut 14'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        inVocabulary('La nourriture', find.byIcon(Icons.check_rounded)),
+        findsNothing,
+      );
+      expect(inCard(find.text('path.vocabulary_total'.tr())), findsOneWidget);
+      expect(
+        inCard(find.text('24 connus sur 40\nIl en faut 32')),
+        findsOneWidget,
+      );
       // GRAM-04/05: a locked rule offers no way into its lesson.
       expect(
         find.byKey(ValueKey(WidgetKeys.grammarRuleOpenLesson('r1'))),
         findsNothing,
       );
+
+      // A lone list is the total: it takes 80 % of it, told once.
+      await tester.pumpWidget(const SizedBox());
+      await pump(tester, [
+        closedLesson({'Salutations': 1}),
+      ]);
+      expect(find.text('1 connu sur 20\nIl en faut 16'), findsOneWidget);
+      expect(find.text('path.vocabulary_total'.tr()), findsNothing);
+
+      // A list that the learner does not have opens nothing, and no total.
+      await tester.pumpWidget(const SizedBox());
+      await pump(tester, [
+        closedLesson({'Salutations': 20, 'La nourriture': null}),
+      ]);
+      expect(
+        inVocabulary('La nourriture', find.text('path.vocabulary_empty'.tr())),
+        findsOneWidget,
+      );
+      expect(inVocabulary('La nourriture', find.byType(InkWell)), findsNothing);
+      expect(inVocabulary('Salutations', find.byType(InkWell)), findsOneWidget);
+      expect(find.text('path.vocabulary_total'.tr()), findsNothing);
     },
   );
 
@@ -445,46 +544,6 @@ void main() {
       expect(find.byIcon(Icons.check_rounded), findsNWidgets(2));
     },
   );
-
-  group('RuleStatus.unlockFraction (unlock math)', () {
-    test('no prerequisites → already 1.0', () {
-      final s = RuleStatus(
-        rule: _rule('r', 't'),
-        availability: RuleAvailability.unlocked,
-        missingLists: const [],
-        enoughWords: true,
-        correct: 0,
-      );
-      expect(s.unlockFraction, 1.0);
-    });
-
-    test('uses the weighted fraction across prerequisite lists', () {
-      final s = RuleStatus(
-        rule: _rule('r', 't', prereqs: ['a', 'b']),
-        availability: RuleAvailability.locked,
-        missingLists: const ['b'],
-        enoughWords: true,
-        correct: 0,
-        // (9 + 9) / (10 + 20) = 60%: list sizes influence the total.
-        prereqProgress: const {'a': 0.9, 'b': 0.45},
-        prereqTotals: const {'a': 10, 'b': 20},
-      );
-      expect(s.unlockFraction, closeTo(0.6, 0.001));
-    });
-
-    test('a list the user does not have yet counts as 0', () {
-      final s = RuleStatus(
-        rule: _rule('r', 't', prereqs: ['a', 'missing']),
-        availability: RuleAvailability.locked,
-        missingLists: const ['missing'],
-        enoughWords: true,
-        correct: 0,
-        prereqProgress: const {'a': 0.9},
-        prereqTotals: const {'a': 10},
-      );
-      expect(s.unlockFraction, 0);
-    });
-  });
 
   // GRAM-16: each V1 direction opens the lessons of the language it studies,
   // read from the shipped curriculum; a language without one says lessons

@@ -213,6 +213,9 @@ abstract final class WidgetKeys {
   static String grammarRuleStart(String id) => 'grammar.rule.start.$id';
   static String grammarRuleOpenLesson(String id) => 'grammar.rule.lesson.$id';
 
+  /// The greyed button of a locked lesson.
+  static String grammarRuleClosedLesson(String id) => 'grammar.rule.closed.$id';
+
   /// Tappable prerequisite row on a locked grammar lesson. [token] is the
   /// stable curriculum-list id, not its localized display name.
   static String grammarPrerequisiteList(String token) =>

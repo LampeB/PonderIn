@@ -25,6 +25,16 @@ class PrerequisiteProgress {
   final int total;
 
   double get fraction => total <= 0 ? 0 : known / total;
+
+  /// The fewest known words whose [fraction] reaches [minimum].
+  int needed(double minimum) {
+    if (total <= 0) return 0;
+    var words = (total * minimum).floor();
+    while (words / total < minimum) {
+      words++;
+    }
+    return words;
+  }
 }
 
 /// Mastered fraction of a list; 0 for an empty list.
