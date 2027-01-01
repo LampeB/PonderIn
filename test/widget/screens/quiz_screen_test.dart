@@ -5954,6 +5954,27 @@ void main() {
       expect(session.closed, isFalse);
       expect(analyzing, findsOneWidget);
       expect(listening, findsNothing);
+      // A noise during the analysis sends no wave from the still microphone.
+      await tick(tester, times: 8);
+      session.onLevel!(.8);
+      await tick(tester, times: 2);
+      expect(micWidth(tester), 96);
+      expect(
+        find
+            .descendant(
+              of: find.byType(PondWater),
+              matching: find.byType(CustomPaint),
+            )
+            .at(1),
+        // The rings of the tap on the microphone are thinner.
+        isNot(
+          paints..something(
+            (method, arguments) =>
+                method == #drawCircle &&
+                (arguments[2] as Paint).strokeWidth > 1.5,
+          ),
+        ),
+      );
 
       voice.whisper.pendingDecode!.complete('고양이');
       await tick(tester, times: 2);

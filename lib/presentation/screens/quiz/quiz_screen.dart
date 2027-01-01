@@ -569,7 +569,8 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
     }
   }
 
-  /// How loud the learner speaks now; 0 as soon as the microphone closes.
+  /// How loud the learner speaks now; 0 once the microphone closes or the
+  /// answer is analysed.
   final _voiceLevel = ValueNotifier(0.0);
 
   /// Abandons the listen attempt in progress (see [_activeRace]).
@@ -1095,11 +1096,13 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
           barStarted = true;
           runBar();
         }
-        if (!micOpen) _voiceLevel.value = 0;
+        if (!micOpen || status.analyzing) _voiceLevel.value = 0;
         setState(() => _sttStatus = status);
       },
       onLevel: (level) {
-        if (identical(_activeRace, race) && !stale()) _voiceLevel.value = level;
+        if (!identical(_activeRace, race) || stale()) return;
+        if (_sttStatus?.analyzing ?? true) return;
+        _voiceLevel.value = level;
       },
       onMicClosedPending: () {
         if (!identical(_activeRace, race) || stale()) return;

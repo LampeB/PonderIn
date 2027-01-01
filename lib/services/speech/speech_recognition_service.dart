@@ -27,8 +27,8 @@ abstract interface class SystemSpeechCapture {
   Future<bool> canAddOfflineLanguage(String langCode);
 
   /// [onSpeechEnd]: the phone no longer listens, its result is still to come.
-  /// [onLevel] follows the voice, from 0 to 1 (see [phoneVoiceLevel]); iOS
-  /// measures nothing.
+  /// [onLevel] follows the voice, from 0 to 1 (see [phoneVoiceLevel]), on
+  /// Android only: our iOS bridge (AppDelegate.swift) sends no level.
   Future<bool> startListening({
     required String langCode,
     bool onDevice = false,
@@ -370,7 +370,10 @@ class SpeechRecognitionService implements SystemSpeechCapture {
             if (generation != _listenGeneration) return;
             if (level < rmsMin) rmsMin = level;
             if (level > rmsMax) rmsMax = level;
-            onLevel?.call(phoneVoiceLevel(decibels: level, quietest: rmsMin));
+            // The other platforms measure on another scale.
+            if (defaultTargetPlatform == TargetPlatform.android) {
+              onLevel?.call(phoneVoiceLevel(decibels: level, quietest: rmsMin));
+            }
             // One line per second keeps the trace readable at 10+ events/s.
             final now = _clock();
             if (now.difference(rmsLastLogged).inMilliseconds >= 1000) {

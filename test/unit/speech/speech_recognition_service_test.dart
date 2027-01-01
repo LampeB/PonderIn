@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/services.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ponderin/services/speech/speech_recognition_service.dart';
 import 'package:ponderin/services/speech/system_stt_engine.dart';
@@ -230,6 +231,29 @@ void main() {
     expect(levels, hasLength(2));
     expect(ends, 1);
   });
+
+  for (final platform in [TargetPlatform.iOS, TargetPlatform.macOS]) {
+    test('a level on another scale than Android never passes for a voice '
+        '(${platform.name})', () async {
+      debugDefaultTargetPlatformOverride = platform;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      final native = _FakeRecognizer();
+      final service = SpeechRecognitionService(recognizer: native);
+      await service.initialize();
+      final levels = <double>[];
+      await service.startListening(
+        langCode: 'fr',
+        onResult: (_, _) {},
+        onLevel: levels.add,
+      );
+      // The noise of a room, from -60 dB full scale.
+      for (final level in [-60.0, -48.0, -55.0, double.negativeInfinity]) {
+        native.onSoundLevel!(level);
+      }
+      expect(levels, isEmpty);
+      await service.stopListening();
+    });
+  }
 
   test(
     'a release rejection prevents another native start until cleanup succeeds',
