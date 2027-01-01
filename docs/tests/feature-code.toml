@@ -181,3 +181,8 @@
   "lib/data/seed/seed_catalog.dart",
   "lib/data/seed/declared_answers.dart",
 ]
+23 = [  # Dive
+  "lib/presentation/screens/quiz/dive_screen.dart",
+  "lib/presentation/providers/quiz/dive_provider.dart",
+  "lib/domain/entities/dive_word.dart",
+]

@@ -26,6 +26,7 @@ Widget _app({
   bool reduceMotion = false,
   bool visible = true,
   bool ripples = true,
+  bool deep = false,
   VoidCallback? onTap,
   Widget? cardChild,
 }) => MaterialApp(
@@ -44,6 +45,7 @@ Widget _app({
             child: PondRipples(
               enabled: ripples,
               child: PondWater(
+                deep: deep,
                 child: Center(
                   child: PondTouch(
                     child: GestureDetector(
@@ -124,6 +126,25 @@ void main() {
       // Light centre at 35 % and 22 %, darkest at the farthest corner.
       expect(pixel(140, 132), _near(palette.water.first));
       expect(pixel(399, 599), _near(palette.water.last));
+    });
+
+    testWidgets('the water of Dive gets darker from top to bottom in the '
+        '$name theme', (tester) async {
+      await tester.pumpWidget(_app(dark: dark, deep: true));
+      final pixel = await _pixels(tester);
+      for (final (i, stop) in PondPalette.diveStops.indexed) {
+        final y = (stop * 599).round();
+        expect(pixel(0, y), _near(palette.diveWater[i]), reason: '$stop');
+        expect(pixel(399, y), _near(palette.diveWater[i]));
+        expect(
+          _contrast(palette.onWater, pixel(0, y)),
+          greaterThanOrEqualTo(4.5),
+        );
+      }
+      expect(
+        pixel(0, 599).computeLuminance(),
+        lessThan(pixel(0, 0).computeLuminance()),
+      );
     });
 
     testWidgets('text stays readable over a $name ring', (tester) async {

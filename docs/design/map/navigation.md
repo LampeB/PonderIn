@@ -20,6 +20,10 @@
 > settings page; **My sessions** (`/sessions`) replaces the statistics, and each
 > session opens its summary (`/sessions/:sessionId`). The voice settings have
 > their own page (`/voice`).
+>
+> **1 January 2027, pond charter PR 12.** The **Dive** screen (`/dive`) opens
+> from Today and from the quiz summary, and goes back there. Like a session, it
+> hides the tab bar. It has nothing to do with the "dive" transition below.
 
 ## Decided (user, 2026-08-07)
 - One GENERAL header and one GENERAL footer menu, shared components

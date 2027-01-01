@@ -32,7 +32,7 @@ each feature; the line coverage of each feature is displayed (not blocking yet).
 | 3 | Data (`D`) | `test/integration/` | every PR | 90 % of `lib/data` |
 | 4 | Flow (`F`) | `test/flows/` | every PR | every V1 journey |
 | 5 | Device E2E (`E`) | `patrol_test/` | Android nightly and on demand; also on the PRs that touch the app or its assets (offline suite: no network, reminders, hands-free) or the suites themselves (the others); iOS weekly proposed, to discuss with lot E of the behaviour plan | every critical journey |
-| 6 | Golden (`G`) | `test/golden/` | PRs that touch the app or its assets, nightly and on demand (`golden.yml`) | every V1 journey screen, 3 sizes, light and dark: 44 screens, 264 captures; dialogs not captured yet ([writing guide §5.1](writing-tests.md#51-golden-layer-testgolden)) |
+| 6 | Golden (`G`) | `test/golden/` | PRs that touch the app or its assets, nightly and on demand (`golden.yml`) | every V1 journey screen, 3 sizes, light and dark: 45 screens, 270 captures; dialogs not captured yet ([writing guide §5.1](writing-tests.md#51-golden-layer-testgolden)) |
 
 Global floor for layers 1–4: 90 % of lines without generated code.
 
@@ -689,7 +689,11 @@ app starts); device voice and the OS reminder scheduler are recording fakes.
 - `reminder_flow_test.dart`: from Me, the daily reminder is moved,
   turned off and allowed; each choice reaches the scheduler and is saved; a
   reminder turned off stays off after a relaunch; a reminder touched in the open
-  app shows Today, unless a session, a hangul exercise, a lesson or a dialog is on
+  app shows Today, unless a session, a dive, a hangul exercise,
+  a lesson or a dialog is on
+- `dive_flow_test.dart`: a dive into the missed words from the summary, then
+  into the due cards from Today, shows the words, and leaves the review dates,
+  the answers, the sessions and the streak as they were
 - `own_list_flow_test.dart`: a new list gets two typed words and is studied
   at once
 - `import_list_flow_test.dart`: an exported list file is imported from the
@@ -844,7 +848,7 @@ journey is a `group` of six tests (`small`, `phone`, `tablet` × `light`,
 - `session_golden_test.dart`: a card session (question, answer, summary),
   then the home screen with its streak, My sessions and the two ponds; a written
   session (question, right and wrong answer); a voice question; a hands-free
-  session paused
+  session paused; a dive from Today
 - `review_golden_test.dart`: a starter list, then its cards due on the home
   screen, the review prepared from there, and the home screen after a
   relaunch
@@ -877,6 +881,7 @@ journey is a `group` of six tests (`small`, `phone`, `tablet` × `light`,
 | 20. Settings | `20-me`, `20-voice` |
 | 21. Interface and language | `21-app-language`, `21-home-in-english` |
 | 22. Bundled content | `22-starter-list` |
+| 23. Dive | `23-dive` |
 
 ---
 

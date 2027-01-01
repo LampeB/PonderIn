@@ -29,6 +29,7 @@ import 'package:path_provider_platform_interface/path_provider_platform_interfac
 import 'package:ponderin/core/stt_simulator.dart';
 import 'package:ponderin/core/widget_keys.dart';
 import 'package:ponderin/presentation/providers/quiz/quiz_provider.dart';
+import 'package:ponderin/presentation/screens/quiz/dive_screen.dart';
 import 'package:ponderin/presentation/screens/quiz/quiz_screen.dart';
 import 'package:ponderin/presentation/screens/pond/pond_pads.dart';
 import 'package:ponderin/presentation/widgets/pond_words.dart';
@@ -200,6 +201,16 @@ Future<void> _smallScreenWalk(
     if (byFlowKey(WidgetKeys.ecrireInput).evaluate().isEmpty) break;
     at('write question');
   }
+  at('dive');
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.summary));
+  await tapFlow(tester, byFlowKey(WidgetKeys.summaryDive));
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.diveInput));
+  cut.addAll(cutTexts(find.byType(DiveScreen)));
+  await tester.ensureVisible(byFlowKey(WidgetKeys.diveInput));
+  await tester.enterText(byFlowKey(WidgetKeys.diveInput), 'zzz');
+  await tapFlow(tester, byFlowKey(WidgetKeys.diveCheck));
+  cut.addAll(cutTexts(find.byType(DiveScreen)));
+  await tapFlow(tester, byFlowKey(WidgetKeys.diveSurface));
   await _leaveSmallSummary(tester, at, cut);
 
   await _smallSession(tester, at, QuizMode.flashcard);
@@ -507,6 +518,13 @@ Future<void> _journeys(WidgetTester tester, String language) async {
   }
   await pumpUntilFound(tester, byFlowKey(WidgetKeys.summary));
   await french.expectNone(tester, 'write summary');
+  await tapFlow(tester, byFlowKey(WidgetKeys.summaryDive));
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.diveInput));
+  await tester.ensureVisible(byFlowKey(WidgetKeys.diveInput));
+  await tester.enterText(byFlowKey(WidgetKeys.diveInput), 'xyz');
+  await tapFlow(tester, byFlowKey(WidgetKeys.diveCheck));
+  await french.expectNone(tester, 'dive');
+  await tapFlow(tester, byFlowKey(WidgetKeys.diveSurface));
   await tapFlow(tester, byFlowKey(WidgetKeys.summaryDone));
 
   // The voice mode, answered by the speech simulator, to its summary.

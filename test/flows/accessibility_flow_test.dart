@@ -178,6 +178,17 @@ void main() {
       }
       await pumpUntilFound(tester, byFlowKey(WidgetKeys.summary));
       await measure('summary');
+      // Dive, before and after a check.
+      await tapFlow(tester, byFlowKey(WidgetKeys.summaryDive));
+      await pumpUntilFound(tester, byFlowKey(WidgetKeys.diveInput));
+      await measure('dive');
+      for (final (answer, verdict) in [('xyz', 'wrong'), ('사과', 'right')]) {
+        await tester.ensureVisible(byFlowKey(WidgetKeys.diveInput));
+        await tester.enterText(byFlowKey(WidgetKeys.diveInput), answer);
+        await tapFlow(tester, byFlowKey(WidgetKeys.diveCheck));
+        await measure('dive, $verdict check');
+      }
+      await tapFlow(tester, byFlowKey(WidgetKeys.diveSurface));
       await tapFlow(tester, byFlowKey(WidgetKeys.summaryDone));
       await settleFlow(tester);
       while (byFlowKey(WidgetKeys.screenHome).evaluate().isEmpty &&

@@ -26,9 +26,11 @@ import 'package:ponderin/domain/usecases/quiz/get_due_cards_usecase.dart'
 import 'package:ponderin/presentation/navigation/shell_route_visibility.dart';
 import 'package:ponderin/presentation/providers/grammar/grammar_provider.dart';
 import 'package:ponderin/presentation/providers/lists/vocabulary_provider.dart';
+import 'package:ponderin/presentation/providers/quiz/dive_provider.dart';
 import 'package:ponderin/presentation/providers/quiz/quiz_availability_provider.dart';
 import 'package:ponderin/presentation/providers/quiz/quiz_history_provider.dart';
 import 'package:ponderin/presentation/providers/quiz/quiz_provider.dart';
+import 'package:ponderin/presentation/providers/quiz/session_choices_provider.dart';
 import 'package:ponderin/presentation/providers/quiz/streak_provider.dart';
 import 'package:ponderin/presentation/providers/settings/default_pair_provider.dart';
 import 'package:ponderin/presentation/screens/home/today_screen.dart';
@@ -75,6 +77,7 @@ GrammarRule _rule(String id) => GrammarRule.fromJson({
 /// Every destination of Today, and what it was opened with.
 class _Opened {
   final quizzes = <QuizArgs>[];
+  final dives = <DiveArgs>[];
   final uris = <Uri>[];
 }
 
@@ -102,6 +105,7 @@ Future<_Opened> _pump(
   Widget stub(GoRouterState state) {
     opened.uris.add(state.uri);
     if (state.extra case final QuizArgs args) opened.quizzes.add(args);
+    if (state.extra case final DiveArgs args) opened.dives.add(args);
     return Scaffold(key: ValueKey(state.uri.path), appBar: AppBar());
   }
 
@@ -136,6 +140,7 @@ Future<_Opened> _pump(
     routes: [
       for (final path in [
         '/quiz',
+        '/dive',
         '/start-session',
         '/lists',
         '/lists/:id',
@@ -150,6 +155,7 @@ Future<_Opened> _pump(
 Finder _key(String key) => find.byKey(ValueKey(key));
 
 final _start = _key(WidgetKeys.todayStart);
+final _dive = _key(WidgetKeys.todayDive);
 
 Future<void> _tap(WidgetTester tester, Finder target) async {
   await tester.ensureVisible(target);
@@ -303,6 +309,68 @@ void main() {
       await tester.pumpAndSettle();
       await _tap(tester, _start);
       expect(opened.quizzes, hasLength(2));
+      await unmountScreen(tester);
+    });
+  });
+
+  group('Dive', () {
+    testWidgets('it opens on the words that Start would ask', (tester) async {
+      final opened = await _pump(tester, due: 300);
+      expect(
+        find.descendant(
+          of: _dive,
+          matching: find.text('Plonger dans ces mots'),
+        ),
+        findsOneWidget,
+      );
+      await _tap(tester, _dive);
+      expect(opened.quizzes, isEmpty);
+      final args = opened.dives.single;
+      expect(
+        (args.source, args.cards, args.pair),
+        (dueSource, 20, ('fr', 'ko')),
+      );
+      await unmountScreen(tester);
+    });
+
+    testWidgets('with nothing due, on the list studied last', (tester) async {
+      final opened = await _pump(
+        tester,
+        due: 0,
+        lists: Stream.value([_list('b', 'Cuisine')]),
+        recent: ['b'],
+      );
+      await _tap(tester, _dive);
+      final args = opened.dives.single;
+      expect(args.source, (source: QuizSource.list, listId: 'b'));
+      expect((args.cards, args.pair), (6, ('fr', 'ko')));
+      await unmountScreen(tester);
+    });
+
+    testWidgets('it is not offered when there is no session to start', (
+      tester,
+    ) async {
+      await _pump(tester, due: 0);
+      expect(_start, findsOneWidget);
+      expect(_dive, findsNothing);
+      await unmountScreen(tester);
+    });
+
+    testWidgets('two quick taps, on Dive then on Start, open one screen', (
+      tester,
+    ) async {
+      final opened = await _pump(tester, due: 3);
+      await tester.ensureVisible(_dive);
+      await tester.pumpAndSettle();
+      await tester.tap(_dive);
+      await tester.tap(_dive);
+      await tester.tap(_start);
+      await tester.pumpAndSettle();
+      expect((opened.dives.length, opened.quizzes.length), (1, 0));
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await _tap(tester, _dive);
+      expect(opened.dives, hasLength(2));
       await unmountScreen(tester);
     });
   });

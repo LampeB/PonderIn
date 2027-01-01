@@ -37,9 +37,12 @@ class PondRipples extends InheritedWidget {
 /// No ring under reduced motion, nor when [PondRipples] is off. A hidden screen or an app in the background
 /// asks for no frame.
 class PondWater extends StatefulWidget {
-  const PondWater({super.key, required this.child});
+  const PondWater({super.key, required this.child, this.deep = false});
 
   final Widget child;
+
+  /// The darker water of Dive, from the surface down.
+  final bool deep;
 
   @override
   State<PondWater> createState() => _PondWaterState();
@@ -119,7 +122,9 @@ class _PondWaterState extends State<PondWater> with TickerProviderStateMixin {
         fit: StackFit.expand,
         children: [
           // Two layers: the water is not drawn again while the rings move.
-          RepaintBoundary(child: CustomPaint(painter: _WaterPainter(palette))),
+          RepaintBoundary(
+            child: CustomPaint(painter: _WaterPainter(palette, widget.deep)),
+          ),
           RepaintBoundary(
             child: CustomPaint(
               painter: _RingsPainter(palette.onWater, [..._touches]),
@@ -184,9 +189,10 @@ class _Touch {
 }
 
 class _WaterPainter extends CustomPainter {
-  const _WaterPainter(this.palette);
+  const _WaterPainter(this.palette, this.deep);
 
   final PondPalette palette;
+  final bool deep;
 
   /// Radius of the gradient, as a share of the screen's width and height.
   static const _radius = 0.95;
@@ -199,18 +205,26 @@ class _WaterPainter extends CustomPainter {
       ..drawRect(
         const Rect.fromLTWH(0, 0, 1, 1),
         Paint()
-          ..shader = ui.Gradient.radial(
-            PondPalette.waterCenter.alongSize(const Size(1, 1)),
-            _radius,
-            palette.water,
-            PondPalette.waterStops,
-          ),
+          ..shader = deep
+              ? ui.Gradient.linear(
+                  Offset.zero,
+                  const Offset(0, 1),
+                  palette.diveWater,
+                  PondPalette.diveStops,
+                )
+              : ui.Gradient.radial(
+                  PondPalette.waterCenter.alongSize(const Size(1, 1)),
+                  _radius,
+                  palette.water,
+                  PondPalette.waterStops,
+                ),
       )
       ..restore();
   }
 
   @override
-  bool shouldRepaint(_WaterPainter old) => old.palette != palette;
+  bool shouldRepaint(_WaterPainter old) =>
+      old.palette != palette || old.deep != deep;
 }
 
 class _RingsPainter extends CustomPainter {

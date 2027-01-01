@@ -25,7 +25,7 @@ class QuizSummary extends StatelessWidget {
     required this.notSaved,
     required this.onDone,
     this.onRestart,
-    this.onStudyMissed,
+    this.onDive,
     this.title,
     this.detail,
     this.note,
@@ -41,8 +41,9 @@ class QuizSummary extends StatelessWidget {
   /// Null: a session of the history, which only offers the way back.
   final VoidCallback? onRestart;
 
-  /// Starts a session on the missed cards. Null: this session cannot give one.
-  final VoidCallback? onStudyMissed;
+  /// Dives into the words to study. Null: this session has no words, or only
+  /// their copy in the history.
+  final VoidCallback? onDive;
 
   /// For a session of the history: its name, what it was, and what is missing.
   final String? title, detail, note;
@@ -207,15 +208,15 @@ class QuizSummary extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (onStudyMissed case final study? when toStudy.isNotEmpty) ...[
+        if (onDive case final dive? when toStudy.isNotEmpty) ...[
           PondMainButton(
-            key: const ValueKey(WidgetKeys.summaryStudyMissed),
+            key: const ValueKey(WidgetKeys.summaryDive),
             label:
                 (toStudy.length == 1
-                        ? 'quiz.summary_study_missed_one'
-                        : 'quiz.summary_study_missed')
+                        ? 'quiz.summary_dive_one'
+                        : 'quiz.summary_dive')
                     .tr(namedArgs: {'count': '${toStudy.length}'}),
-            onPressed: study,
+            onPressed: dive,
           ),
           const SizedBox(height: 8),
           PondOutlineButton(

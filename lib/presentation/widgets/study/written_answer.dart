@@ -135,33 +135,60 @@ class _WrittenAnswerState extends State<WrittenAnswer> {
 
   Widget _field() => KeyedSubtree(
     key: _fieldKey,
-    child: TextField(
+    child: AnswerField(
       key: ValueKey(widget.inputKey),
       controller: _answer,
+      lang: widget.answerLang,
       autofocus: true,
-      textAlign: TextAlign.center,
-      textInputAction: TextInputAction.done,
-      cursorColor: PondPalette.action,
-      style:
-          (Languages.usesHangul(widget.answerLang)
-                  ? PondText.koreanTitle
-                  : PondText.button.copyWith(fontSize: 20))
-              .copyWith(color: PondPalette.ink),
-      decoration: InputDecoration(
-        filled: false,
-        hintText: 'quiz.typing_hint'.tr(),
-        hintMaxLines: 2,
-        hintStyle: PondText.body.copyWith(color: PondPalette.inkSecondary),
-        border: const UnderlineInputBorder(),
-        enabledBorder: const UnderlineInputBorder(
-          borderSide: BorderSide(color: PondPalette.inkSecondary),
-        ),
-        focusedBorder: const UnderlineInputBorder(
-          borderSide: BorderSide(color: PondPalette.action, width: 2),
-        ),
-      ),
-      onSubmitted: (_) => _submit(),
+      onSubmitted: _submit,
     ),
+  );
+}
+
+/// Where an answer in [lang] is typed, on paper.
+class AnswerField extends StatelessWidget {
+  const AnswerField({
+    super.key,
+    required this.controller,
+    required this.lang,
+    required this.onSubmitted,
+    this.onChanged,
+    this.autofocus = false,
+  });
+
+  final TextEditingController controller;
+  final String lang;
+  final VoidCallback onSubmitted;
+  final VoidCallback? onChanged;
+  final bool autofocus;
+
+  @override
+  Widget build(BuildContext context) => TextField(
+    controller: controller,
+    autofocus: autofocus,
+    textAlign: TextAlign.center,
+    textInputAction: TextInputAction.done,
+    cursorColor: PondPalette.action,
+    style:
+        (Languages.usesHangul(lang)
+                ? PondText.koreanTitle
+                : PondText.button.copyWith(fontSize: 20))
+            .copyWith(color: PondPalette.ink),
+    decoration: InputDecoration(
+      filled: false,
+      hintText: 'quiz.typing_hint'.tr(),
+      hintMaxLines: 2,
+      hintStyle: PondText.body.copyWith(color: PondPalette.inkSecondary),
+      border: const UnderlineInputBorder(),
+      enabledBorder: const UnderlineInputBorder(
+        borderSide: BorderSide(color: PondPalette.inkSecondary),
+      ),
+      focusedBorder: const UnderlineInputBorder(
+        borderSide: BorderSide(color: PondPalette.action, width: 2),
+      ),
+    ),
+    onChanged: (_) => onChanged?.call(),
+    onSubmitted: (_) => onSubmitted(),
   );
 }
 

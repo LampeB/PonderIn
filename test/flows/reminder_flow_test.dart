@@ -100,10 +100,12 @@ void main() {
     await closeFlowApp(tester);
   });
 
-  // REM-21: from any screen, but never out of a session, an exercise of Level 0
-  // or a lesson, which would start again from the beginning.
+  // REM-21: from any screen, but never out of a session, a dive, an exercise of
+  // Level 0 or a lesson, which would start again from the beginning.
   testWidgets('a reminder touched in the open app shows Today, unless a '
-      'session, a hangul exercise, a lesson or a dialog is on', (tester) async {
+      'session, a dive, a hangul exercise, a lesson or a dialog is on', (
+    tester,
+  ) async {
     final app = await launchFlowApp(tester);
     await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
     for (var tap = 1; tap <= 2; tap++) {
@@ -152,6 +154,14 @@ void main() {
     app.reminders.taps.add(5);
     await settleFlow(tester);
     expect(byFlowKey(WidgetKeys.cartesCard), findsOneWidget);
+
+    await answerFlashcards(tester, miss: (shown) => shown == 0);
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.summary));
+    await tapFlow(tester, byFlowKey(WidgetKeys.summaryDive));
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenDive));
+    app.reminders.taps.add(7);
+    await settleFlow(tester);
+    expect(byFlowKey(WidgetKeys.screenDive), findsOneWidget);
     await closeFlowApp(tester);
   });
 }

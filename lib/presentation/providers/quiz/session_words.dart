@@ -1,6 +1,5 @@
 import '../../../domain/entities/session_words.dart';
 import 'quiz_provider.dart';
-import 'session_assembly.dart';
 
 /// The words of a finished session, in the order they came. A word is known
 /// when none of its cards is in [missedCards].
@@ -21,9 +20,7 @@ SessionWords sessionWords(QuizState quiz, {required String target}) {
   return (toStudy: toStudy, known: known);
 }
 
-/// The cards with a wrong answer or none at all, each once. Without the known
-/// cards between them, the two directions of a word are kept apart again: the
-/// first would give the answer of the second.
+/// The cards with a wrong answer or none at all, each once.
 List<QuizCard> missedCards(QuizState quiz) {
   final cards = <Object, QuizCard>{};
   final grades = <Object, List<bool>>{};
@@ -34,8 +31,12 @@ List<QuizCard> missedCards(QuizState quiz) {
     if (quiz.grades[index] case final grade?) given.add(grade);
   }
   bool missed(List<bool> given) => given.isEmpty || given.contains(false);
-  return spaceOutDuplicates([
+  return [
     for (final MapEntry(:key, :value) in cards.entries)
       if (missed(grades[key]!)) value,
-  ], (card) => card.wordKey);
+  ];
 }
+
+/// The words of the [missedCards], each once, to dive into.
+List<String> missedWords(QuizState quiz) =>
+    {for (final card in missedCards(quiz)) ?card.conceptId}.toList();
