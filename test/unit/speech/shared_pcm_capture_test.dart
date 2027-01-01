@@ -119,6 +119,30 @@ void main() {
       expect(mic.stops, 1);
     });
 
+    test('gives the level of the voice, nothing for a quiet room', () async {
+      final mic = _FakeMicrophone();
+      final capture = SharedPcmCapture(microphone: mic);
+      final levels = <double>[];
+      final session = await capture.open(
+        onSpeechChange: (_) {},
+        onSegment: (_) {},
+        onInterruption: unexpectedInterruption,
+        onLevel: levels.add,
+      );
+      mic.stream.add(_tone(300, .005));
+      expect(levels, [0]);
+      mic.stream.add(_tone(90, .1));
+      mic.stream.add(_tone(90, .4));
+      expect(levels[1], greaterThan(0));
+      expect(levels[2], greaterThan(levels[1]));
+      // Too short to hold a frame: nothing new to say.
+      mic.stream.add(_tone(5, .4));
+      expect(levels, hasLength(3));
+      await session!.close();
+      mic.stream.add(_tone(90, .4));
+      expect(levels, hasLength(3));
+    });
+
     test('closing mid-answer with flush keeps the answer', () async {
       final mic = _FakeMicrophone();
       final capture = SharedPcmCapture(microphone: mic);

@@ -267,6 +267,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
         ),
       );
     }
+    _voiceLevel.dispose();
     super.dispose();
   }
 
@@ -568,8 +569,12 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
     }
   }
 
+  /// How loud the learner speaks now; 0 as soon as the microphone closes.
+  final _voiceLevel = ValueNotifier(0.0);
+
   /// Abandons the listen attempt in progress (see [_activeRace]).
   bool _cancelActiveRace() {
+    _voiceLevel.value = 0;
     final race = _activeRace;
     race?.cancel();
     _activeRace = null;
@@ -1090,7 +1095,11 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
           barStarted = true;
           runBar();
         }
+        if (!micOpen) _voiceLevel.value = 0;
         setState(() => _sttStatus = status);
+      },
+      onLevel: (level) {
+        if (identical(_activeRace, race) && !stale()) _voiceLevel.value = level;
       },
       onMicClosedPending: () {
         if (!identical(_activeRace, race) || stale()) return;
@@ -1834,6 +1843,8 @@ class _QuizScreenState extends ConsumerState<QuizScreen>
     quiz: s,
     typing: _voiceKbIndex == s.currentIndex,
     nextReview: _nextReviewText(s.scheduledDays),
+    attempt: _sttStatus,
+    voiceLevel: _voiceLevel,
     status: _speechStatus(s),
     onQuit: _quit,
     onSpeak: () => _startListening(card),

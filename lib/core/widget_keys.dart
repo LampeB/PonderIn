@@ -103,6 +103,7 @@ abstract final class WidgetKeys {
   static const voiceInput = 'study.voice.input';
   static const voiceValidate = 'study.voice.validate';
   static const voiceListening = 'study.voice.listening';
+  static const voiceAnalyzing = 'study.voice.analyzing';
   static const cartesCard = 'study.cartes.card';
   static const cartesListen = 'study.cartes.listen';
   static const cartesBanner = 'study.cartes.banner';

@@ -1,26 +1,32 @@
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/languages.dart';
 import '../../../core/theme/pond_palette.dart';
 import '../../../core/theme/pond_text.dart';
 import '../../../core/widget_keys.dart';
+import '../../../services/speech/stt_race_status.dart';
 import '../../providers/quiz/quiz_provider.dart';
 import '../../widgets/hangul_text.dart';
 import '../../widgets/mic_button.dart';
 import '../../widgets/pond_card.dart';
+import '../../widgets/pond_water.dart';
 import '../../widgets/study/study_page.dart';
 import '../../widgets/study/study_verdict.dart';
 import '../../widgets/study/written_answer.dart';
 
 /// The "Aloud" mode: one card and a large microphone. It is ready, then it
-/// listens, then the card takes the colour of the verdict.
+/// listens and follows the voice, then it analyses the answer, and the card
+/// takes the colour of the verdict.
 class VoiceStudy extends StatelessWidget {
   const VoiceStudy({
     super.key,
     required this.quiz,
     required this.typing,
     required this.nextReview,
+    required this.attempt,
+    required this.voiceLevel,
     required this.status,
     required this.onQuit,
     required this.onSpeak,
@@ -38,6 +44,12 @@ class VoiceStudy extends StatelessWidget {
 
   /// When the checked word comes back, once it is saved.
   final String? nextReview;
+
+  /// What this listening is doing, once its engines have started.
+  final SttRaceStatus? attempt;
+
+  /// How loud the learner speaks, from 0 to 1.
+  final ValueListenable<double> voiceLevel;
 
   /// What the speech engines say, under the microphone.
   final List<Widget> status;
@@ -79,6 +91,7 @@ class VoiceStudy extends StatelessWidget {
   Widget _question(BuildContext context, QuizCard card) {
     final onWater = PondPalette.of(context).onWater;
     final language = {'lang': 'lang.${card.direction.answerLang}'.tr()};
+    final analyzing = quiz.isListening && (attempt?.analyzing ?? false);
     return StudySheet(
       children: [
         Center(
@@ -114,19 +127,32 @@ class VoiceStudy extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 16),
           child: Column(
             children: [
-              MicButton(
-                key: const ValueKey(WidgetKeys.micButton),
-                label: 'quiz.voice_start_microphone'.tr(),
-                isListening: quiz.isListening,
-                onTap: onSpeak,
+              PondVoice(
+                level: voiceLevel,
+                child: MicButton(
+                  key: const ValueKey(WidgetKeys.micButton),
+                  label: 'quiz.voice_start_microphone'.tr(),
+                  isListening: quiz.isListening,
+                  isAnalyzing: analyzing,
+                  level: voiceLevel,
+                  onTap: onSpeak,
+                ),
               ),
               Text(
-                quiz.isListening
-                    ? 'quiz.stt_listening'.tr(namedArgs: language)
-                    : 'quiz.voice_tap_mic'.tr(),
-                key: quiz.isListening
-                    ? const ValueKey(WidgetKeys.voiceListening)
-                    : null,
+                !quiz.isListening
+                    ? 'quiz.voice_tap_mic'.tr()
+                    : analyzing
+                    ? 'quiz.hf_analyzing'.tr()
+                    : attempt?.phase == SttPhase.speaking
+                    ? 'quiz.stt_hearing'.tr()
+                    : 'quiz.stt_listening'.tr(namedArgs: language),
+                key: !quiz.isListening
+                    ? null
+                    : ValueKey(
+                        analyzing
+                            ? WidgetKeys.voiceAnalyzing
+                            : WidgetKeys.voiceListening,
+                      ),
                 textAlign: TextAlign.center,
                 style: PondText.button.copyWith(color: onWater),
               ),

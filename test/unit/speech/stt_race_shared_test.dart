@@ -58,14 +58,17 @@ class _FakeSource implements PcmCaptureSource {
   bool openResult = true;
   int opens = 0;
   _FakeSession? session;
+  void Function(double level)? onLevel;
 
   @override
   Future<PcmCaptureSession?> open({
     required void Function(bool inSpeech) onSpeechChange,
     required void Function(PcmSegment segment) onSegment,
     required void Function(Object) onInterruption,
+    void Function(double level)? onLevel,
   }) async {
     opens++;
+    this.onLevel = onLevel;
     if (!openResult) return null;
     return session = _FakeSession(onSpeechChange, onSegment);
   }
@@ -101,6 +104,8 @@ class _SharedEngine implements SttEngine {
     required void Function(SttHypothesis) onHypothesis,
     void Function()? onSessionEnd,
     void Function(SttSessionFailure)? onSessionFailure,
+    void Function()? onSpeechEnd,
+    void Function(double level)? onLevel,
   }) async => started = true;
 
   @override
@@ -1004,6 +1009,53 @@ void main() {
       expect(outcome.cancelled, isTrue);
       expect(source.session!.closed, isTrue);
       expect(scribe.stopped, isFalse);
+    });
+
+    test('while an answer is analysed with the microphone still open, the '
+        'status says so, until the learner speaks again', () async {
+      final source = _FakeSource();
+      final whisper = _SharedEngine('whisper');
+      final statuses = <SttRaceStatus>[];
+      final race = SttRace([whisper], capture: source);
+      final future = race.run(
+        langCode: 'fr',
+        acceptedAnswers: ['thé'],
+        onStatus: statuses.add,
+      );
+      await _pump();
+      expect(statuses.last.analyzing, isFalse);
+      source.session!.startSpeaking();
+      expect(statuses.last.analyzing, isFalse);
+      source.session!.finishUtterance();
+      expect(source.session!.closed, isFalse);
+      expect(statuses.last.analyzing, isTrue);
+      source.session!.startSpeaking();
+      expect(statuses.last.analyzing, isFalse);
+      source.session!.finishUtterance();
+      whisper.answer('café', call: 0);
+      await _pump();
+      whisper.answer(null, call: 1);
+      await _pump();
+      expect(statuses.last.analyzing, isFalse, reason: 'it listens again');
+      race.cancel();
+      await future;
+    });
+
+    test('the level of the voice is passed on until the race ends', () async {
+      final source = _FakeSource();
+      final levels = <double>[];
+      final race = SttRace([_SharedEngine('whisper')], capture: source);
+      final future = race.run(
+        langCode: 'fr',
+        acceptedAnswers: ['thé'],
+        onLevel: levels.add,
+      );
+      await _pump();
+      source.onLevel!(.4);
+      race.cancel();
+      source.onLevel!(.9);
+      await future;
+      expect(levels, [.4]);
     });
 
     test('a cancelled race ignores later results', () async {

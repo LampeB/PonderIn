@@ -83,6 +83,8 @@ class SystemSttEngine implements SttEngine {
     required void Function(SttHypothesis) onHypothesis,
     void Function()? onSessionEnd,
     void Function(SttSessionFailure)? onSessionFailure,
+    void Function()? onSpeechEnd,
+    void Function(double level)? onLevel,
   }) {
     if (!_ready) return Future.value(false);
     if (onSessionEnd != null) {
@@ -96,6 +98,8 @@ class SystemSttEngine implements SttEngine {
     return _service.startListening(
       langCode: langCode,
       onDevice: onDevice,
+      onSpeechEnd: onSpeechEnd,
+      onLevel: onLevel,
       onSessionFailure: onSessionFailure == null
           ? null
           : (message) => onSessionFailure(

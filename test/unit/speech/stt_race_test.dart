@@ -34,6 +34,8 @@ class _FakeEngine implements SttEngine {
   int prepareCalls = 0;
   void Function(SttHypothesis)? _sink;
   void Function()? _sessionEnd;
+  void Function()? speechEnd;
+  void Function(double level)? level;
 
   @override
   bool supportsLanguage(String langCode) => languages.contains(langCode);
@@ -48,7 +50,11 @@ class _FakeEngine implements SttEngine {
     required void Function(SttHypothesis) onHypothesis,
     void Function()? onSessionEnd,
     void Function(SttSessionFailure)? onSessionFailure,
+    void Function()? onSpeechEnd,
+    void Function(double level)? onLevel,
   }) async {
+    speechEnd = onSpeechEnd;
+    level = onLevel;
     started = true;
     startCalls++;
     _sink = onHypothesis;
@@ -618,6 +624,53 @@ void main() {
       },
     );
   }
+
+  test('once the phone hears the end of the voice, the status says that it '
+      'analyses, even if a partial comes later', () async {
+    final engine = _FakeEngine('system');
+    final statuses = <SttRaceStatus>[];
+    final levels = <double>[];
+    final result = SttRace([engine]).run(
+      langCode: 'fr',
+      acceptedAnswers: ['chat'],
+      onStatus: statuses.add,
+      onLevel: levels.add,
+    );
+    await _pump();
+    engine.level!(.5);
+    engine.emit('ch', isFinal: false);
+    expect(statuses.last.phase, SttPhase.speaking);
+    expect(statuses.last.analyzing, isFalse);
+
+    engine.speechEnd!();
+    expect(statuses.last.phase, SttPhase.analyzing);
+    expect(statuses.last.engines.single.state, SttEngineState.working);
+    engine.emit('cha', isFinal: false);
+    expect(statuses.last.phase, SttPhase.analyzing);
+
+    engine.emit('chat');
+    expect((await result).matched, isTrue);
+    engine.level!(.9);
+    expect(levels, [.5]);
+    // A late signal after the verdict changes nothing.
+    final count = statuses.length;
+    engine.speechEnd!();
+    expect(statuses, hasLength(count));
+  });
+
+  test('a right answer heard before the end of the voice is a pending verdict '
+      'while the microphone closes', () async {
+    final engine = _SlowStopEngine('system');
+    final statuses = <SttRaceStatus>[];
+    final result = SttRace([
+      engine,
+    ]).run(langCode: 'fr', acceptedAnswers: ['chat'], onStatus: statuses.add);
+    await _pump();
+    engine.emit('chat', isFinal: false);
+    expect(engine.stopCompleted, isFalse);
+    expect(statuses.last.analyzing, isTrue);
+    await result;
+  });
 
   group('SttRace.cancel — mic-owner path', () {
     test(

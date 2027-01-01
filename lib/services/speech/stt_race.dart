@@ -123,6 +123,8 @@ class SttRace {
     Duration maxSpeechOverrun = const Duration(seconds: 3),
     Duration analysisTimeout = const Duration(seconds: 6),
     void Function(SttRaceStatus status)? onStatus,
+    // The level of the voice, from 0 to 1, while this race listens.
+    void Function(double level)? onLevel,
     void Function()? onMicClosedPending,
   }) async {
     final racers = engines
@@ -158,6 +160,7 @@ class SttRace {
         analysisTimeout: analysisTimeout,
         micReleaseTimeout: micReleaseTimeout,
         onStatus: onStatus,
+        onLevel: onLevel,
         onMicClosedPending: onMicClosedPending,
       );
     }
@@ -197,6 +200,8 @@ class SttRace {
     var sawRealSession = false;
     final startedOk = <String>{};
     final selfEnded = <String>{};
+    // The engines that no longer hear the learner; their result is still due.
+    final speechEnded = <String>{};
 
     // A partial result that passes but may still become another known word
     // (VOICE-21): it wins only if nothing else is heard after it.
@@ -269,7 +274,11 @@ class SttRace {
         transcript: h.transcript,
         matched: match != null && !mayGrow,
       );
-      emit(SttPhase.speaking);
+      emit(
+        speechEnded.contains(engine.id)
+            ? SttPhase.analyzing
+            : SttPhase.speaking,
+      );
       if (h.transcript.trim().isNotEmpty) held = null;
       if (match == null) return;
       final outcome = SttRaceOutcome(
@@ -376,11 +385,23 @@ class SttRace {
         Future(() async {
           if (_cancelled || finishing || completer.isCompleted) return;
           startedAt[e.id] = DateTime.now();
+          speechEnded.remove(e.id);
           final ok = await e.start(
             langCode: langCode,
             promptHints: promptHints,
             onHypothesis: (h) => onHyp(e, h),
             onSessionFailure: (failure) => reportSessionFailure(e, failure),
+            onSpeechEnd: () {
+              if (finishing || completer.isCompleted) return;
+              speechEnded.add(e.id);
+              chips[e.id] = chips[e.id]!.copyWith(
+                state: SttEngineState.working,
+              );
+              emit(SttPhase.analyzing);
+            },
+            onLevel: (level) {
+              if (!finishing && !completer.isCompleted) onLevel?.call(level);
+            },
             onSessionEnd: () {
               if (finishing || completer.isCompleted) return;
               selfEnded.add(e.id);
@@ -489,6 +510,7 @@ class SttRace {
     required Duration analysisTimeout,
     required Duration micReleaseTimeout,
     void Function(SttRaceStatus status)? onStatus,
+    void Function(double level)? onLevel,
     void Function()? onMicClosedPending,
   }) async {
     final completer = Completer<SttRaceOutcome>();
@@ -816,6 +838,9 @@ class SttRace {
           // The deadline passed while this answer was being spoken: it is now
           // complete, so the mic can close.
           if (overrun != null) unawaited(closeMic());
+        },
+        onLevel: (level) {
+          if (!finished && !micClosed) onLevel?.call(level);
         },
         onInterruption: (error) {
           if (finished || micClosing || micClosed) return;
