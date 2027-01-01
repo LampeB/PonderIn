@@ -605,6 +605,8 @@
   "pond.words_known": "Known: {count}",
   "pond.rules_known": "Known: {count}",
   "pond.to_study": "To study: {count}",
+  "pond.words_explained": "One leaf = one word. It turns green once you know it.",
+  "pond.rules_explained": "One leaf = one rule. It turns green once you have learnt its lesson.",
   "pond.touch_word": "Touch a leaf to see its word.",
   "pond.touch_rule": "Touch a leaf to see its rule.",
   "pond.rule_known": "Known",

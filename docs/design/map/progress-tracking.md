@@ -8,7 +8,7 @@
 
 > **31 December 2026, pond charter PR 10.** The Progress tab is replaced by the
 > **Pond** (see the [pond charter](../charte-etang.md)): one leaf per word and
-> per rule. Since PR 11, the same day, **My sessions**, opened from Me, replaces
+> per rule, the words under the name of their list since 1 January. Since PR 11, the same day, **My sessions**, opened from Me, replaces
 > the Statistics screen: the history by day, the totals in one line, the chart of
 > mastered words on a sheet, and the summary of each past session.
 

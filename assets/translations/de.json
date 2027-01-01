@@ -470,6 +470,8 @@
   "pond.words_known": "Bekannt: {count}",
   "pond.rules_known": "Bekannt: {count}",
   "pond.to_study": "Zu lernen: {count}",
+  "pond.words_explained": "Ein Blatt = ein Wort. Es wird grün, sobald du es kennst.",
+  "pond.rules_explained": "Ein Blatt = eine Regel. Es wird grün, sobald du ihre Lektion gelernt hast.",
   "pond.touch_word": "Tippe auf ein Blatt, um sein Wort zu sehen.",
   "pond.touch_rule": "Tippe auf ein Blatt, um seine Regel zu sehen.",
   "pond.rule_known": "Bekannt",

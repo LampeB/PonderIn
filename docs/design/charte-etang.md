@@ -182,7 +182,7 @@ Listes, Moi).
 | Aloud | One card and a large microphone with four states: ready, listening (it follows the voice), analysing (a ring turns around it), answer. Showing the answer and switching to the keyboard stay available |
 | Hands-free | Readable from afar: one word, one state, one very large Pause button, with Repeat and Skip under it; paused, Resume and "Quit the session" |
 | Quiz summary | Score bar, words to study in full first, then the known ones. One button towards the missed words, in Dive |
-| Pond | Two ponds, chosen at the top: words (small pads, green with a tick when known, plain brown when to study) and grammar (large pads, open lotus when known, closed bud when to study). Touching a pad names it |
+| Pond | Two ponds, chosen at the top, each with one sentence that says what a pad is and when it turns green: words (small pads under the name of their list, green with a tick when known, plain brown when to study) and grammar (large pads, open lotus when known, closed bud when to study). Touching a pad names it |
 | Lists | The current list as a large card with its button, the others as rows with their progress. "New list", import and export stay |
 | List detail | Words with their state; one button to study the words to review; "Edit" to rename, add, remove and reorder words, or delete the list |
 | Dive | The long format, one word at a time: voice, a sentence, past mistakes, written check. Opened from Today and from the quiz summary. Always chosen, never imposed: everything is short by default |
@@ -364,6 +364,11 @@ the repository) show the look and change no rule of the app by themselves:
   - It shows the pair on display: one leaf per word of its lists, the oldest
     list first, with the figures of Today (HOME-20). A rule is known once its lesson
     is learnt.
+  - The leaves of a list lie **under its name**, with its words known out of its
+    words, and one sentence under the two buttons says what a leaf is and when
+    it turns green (Thomas, 1 January, out of three mock-ups: a hundred like
+    leaves with nothing between them could not be understood). The grammar pond
+    has the sentence only, its few rules are not grouped.
   - The **second sign** of a known word is the tick of the lists and of the
     Path; a word to study has none. The figures at the top show both leaves, and
     serve as the key. To confirm with Thomas in his review.

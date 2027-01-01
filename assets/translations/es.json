@@ -470,6 +470,8 @@
   "pond.words_known": "Conocidas: {count}",
   "pond.rules_known": "Conocidas: {count}",
   "pond.to_study": "Por estudiar: {count}",
+  "pond.words_explained": "Una hoja = una palabra. Se vuelve verde cuando la conoces.",
+  "pond.rules_explained": "Una hoja = una regla. Se vuelve verde cuando has aprendido su lección.",
   "pond.touch_word": "Toca una hoja para ver su palabra.",
   "pond.touch_rule": "Toca una hoja para ver su regla.",
   "pond.rule_known": "Conocida",

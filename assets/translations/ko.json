@@ -605,6 +605,8 @@
   "pond.words_known": "아는 단어: {count}",
   "pond.rules_known": "아는 문법: {count}",
   "pond.to_study": "공부할 것: {count}",
+  "pond.words_explained": "잎 하나가 단어 하나예요. 단어를 알게 되면 초록색으로 바뀌어요.",
+  "pond.rules_explained": "잎 하나가 문법 하나예요. 레슨을 익히면 초록색으로 바뀌어요.",
   "pond.touch_word": "잎을 누르면 단어가 보여요.",
   "pond.touch_rule": "잎을 누르면 문법이 보여요.",
   "pond.rule_known": "아는 문법",

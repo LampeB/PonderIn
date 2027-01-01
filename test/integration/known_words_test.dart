@@ -209,7 +209,8 @@ void main() {
       states: ['review', 'review'],
     );
     final pear = await word(market, 'poire', '배', states: ['learning']);
-    final water = await word(await list(), 'eau', '물');
+    final drinks = await list();
+    final water = await word(drinks, 'eau', '물');
     await word(
       await list(langA: 'en'),
       'bread',
@@ -232,6 +233,7 @@ void main() {
     expect(words, [
       (
         id: pear,
+        listId: market,
         listName: 'List fr ko',
         base: 'poire',
         target: '배',
@@ -240,6 +242,7 @@ void main() {
       ),
       (
         id: apple,
+        listId: market,
         listName: 'List fr ko',
         base: 'pomme',
         target: '사과',
@@ -248,6 +251,7 @@ void main() {
       ),
       (
         id: water,
+        listId: drinks,
         listName: 'List fr ko',
         base: 'eau',
         target: '물',

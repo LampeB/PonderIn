@@ -605,6 +605,8 @@
   "pond.words_known": "Connus : {count}",
   "pond.rules_known": "Connues : {count}",
   "pond.to_study": "À étudier : {count}",
+  "pond.words_explained": "Une feuille = un mot. Elle devient verte quand tu le connais.",
+  "pond.rules_explained": "Une feuille = une règle. Elle devient verte quand tu as appris sa leçon.",
   "pond.touch_word": "Touche une feuille pour voir son mot.",
   "pond.touch_rule": "Touche une feuille pour voir sa règle.",
   "pond.rule_known": "Connue",
