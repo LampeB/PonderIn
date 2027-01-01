@@ -44,6 +44,10 @@ abstract final class WidgetKeys {
   static const todayLesson = 'today.lesson';
   static const reviewDueRetry = 'review.due.retry';
   static const splashRetry = 'splash.retry';
+  static const screenSplash = 'screen.splash';
+  static const screenFirstLaunch = 'screen.first_launch';
+  static const firstLaunchPair = 'first_launch.pair';
+  static const firstLaunchStart = 'first_launch.start';
   static const homeListsRetry = 'home.lists.retry';
   static const homeLessonsRetry = 'home.lessons.retry';
   static String homePair(String langA, String langB) =>

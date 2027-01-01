@@ -29,8 +29,8 @@ void main() {
   };
 
   test('reads the character map of every bundled font', () {
-    expect(korean.keys, hasLength(4));
-    expect(latin.keys, hasLength(11));
+    expect(korean.keys, hasLength(2));
+    expect(latin.keys, hasLength(6));
     expect(korean.values.first, contains('한'.runes.single));
     expect(latin.values.first, contains('é'.runes.single));
     expect(latin.values.first, isNot(contains('한'.runes.single)));

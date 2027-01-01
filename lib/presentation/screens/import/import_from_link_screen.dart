@@ -8,12 +8,11 @@ import '../../providers/lists/vocabulary_provider.dart';
 import '../../providers/auth/auth_provider.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/errors/failure.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_text_styles.dart';
+import '../../../core/theme/pond_palette.dart';
+import '../../../core/theme/pond_text.dart';
 import '../../../core/widget_keys.dart';
 import '../../../domain/entities/vocabulary_list.dart';
-import '../../widgets/dotted_ground.dart';
-import '../../widgets/vk_waveform.dart';
+import '../../widgets/pond_water.dart';
 
 class ImportFromLinkScreen extends ConsumerStatefulWidget {
   const ImportFromLinkScreen({required this.token, super.key});
@@ -133,40 +132,34 @@ class _ImportFromLinkScreenState extends ConsumerState<ImportFromLinkScreen> {
       _finishQueued = true;
       WidgetsBinding.instance.addPostFrameCallback((_) => _consumeResult());
     }
-    final cs = Theme.of(context).colorScheme;
-    final isDark = cs.brightness == Brightness.dark;
-    final muted = isDark ? AppColors.onDarkMuted : AppColors.muted;
-
-    return Scaffold(
-      key: const ValueKey(WidgetKeys.screenImport),
-      body: Stack(
-        children: [
-          const DottedGround(),
-          Center(
+    final palette = PondPalette.of(context);
+    return PondWater(
+      child: Scaffold(
+        key: const ValueKey(WidgetKeys.screenImport),
+        backgroundColor: Colors.transparent,
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                SizedBox(
-                  height: 40,
-                  child: VkWaveform(isAnimating: true, opacity: 1),
-                ),
+                CircularProgressIndicator(color: palette.label),
                 const SizedBox(height: 24),
                 Text(
                   'import.loading_title'.tr(),
-                  style: AppTextStyles.grotesk(
-                    18,
-                    FontWeight.w600,
-                  ).copyWith(color: cs.onSurface),
+                  textAlign: TextAlign.center,
+                  style: PondText.title.copyWith(color: palette.onWater),
                 ),
                 const SizedBox(height: 8),
                 Text(
                   'import.loading_subtitle'.tr(),
-                  style: AppTextStyles.caption.copyWith(color: muted),
+                  textAlign: TextAlign.center,
+                  style: PondText.caption.copyWith(color: palette.onWater),
                 ),
               ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }

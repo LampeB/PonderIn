@@ -2,8 +2,8 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/theme/pond_palette.dart';
+import '../../core/theme/pond_radii.dart';
 import '../../core/theme/pond_text.dart';
-import '../design/v3/v3_tokens.dart';
 import 'hangul_text.dart';
 import 'pond_water.dart';
 import 'scroll_affordance.dart';
@@ -27,7 +27,7 @@ TextStyle nameHeadline(BuildContext context) =>
 /// The look of a paper card or sheet laid on the water.
 BoxDecoration pondPaper(Color paper) => BoxDecoration(
   color: paper,
-  borderRadius: const BorderRadius.all(V3Radii.card),
+  borderRadius: const BorderRadius.all(PondRadii.card),
   border: Border.all(color: PondPalette.ink.withValues(alpha: .12)),
   boxShadow: const [
     BoxShadow(color: Color(0x33000000), blurRadius: 12, offset: Offset(0, 4)),
@@ -81,7 +81,7 @@ class PondQuietCard extends StatelessWidget {
       child: Material(
         type: MaterialType.transparency,
         shape: RoundedRectangleBorder(
-          borderRadius: const BorderRadius.all(V3Radii.card),
+          borderRadius: const BorderRadius.all(PondRadii.card),
           side: BorderSide(color: onWater.withValues(alpha: .4)),
         ),
         clipBehavior: Clip.antiAlias,
@@ -140,7 +140,7 @@ class PondInk extends StatelessWidget {
     enabled: onTap != null,
     child: InkWell(
       onTap: onTap,
-      borderRadius: const BorderRadius.all(V3Radii.button),
+      borderRadius: const BorderRadius.all(PondRadii.button),
       focusColor: color.withValues(alpha: .18),
       hoverColor: color.withValues(alpha: .06),
       highlightColor: color.withValues(alpha: .08),
@@ -215,7 +215,7 @@ class PondMainButton extends StatelessWidget {
         minimumSize: Size.fromHeight(large ? 88 : 52),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(V3Radii.button),
+          borderRadius: BorderRadius.all(PondRadii.button),
         ),
         textStyle: large
             ? PondText.button.copyWith(fontSize: PondText.title.fontSize)
@@ -251,7 +251,7 @@ class PondOutlineButton extends StatelessWidget {
         minimumSize: const Size.fromHeight(52),
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
         shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(V3Radii.button),
+          borderRadius: BorderRadius.all(PondRadii.button),
         ),
         textStyle: PondText.button,
       ),
@@ -471,7 +471,7 @@ class PondChip extends StatelessWidget {
       child: Material(
         color: selected ? PondPalette.ink : Colors.transparent,
         shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(V3Radii.button),
+          borderRadius: BorderRadius.all(PondRadii.button),
           side: BorderSide(color: PondPalette.inkSecondary),
         ),
         child: PondInk(
@@ -549,7 +549,7 @@ Future<T?> showPondSheet<T>(
   isScrollControlled: true,
   backgroundColor: PondPalette.of(context).paper,
   shape: const RoundedRectangleBorder(
-    borderRadius: BorderRadius.vertical(top: V3Radii.sheet),
+    borderRadius: BorderRadius.vertical(top: PondRadii.sheet),
   ),
   builder: (context) => SafeArea(
     top: false,

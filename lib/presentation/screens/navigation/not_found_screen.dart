@@ -2,48 +2,50 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/theme/app_text_styles.dart';
+import '../../../core/theme/pond_palette.dart';
+import '../../../core/theme/pond_text.dart';
 import '../../../core/widget_keys.dart';
+import '../../widgets/pond_card.dart';
+import '../../widgets/pond_water.dart';
+import '../../widgets/scroll_affordance.dart';
 
-/// The page for an address the app does not know (UI-11): a translated
-/// message and a way back to the home screen, never the router's raw error.
+/// The page for an address the app does not know (UI-11): one sentence and one
+/// button back to Today, never the router's raw error.
 class NotFoundScreen extends StatelessWidget {
   const NotFoundScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return Scaffold(
+  Widget build(BuildContext context) => PondWater(
+    child: Scaffold(
       key: const ValueKey(WidgetKeys.screenNotFound),
-      appBar: AppBar(),
+      backgroundColor: Colors.transparent,
       body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.explore_off_outlined, size: 48, color: cs.outline),
-                const SizedBox(height: 16),
-                Text(
-                  'not_found.title'.tr(),
-                  textAlign: TextAlign.center,
-                  style: AppTextStyles.fig(
-                    18,
-                    FontWeight.w600,
-                  ).copyWith(color: cs.onSurface),
+        child: ScrollAffordance(
+          hint: 'v3.scroll_hint'.tr(),
+          fillViewport: true,
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SizedBox.shrink(),
+              Text(
+                'not_found.title'.tr(),
+                textAlign: TextAlign.center,
+                style: PondText.headline.copyWith(
+                  color: PondPalette.of(context).onWater,
                 ),
-                const SizedBox(height: 24),
-                FilledButton(
-                  key: const ValueKey(WidgetKeys.notFoundHome),
-                  onPressed: () => context.go('/home'),
-                  child: Text('not_found.home'.tr()),
-                ),
-              ],
-            ),
+              ),
+              const SizedBox(height: 32),
+              PondMainButton(
+                key: const ValueKey(WidgetKeys.notFoundHome),
+                label: 'not_found.home'.tr(),
+                onPressed: () => context.go('/home'),
+              ),
+            ],
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
 }

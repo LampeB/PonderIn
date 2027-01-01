@@ -192,6 +192,51 @@ void main() {
     },
   );
 
+  test(
+    'starter lists are not data of one\'s own; each kind of work is',
+    () async {
+      final dao = db.localProfileDao;
+      expect(await dao.hasOwnData('me'), isFalse);
+
+      await _ownerRows(
+        db,
+        'me',
+        at: _older,
+        origin: 'starter',
+        progress: false,
+      );
+      await _ownerRows(db, 'someone-else', at: _newer);
+      expect(await dao.hasOwnData('me'), isFalse);
+
+      await _ownerRows(db, 'author', at: _older, progress: false);
+      expect(await dao.hasOwnData('author'), isTrue);
+
+      // One kind of work is enough.
+      Future<void> run(String sql) => db.customStatement(sql);
+      const added = {
+        'variant_progress': 'DELETE FROM review_events WHERE user_id = ',
+        'review_events': 'DELETE FROM variant_progress WHERE user_id = ',
+      };
+      for (final MapEntry(key: kept, value: deleteOther) in added.entries) {
+        await _ownerRows(db, kept, at: _older, origin: 'starter');
+        await run("$deleteOther'$kept'");
+        expect(await dao.hasOwnData(kept), isTrue, reason: kept);
+      }
+      await run(
+        'INSERT INTO grammar_progress (id, user_id, rule_id, created_at, '
+        "updated_at) VALUES ('g', 'grammar', 'rule', $_older, $_older)",
+      );
+      expect(await dao.hasOwnData('grammar'), isTrue);
+      await run(
+        'INSERT INTO quiz_sessions (id, user_id, list_name, mode, direction, '
+        'card_count, correct_count, duration_seconds, mastered_word_count, '
+        "completed_at) VALUES ('s', 'sessions', 'Liste', 'flashcard', "
+        "'both', 1, 1, 60, 0, $_older)",
+      );
+      expect(await dao.hasOwnData('sessions'), isTrue);
+    },
+  );
+
   test('rows written without an owner never become the profile', () async {
     await _ownerRows(db, '', at: _newer);
     final profile = await _ensure(db);

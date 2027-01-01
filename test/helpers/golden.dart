@@ -78,6 +78,20 @@ class GoldenCamera {
     return app;
   }
 
+  /// Launches a new install, which stops at the first launch screen.
+  /// [storage] can run out during the journey, as in [launchFlowApp].
+  Future<FlowApp> firstLaunch({FlowStorage? storage}) async {
+    final app = await launchFlowApp(
+      tester,
+      profileId: null,
+      preferences: {'settings_theme_mode': theme.name},
+      storage: storage,
+    );
+    resize();
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenFirstLaunch));
+    return app;
+  }
+
   /// Closes [app] and opens it again on the same database file and saved
   /// preferences ([relaunchFlowApp]), in this camera's screen size.
   Future<FlowApp> relaunch(FlowApp app) async {

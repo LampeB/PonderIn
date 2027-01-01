@@ -10,6 +10,7 @@ import 'core/theme/app_theme.dart';
 import 'core/config/test_tools.dart';
 import 'core/utils/stt_diagnostics.dart';
 import 'presentation/screens/onboarding/splash_screen.dart';
+import 'presentation/screens/onboarding/first_launch_screen.dart';
 import 'presentation/screens/onboarding/welcome_screen.dart';
 import 'presentation/screens/onboarding/auth_screen.dart';
 import 'presentation/screens/home/today_screen.dart';
@@ -208,6 +209,7 @@ class _PonderInAppState extends ConsumerState<PonderInApp> {
       '/grammar/',
       '/start-session-grammar',
       '/splash',
+      '/first-launch',
       '/welcome',
       '/auth',
       '/stt-lab',
@@ -238,7 +240,16 @@ class _PonderInAppState extends ConsumerState<PonderInApp> {
     ),
     errorBuilder: (_, _) => const NotFoundScreen(),
     routes: [
-      GoRoute(path: '/splash', builder: (_, _) => const SplashScreen()),
+      GoRoute(
+        path: '/splash',
+        builder: (_, state) => SplashScreen(
+          starting: state.uri.queryParameters['start'] == 'true',
+        ),
+      ),
+      GoRoute(
+        path: '/first-launch',
+        builder: (_, _) => const FirstLaunchScreen(),
+      ),
       GoRoute(path: '/welcome', builder: (_, _) => const WelcomeScreen()),
       ...testToolsRoutes,
       GoRoute(
@@ -279,7 +290,12 @@ class _PonderInAppState extends ConsumerState<PonderInApp> {
             ),
           ),
           // Every lesson, and the groups of Level 0.
-          GoRoute(path: '/path', builder: (_, _) => const PathScreen()),
+          GoRoute(
+            path: '/path',
+            builder: (_, state) => PathScreen(
+              fromAlphabet: state.uri.queryParameters['start'] == 'alphabet',
+            ),
+          ),
           GoRoute(
             path: '/grammar/:ruleId',
             pageBuilder: (_, state) => DiveInPage<void>(

@@ -39,6 +39,7 @@ import 'package:ponderin/data/datasources/local/app_database.dart';
 import 'package:ponderin/presentation/providers/audio/audio_provider.dart';
 import 'package:ponderin/presentation/providers/lists/vocabulary_provider.dart';
 import 'package:ponderin/presentation/providers/notifications/notification_provider.dart';
+import 'package:ponderin/presentation/providers/profile/first_launch_provider.dart';
 import 'package:ponderin/presentation/widgets/app_shell.dart';
 import 'package:ponderin/services/audio/audio_player_service.dart';
 import 'package:ponderin/services/notifications/notification_service.dart';
@@ -456,6 +457,8 @@ Future<T> readFlowSnapshot<T>(
 /// and no network. The install's local profile is [profileId] when the
 /// database has none yet; with `profileId: null`, the app creates its own, as
 /// on a first install (or takes over the rows already in [databaseFile]).
+/// A first install opens on the first launch screen ([startFirstLaunch]); an
+/// install given a [profileId] is past it.
 /// [preferences] seeds SharedPreferences (e.g. saved reminder settings).
 /// [databaseFile] keeps the database on disk instead of in memory, so
 /// [relaunchFlowApp] can reopen it. A [clock] replaces the one the app reads
@@ -505,7 +508,10 @@ Future<FlowApp> launchFlowApp(
   tester.view.devicePixelRatio = 3;
   tester.view.physicalSize = const Size(1080, 2340);
   addTearDown(tester.view.reset);
-  SharedPreferences.setMockInitialValues(preferences);
+  SharedPreferences.setMockInitialValues({
+    if (profileId != null) FirstLaunchNotifier.doneKey: true,
+    ...preferences,
+  });
 
   final messenger = tester.binding.defaultBinaryMessenger;
   flowAppLinksCalls.clear();
@@ -720,6 +726,12 @@ Future<void> tapFlow(WidgetTester tester, Finder target) async {
   await tester.pump(const Duration(milliseconds: 300));
   await tester.tap(target);
   await settleFlow(tester);
+}
+
+/// Presses « Commencer » on the first launch screen, with the languages shown.
+Future<void> startFirstLaunch(WidgetTester tester) async {
+  await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenFirstLaunch));
+  await tapFlow(tester, byFlowKey(WidgetKeys.firstLaunchStart));
 }
 
 /// Opens the sessions studied, from Me.

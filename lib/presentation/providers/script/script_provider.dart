@@ -26,13 +26,19 @@ final scriptBestScoresProvider =
     );
 
 class ScriptBestScores extends FamilyAsyncNotifier<Map<String, int>, String> {
+  static const _prefix = 'script.best.';
+
   static String _key(String lang, String clusterId) =>
-      'script.best.$lang.$clusterId';
+      '$_prefix$lang.$clusterId';
+
+  /// Whether an exercise was finished in any course.
+  static bool anyIn(SharedPreferences prefs) =>
+      prefs.getKeys().any((key) => key.startsWith(_prefix));
 
   @override
   Future<Map<String, int>> build(String lang) async {
     final prefs = await SharedPreferences.getInstance();
-    final prefix = 'script.best.$lang.';
+    final prefix = '$_prefix$lang.';
     return {
       for (final key in prefs.getKeys())
         if (key.startsWith(prefix))

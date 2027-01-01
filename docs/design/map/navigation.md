@@ -129,9 +129,10 @@ checked, and V1-05 removed the store SDK and the link declarations
   Friends tab.
 - **Routes**: `/social`, `/paywall` and `/import` (shared-link import) do not
   exist. The subscription offer screen left the code with the store SDK
-  (V1-05); V3 brings it back. `/welcome` and `/auth` redirect to the start (V1-04). An unknown or
+  (V1-05); V3 brings it back. `/welcome` and `/auth` redirect to the start (V1-04). A new install
+  stops at `/first-launch` ([onboarding](onboarding.md)). An unknown or
   removed address shows the not-found page: a translated message
-  (`not_found.title`) and a button back to the home screen
+  (`not_found.title`) and a button back to Today
   (`not_found.home`), never the router's raw error.
 - **System Back** (Android, V1-25): a stacked screen returns to the screen it
   was opened from; the root of a tab other than home returns to home; home

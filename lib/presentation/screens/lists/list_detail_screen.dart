@@ -8,8 +8,6 @@ import '../../providers/lists/vocabulary_provider.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/errors/failure.dart';
 import '../../../core/languages.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_text_styles.dart';
 import '../../../core/theme/pond_palette.dart';
 import '../../../core/theme/pond_text.dart';
 import '../../../core/widget_keys.dart';
@@ -720,45 +718,48 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (ctx) => _AiSuggestionsSheet(
-        listId: listId,
-        langA: list.langA,
-        langB: list.langB,
-        canSuggest: () => _canSuggest(listId, list, repository, sessionToken),
-        // The subscription offer exists only with subscriptions (V3).
-        onQuota: ref.read(subscriptionsEnabledProvider)
-            ? () {
-                if (context.mounted &&
-                    _isCurrentForm(listId, repository, sessionToken)) {
-                  context.push('/paywall');
+      builder: (ctx) => Theme(
+        data: pondPaperTheme(ctx),
+        child: _AiSuggestionsSheet(
+          listId: listId,
+          langA: list.langA,
+          langB: list.langB,
+          canSuggest: () => _canSuggest(listId, list, repository, sessionToken),
+          // The subscription offer exists only with subscriptions (V3).
+          onQuota: ref.read(subscriptionsEnabledProvider)
+              ? () {
+                  if (context.mounted &&
+                      _isCurrentForm(listId, repository, sessionToken)) {
+                    context.push('/paywall');
+                  }
                 }
+              : null,
+          onAdd: (selected) async {
+            final added = <WordPairSuggestion>[];
+            for (final p in selected) {
+              try {
+                if (!_isCurrentForm(listId, repository, sessionToken)) {
+                  return (added: added, error: const PermissionException());
+                }
+                final result = await actions.addConcept(
+                  listId: listId,
+                  wordA: p.source,
+                  wordB: p.target,
+                  expectedPair: (list.langA, list.langB),
+                );
+                // A suggestion already in the list counts as added: nothing to do.
+                if (result.isFailure &&
+                    result.exceptionOrNull is! DuplicateException) {
+                  return (added: added, error: result.exceptionOrNull);
+                }
+                added.add(p);
+              } catch (_) {
+                return (added: added, error: const UnknownException());
               }
-            : null,
-        onAdd: (selected) async {
-          final added = <WordPairSuggestion>[];
-          for (final p in selected) {
-            try {
-              if (!_isCurrentForm(listId, repository, sessionToken)) {
-                return (added: added, error: const PermissionException());
-              }
-              final result = await actions.addConcept(
-                listId: listId,
-                wordA: p.source,
-                wordB: p.target,
-                expectedPair: (list.langA, list.langB),
-              );
-              // A suggestion already in the list counts as added: nothing to do.
-              if (result.isFailure &&
-                  result.exceptionOrNull is! DuplicateException) {
-                return (added: added, error: result.exceptionOrNull);
-              }
-              added.add(p);
-            } catch (_) {
-              return (added: added, error: const UnknownException());
             }
-          }
-          return (added: added, error: null);
-        },
+            return (added: added, error: null);
+          },
+        ),
       ),
     );
   }
@@ -1011,7 +1012,7 @@ class _WordPairDialogState extends ConsumerState<_WordPairDialog> {
                   if (_assistError != null)
                     Text(
                       _assistError!,
-                      style: AppTextStyles.caption.copyWith(
+                      style: PondText.caption.copyWith(
                         color: Theme.of(context).colorScheme.error,
                       ),
                     ),
@@ -1058,7 +1059,7 @@ class _WordPairDialogState extends ConsumerState<_WordPairDialog> {
                           Expanded(
                             child: Text(
                               'list_detail.ai_voice_friendly'.tr(),
-                              style: AppTextStyles.caption,
+                              style: PondText.caption,
                             ),
                           ),
                         ],
@@ -1265,7 +1266,7 @@ class _AiSuggestionsSheetState extends ConsumerState<_AiSuggestionsSheet> {
                 padding: const EdgeInsets.all(24),
                 child: Text(
                   _error!,
-                  style: AppTextStyles.caption.copyWith(color: AppColors.rose),
+                  style: PondText.caption.copyWith(color: PondPalette.link),
                 ),
               )
             : _result == null
@@ -1281,7 +1282,7 @@ class _AiSuggestionsSheetState extends ConsumerState<_AiSuggestionsSheet> {
                     'list_detail.ai_suggest_title'.tr(
                       namedArgs: {'theme': _result!.theme},
                     ),
-                    style: AppTextStyles.sectionTitle,
+                    style: PondText.title,
                   ),
                   const SizedBox(height: 8),
                   Flexible(
@@ -1319,16 +1320,14 @@ class _AiSuggestionsSheetState extends ConsumerState<_AiSuggestionsSheet> {
                           'remaining': '${_selected.length}',
                         },
                       ),
-                      style: AppTextStyles.caption,
+                      style: PondText.caption,
                     ),
                     Text(
                       (_addError is QuotaExceededException
                               ? 'list_detail.ai_add_quota'
                               : 'list_detail.ai_add_error')
                           .tr(),
-                      style: AppTextStyles.caption.copyWith(
-                        color: AppColors.rose,
-                      ),
+                      style: PondText.caption.copyWith(color: PondPalette.link),
                     ),
                     if (_addError is QuotaExceededException &&
                         widget.onQuota != null)

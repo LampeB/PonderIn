@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ponderin/core/theme/app_theme.dart';
 import 'package:ponderin/presentation/widgets/scroll_affordance.dart';
 
 void main() {
@@ -10,6 +11,7 @@ void main() {
       addTearDown(sizes.dispose);
       await tester.pumpWidget(
         MaterialApp(
+          theme: AppTheme.light,
           home: Scaffold(
             body: ValueListenableBuilder(
               valueListenable: sizes,
@@ -41,7 +43,8 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      const MaterialApp(
+      MaterialApp(
+        theme: AppTheme.light,
         home: Scaffold(
           body: SizedBox(
             height: 160,
@@ -63,7 +66,8 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      const MaterialApp(
+      MaterialApp(
+        theme: AppTheme.light,
         home: Scaffold(
           body: SizedBox(
             height: 160,

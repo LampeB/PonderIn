@@ -1,14 +1,14 @@
 # V3 — Card trail
 
-**Status: partial implementation, active reference as of 29 September 2026.**
+**Status: replaced by the [pond charter](charte-etang.md) on 1 January 2027; kept
+for its fixes and its known limits.**
 
 This note is the versioned reference of the V3 design. The Flutter code and this
 note describe what is really delivered; the HTML prototype of the plateau is
 only used to discuss the visual intent.
 
 > **29 December 2026**: the [pond charter](charte-etang.md) replaces this design
-> screen by screen, in 13 PRs. This note stays the reference of each screen
-> until its PR is merged.
+> screen by screen, in 13 PRs. The last one removed the V3 style from the code.
 
 ## Intent
 
@@ -32,8 +32,8 @@ The detailed rule remains [interaction-language.md](map/interaction-language.md)
 
 | Step | Screen / code | State |
 | --- | --- | --- |
-| Preload | `SplashScreen` | waits for authentication to be restored then for the local seed before leaving the screen |
-| Entry | `WelcomeScreen`, `AuthScreen` | V3, light/dark |
+| Preload | `SplashScreen` | on the pond since 1 January (PR 13); waits for authentication to be restored then for the local seed before leaving the screen |
+| Entry | `FirstLaunchScreen` | added on 1 January by the pond charter, PR 13; `WelcomeScreen` and `AuthScreen` wait for V2, in the colours of the pond |
 | Home | `TodayScreen` | replaced on 30 December by the [pond charter](charte-etang.md), PR 4: one card, one tap; it also replaces the Today's path screen |
 | List/prerequisite | `ListDetailScreen` | replaced on 31 December by the [pond charter](charte-etang.md), PR 9: words with their state, one button to study, an edit mode; the lists screen too |
 | Configuration | `PrepareSessionScreen` | same PR: list, mode, number of cards, direction on one screen, instead of the general set-up and the plateau's sheet |
@@ -266,8 +266,7 @@ mean that the exit definition of the complete V0 loop is met
    as well as the exit controls, go through the FR/EN/KO translations.
    The audit of the other review flows is still to complete before the V0 delivery.
 2. **Themes.** The entries, the list and the review canvas support both
-   themes, and so do Today, Prepare a session and the Path since 30 December; the splash
-   still uses a dark V3 surface until PR 13 of the pond charter.
+   themes, and so does every screen since 1 January (pond charter, PR 13).
 3. **Stacks outside the quiz.** The sheet/stack ornaments of the old home screens
    are removed. The tilted physical stack stays reserved for the cards and the
    written quiz.
@@ -283,11 +282,10 @@ mean that the exit definition of the complete V0 loop is met
 
 ## Sources and code
 
-- Shared palette: `lib/core/theme/v3_colors.dart`.
+- Shared palette: `lib/core/theme/pond_palette.dart`.
 - Today: `lib/presentation/screens/home/today_screen.dart`; Path:
-  `lib/presentation/screens/grammar/path_screen.dart`; ripples:
-  `lib/presentation/widgets/pond_water.dart`; the remaining V3 surface:
-  `lib/presentation/widgets/v3_pond.dart`.
+  `lib/presentation/screens/grammar/path_screen.dart`; water and ripples:
+  `lib/presentation/widgets/pond_water.dart`.
 - Review: `lib/presentation/screens/quiz/quiz_screen.dart`, with
   `flashcard_study.dart`, `typing_study.dart`, `voice_study.dart`,
   `hands_free_study.dart` and `quiz_summary.dart` beside it.

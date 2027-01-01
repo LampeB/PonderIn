@@ -8,9 +8,9 @@ import 'package:go_router/go_router.dart';
 import '../../../core/languages.dart' show uiLocaleCode;
 import '../../../core/script/script_exercise_generator.dart';
 import '../../../core/theme/pond_palette.dart';
+import '../../../core/theme/pond_radii.dart';
 import '../../../core/theme/pond_text.dart';
 import '../../../core/widget_keys.dart';
-import '../../design/v3/v3_tokens.dart' show V3Radii;
 import '../../providers/script/script_provider.dart';
 import '../../widgets/pond_card.dart';
 import '../../widgets/pond_water.dart';
@@ -252,7 +252,7 @@ class _PracticeState extends State<_Practice> {
                 alignment: Alignment.center,
                 decoration: const BoxDecoration(
                   color: PondPalette.innerPaper,
-                  borderRadius: BorderRadius.all(V3Radii.block),
+                  borderRadius: BorderRadius.all(PondRadii.block),
                 ),
                 child: Text(
                   [for (final i in _built) e.choices[i]].join(' + '),
@@ -488,7 +488,7 @@ class _Answer extends StatelessWidget {
             width: right == null ? 1 : 2.5,
           ),
           shape: const RoundedRectangleBorder(
-            borderRadius: BorderRadius.all(V3Radii.block),
+            borderRadius: BorderRadius.all(PondRadii.block),
           ),
         ),
         // A long reading in a large text size stays in one piece.

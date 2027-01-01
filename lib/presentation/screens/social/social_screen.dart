@@ -3,15 +3,16 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/errors/failure.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_text_styles.dart';
+import '../../../core/theme/pond_palette.dart';
+import '../../../core/theme/pond_text.dart';
 import '../../../core/widget_keys.dart';
 import '../../../domain/entities/friendship.dart';
 import '../../../domain/entities/leaderboard_entry.dart';
 import '../../providers/auth/auth_provider.dart';
 import '../../providers/social/social_provider.dart';
-import '../../widgets/dotted_ground.dart';
-import '../../widgets/frosted_box.dart';
+import '../../widgets/pond_card.dart';
+import '../../widgets/pond_dialog.dart';
+import '../../widgets/pond_water.dart';
 
 class SocialScreen extends ConsumerStatefulWidget {
   const SocialScreen({super.key});
@@ -43,117 +44,113 @@ class _SocialScreenState extends ConsumerState<SocialScreen>
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
+    final palette = PondPalette.of(context);
 
-    return Scaffold(
-      key: const ValueKey(WidgetKeys.screenSocial),
-      // Background from AppTheme.scaffoldBackgroundColor.
-      body: Stack(
-        children: [
-          const DottedGround(),
-          SafeArea(
-            child: Column(
-              children: [
-                // ── Header ─────────────────────────────────────────────────
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'social.title'.tr(),
-                          style: AppTextStyles.grotesk(
-                            26,
-                            FontWeight.w700,
-                          ).copyWith(color: cs.onSurface),
-                        ),
+    return PondWater(
+      child: Scaffold(
+        key: const ValueKey(WidgetKeys.screenSocial),
+        backgroundColor: Colors.transparent,
+        body: SafeArea(
+          child: Column(
+            children: [
+              // ── Header ─────────────────────────────────────────────────
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'social.title'.tr(),
+                        style: PondText.title.copyWith(color: palette.onWater),
                       ),
-                      if (_currentTab == 0)
-                        GestureDetector(
-                          onTap: _showSearchDialog,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 9,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.clay,
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(
-                                  Icons.person_add_outlined,
+                    ),
+                    if (_currentTab == 0)
+                      GestureDetector(
+                        onTap: _showSearchDialog,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 9,
+                          ),
+                          decoration: BoxDecoration(
+                            color: PondPalette.action,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.person_add_outlined,
+                                color: Colors.white,
+                                size: 16,
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                'social.add_friend_button'.tr(),
+                                style: PondText.button.copyWith(
                                   color: Colors.white,
-                                  size: 16,
                                 ),
-                                const SizedBox(width: 6),
-                                Text(
-                                  'social.add_friend_button'.tr(),
-                                  style: AppTextStyles.fig(
-                                    13,
-                                    FontWeight.w700,
-                                  ).copyWith(color: Colors.white),
-                                ),
-                              ],
-                            ),
+                              ),
+                            ],
                           ),
                         ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 16),
-                // ── Custom tab pills ───────────────────────────────────────
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: Row(
-                    children: [
-                      _TabPill(
-                        label: 'social.tab_friends'.tr(),
-                        selected: _currentTab == 0,
-                        onTap: () {
-                          _tab.animateTo(0);
-                          setState(() => _currentTab = 0);
-                        },
                       ),
-                      const SizedBox(width: 8),
-                      _TabPill(
-                        label: 'social.tab_leaderboard'.tr(),
-                        selected: _currentTab == 1,
-                        onTap: () {
-                          _tab.animateTo(1);
-                          setState(() => _currentTab = 1);
-                        },
-                      ),
-                    ],
-                  ),
+                  ],
                 ),
-                const SizedBox(height: 16),
-                // ── Tab content ────────────────────────────────────────────
-                Expanded(
-                  child: TabBarView(
-                    controller: _tab,
-                    children: const [_FriendsTab(), _LeaderboardTab()],
-                  ),
+              ),
+              const SizedBox(height: 16),
+              // ── Custom tab pills ───────────────────────────────────────
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Row(
+                  children: [
+                    _Pill(
+                      label: 'social.tab_friends'.tr(),
+                      selected: _currentTab == 0,
+                      onTap: () {
+                        _tab.animateTo(0);
+                        setState(() => _currentTab = 0);
+                      },
+                    ),
+                    const SizedBox(width: 8),
+                    _Pill(
+                      label: 'social.tab_leaderboard'.tr(),
+                      selected: _currentTab == 1,
+                      onTap: () {
+                        _tab.animateTo(1);
+                        setState(() => _currentTab = 1);
+                      },
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(height: 16),
+              // ── Tab content ────────────────────────────────────────────
+              Expanded(
+                child: TabBarView(
+                  controller: _tab,
+                  children: const [_FriendsTab(), _LeaderboardTab()],
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
 
   void _showSearchDialog() {
-    showDialog(context: context, builder: (_) => const _UserSearchDialog());
+    showPondDialog<void>(
+      context: context,
+      builder: (_) => const _UserSearchDialog(),
+    );
   }
 }
 
 // ── Tab pill ──────────────────────────────────────────────────────────────────
 
-class _TabPill extends StatelessWidget {
-  const _TabPill({
+class _Pill extends StatelessWidget {
+  const _Pill({
     required this.label,
     required this.selected,
     required this.onTap,
@@ -164,28 +161,22 @@ class _TabPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    // Selected: ink bg / onDark text — looks good in both themes (high contrast).
-    // Unselected: surfaceContainerHighest bg / muted text — adapts to theme.
-    final isDark = cs.brightness == Brightness.dark;
-    final muted = isDark ? AppColors.onDarkMuted : AppColors.muted;
-
+    final palette = PondPalette.of(context);
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 160),
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 9),
         decoration: BoxDecoration(
-          color: selected ? cs.onSurface : cs.surfaceContainerHighest,
+          color: selected ? palette.onWater : Colors.transparent,
           borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: selected ? cs.onSurface : cs.outline),
+          border: Border.all(color: palette.onWater),
         ),
         child: Text(
           label,
-          style: AppTextStyles.fig(
-            14,
-            selected ? FontWeight.w700 : FontWeight.w500,
-          ).copyWith(color: selected ? cs.surface : muted),
+          style: PondText.button.copyWith(
+            color: selected ? palette.water[1] : palette.onWater,
+          ),
         ),
       ),
     );
@@ -201,14 +192,11 @@ class _FriendsTab extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final pendingAsync = ref.watch(pendingRequestsProvider);
     final friendsAsync = ref.watch(friendsProvider);
-    final cs = Theme.of(context).colorScheme;
-    final isDark = cs.brightness == Brightness.dark;
-    final muted = isDark ? AppColors.onDarkMuted : AppColors.muted;
-    final faint = isDark ? AppColors.onDarkFaint : AppColors.faint;
+    final palette = PondPalette.of(context);
 
     return RefreshIndicator(
-      color: AppColors.clay,
-      backgroundColor: cs.surfaceContainerHighest,
+      color: PondPalette.action,
+      backgroundColor: palette.paper,
       onRefresh: () async {
         ref.invalidate(friendsProvider);
         ref.invalidate(pendingRequestsProvider);
@@ -229,7 +217,7 @@ class _FriendsTab extends ConsumerWidget {
                     padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
                     child: Text(
                       'social.pending_section'.tr(),
-                      style: AppTextStyles.eyebrow.copyWith(color: muted),
+                      style: PondText.label.copyWith(color: palette.onWater),
                     ),
                   ),
                   ...requests.map(
@@ -248,7 +236,7 @@ class _FriendsTab extends ConsumerWidget {
             loading: () => const SliverFillRemaining(
               child: Center(
                 child: CircularProgressIndicator(
-                  color: AppColors.clay,
+                  color: PondPalette.action,
                   strokeWidth: 2,
                 ),
               ),
@@ -257,7 +245,7 @@ class _FriendsTab extends ConsumerWidget {
               child: Center(
                 child: Text(
                   'social.error_loading'.tr(),
-                  style: AppTextStyles.caption.copyWith(color: AppColors.rose),
+                  style: PondText.caption.copyWith(color: palette.label),
                 ),
               ),
             ),
@@ -270,20 +258,25 @@ class _FriendsTab extends ConsumerWidget {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.people_outline, size: 56, color: faint),
+                          Icon(
+                            Icons.people_outline,
+                            size: 56,
+                            color: palette.onWater,
+                          ),
                           const SizedBox(height: 16),
                           Text(
                             'social.empty_friends_title'.tr(),
-                            style: AppTextStyles.grotesk(
-                              20,
-                              FontWeight.w700,
-                            ).copyWith(color: cs.onSurface),
+                            style: PondText.title.copyWith(
+                              color: palette.onWater,
+                            ),
                           ),
                           const SizedBox(height: 8),
                           Text(
                             'social.empty_friends_subtitle'.tr(),
                             textAlign: TextAlign.center,
-                            style: AppTextStyles.body.copyWith(color: muted),
+                            style: PondText.body.copyWith(
+                              color: palette.onWater,
+                            ),
                           ),
                         ],
                       ),
@@ -317,9 +310,6 @@ class _RequestCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final cs = Theme.of(context).colorScheme;
-    final isDark = cs.brightness == Brightness.dark;
-    final muted = isDark ? AppColors.onDarkMuted : AppColors.muted;
     final senderAsync = ref.watch(userSummaryProvider(request.fromUserId));
     final isLoading = ref.watch(socialActionsProvider) is AsyncLoading<void>;
     final name =
@@ -327,8 +317,8 @@ class _RequestCard extends ConsumerWidget {
         senderAsync.valueOrNull?.username ??
         '…';
 
-    return FrostedBox(
-      borderRadius: BorderRadius.circular(16),
+    return Container(
+      decoration: pondPaper(PondPalette.of(context).paper),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       child: Row(
         children: [
@@ -340,14 +330,13 @@ class _RequestCard extends ConsumerWidget {
               children: [
                 Text(
                   name,
-                  style: AppTextStyles.fig(
-                    14,
-                    FontWeight.w600,
-                  ).copyWith(color: cs.onSurface),
+                  style: PondText.button.copyWith(color: PondPalette.ink),
                 ),
                 Text(
                   'social.request_subtitle'.tr(),
-                  style: AppTextStyles.caption.copyWith(color: muted),
+                  style: PondText.caption.copyWith(
+                    color: PondPalette.inkSecondary,
+                  ),
                 ),
               ],
             ),
@@ -364,12 +353,12 @@ class _RequestCard extends ConsumerWidget {
               height: 36,
               margin: const EdgeInsets.only(left: 6),
               decoration: BoxDecoration(
-                color: AppColors.teal.withValues(alpha: 0.12),
+                color: PondPalette.knownOnPaper.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: const Icon(
                 Icons.check_rounded,
-                color: AppColors.teal,
+                color: PondPalette.knownOnPaper,
                 size: 18,
               ),
             ),
@@ -386,12 +375,12 @@ class _RequestCard extends ConsumerWidget {
               height: 36,
               margin: const EdgeInsets.only(left: 6),
               decoration: BoxDecoration(
-                color: AppColors.rose.withValues(alpha: 0.1),
+                color: PondPalette.link.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: const Icon(
                 Icons.close_rounded,
-                color: AppColors.rose,
+                color: PondPalette.link,
                 size: 18,
               ),
             ),
@@ -408,14 +397,11 @@ class _FriendCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final cs = Theme.of(context).colorScheme;
-    final isDark = cs.brightness == Brightness.dark;
-    final faint = isDark ? AppColors.onDarkFaint : AppColors.faint;
     final friend = friendship.friend;
     final displayName = friend.displayName ?? friend.username;
 
-    return FrostedBox(
-      borderRadius: BorderRadius.circular(16),
+    return Container(
+      decoration: pondPaper(PondPalette.of(context).paper),
       padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
       child: Row(
         children: [
@@ -427,14 +413,13 @@ class _FriendCard extends ConsumerWidget {
               children: [
                 Text(
                   displayName,
-                  style: AppTextStyles.fig(
-                    14,
-                    FontWeight.w600,
-                  ).copyWith(color: cs.onSurface),
+                  style: PondText.button.copyWith(color: PondPalette.ink),
                 ),
                 Text(
                   '@${friend.username}',
-                  style: AppTextStyles.caption.copyWith(color: faint),
+                  style: PondText.caption.copyWith(
+                    color: PondPalette.inkSecondary,
+                  ),
                 ),
               ],
             ),
@@ -443,48 +428,51 @@ class _FriendCard extends ConsumerWidget {
             Icon(
               Icons.local_fire_department_rounded,
               size: 14,
-              color: AppColors.clay,
+              color: PondPalette.action,
             ),
             const SizedBox(width: 3),
             Text(
               '${friend.currentStreak}',
-              style: AppTextStyles.mono(
-                12,
-                FontWeight.w700,
-              ).copyWith(color: AppColors.clay),
+              style: PondText.label.copyWith(color: PondPalette.action),
             ),
             const SizedBox(width: 4),
           ],
-          PopupMenuButton<String>(
-            icon: Icon(Icons.more_vert, color: faint, size: 18),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-            ),
-            itemBuilder: (_) => [
-              PopupMenuItem(
-                value: 'remove',
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.person_remove_outlined,
-                      size: 16,
-                      color: AppColors.rose,
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      'social.remove_friend_menu'.tr(),
-                      style: AppTextStyles.fig(
-                        13,
-                        FontWeight.w500,
-                      ).copyWith(color: AppColors.rose),
-                    ),
-                  ],
-                ),
+          Theme(
+            data: pondPaperTheme(context),
+            child: PopupMenuButton<String>(
+              icon: Icon(
+                Icons.more_vert,
+                color: PondPalette.inkSecondary,
+                size: 18,
               ),
-            ],
-            onSelected: (v) {
-              if (v == 'remove') _confirmRemove(context, ref);
-            },
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+              itemBuilder: (_) => [
+                PopupMenuItem(
+                  value: 'remove',
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.person_remove_outlined,
+                        size: 16,
+                        color: PondPalette.link,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        'social.remove_friend_menu'.tr(),
+                        style: PondText.button.copyWith(
+                          color: PondPalette.link,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+              onSelected: (v) {
+                if (v == 'remove') _confirmRemove(context, ref);
+              },
+            ),
           ),
         ],
       ),
@@ -493,7 +481,7 @@ class _FriendCard extends ConsumerWidget {
 
   void _confirmRemove(BuildContext context, WidgetRef ref) {
     final name = friendship.friend.displayName ?? friendship.friend.username;
-    showDialog(
+    showPondDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text('social.remove_dialog_title'.tr()),
@@ -506,7 +494,7 @@ class _FriendCard extends ConsumerWidget {
             child: Text('common.cancel'.tr()),
           ),
           TextButton(
-            style: TextButton.styleFrom(foregroundColor: AppColors.rose),
+            style: TextButton.styleFrom(foregroundColor: PondPalette.link),
             onPressed: () {
               Navigator.pop(ctx);
               ref
@@ -515,10 +503,7 @@ class _FriendCard extends ConsumerWidget {
             },
             child: Text(
               'social.remove_confirm'.tr(),
-              style: AppTextStyles.fig(
-                14,
-                FontWeight.w600,
-              ).copyWith(color: AppColors.rose),
+              style: PondText.button.copyWith(color: PondPalette.link),
             ),
           ),
         ],
@@ -534,9 +519,7 @@ class _LeaderboardTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final cs = Theme.of(context).colorScheme;
-    final isDark = cs.brightness == Brightness.dark;
-    final muted = isDark ? AppColors.onDarkMuted : AppColors.muted;
+    final palette = PondPalette.of(context);
     final period = ref.watch(leaderboardPeriodProvider);
     final leaderboardAsync = ref.watch(leaderboardProvider(period));
     final currentUserId = ref.watch(currentUserProvider)?.id;
@@ -548,7 +531,7 @@ class _LeaderboardTab extends ConsumerWidget {
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
           child: Row(
             children: [
-              _PeriodPill(
+              _Pill(
                 label: 'social.leaderboard_period_week'.tr(),
                 selected: period == LeaderboardPeriod.weekly,
                 onTap: () =>
@@ -556,7 +539,7 @@ class _LeaderboardTab extends ConsumerWidget {
                         LeaderboardPeriod.weekly,
               ),
               const SizedBox(width: 8),
-              _PeriodPill(
+              _Pill(
                 label: 'social.leaderboard_period_month'.tr(),
                 selected: period == LeaderboardPeriod.monthly,
                 onTap: () =>
@@ -564,7 +547,7 @@ class _LeaderboardTab extends ConsumerWidget {
                         LeaderboardPeriod.monthly,
               ),
               const SizedBox(width: 8),
-              _PeriodPill(
+              _Pill(
                 label: 'social.leaderboard_period_all'.tr(),
                 selected: period == LeaderboardPeriod.allTime,
                 onTap: () =>
@@ -579,14 +562,14 @@ class _LeaderboardTab extends ConsumerWidget {
           child: leaderboardAsync.when(
             loading: () => const Center(
               child: CircularProgressIndicator(
-                color: AppColors.clay,
+                color: PondPalette.action,
                 strokeWidth: 2,
               ),
             ),
             error: (_, _) => Center(
               child: Text(
                 'social.leaderboard_unavailable'.tr(),
-                style: AppTextStyles.caption.copyWith(color: muted),
+                style: PondText.caption.copyWith(color: palette.onWater),
               ),
             ),
             data: (result) {
@@ -596,13 +579,13 @@ class _LeaderboardTab extends ConsumerWidget {
                   child: Text(
                     'social.leaderboard_empty'.tr(),
                     textAlign: TextAlign.center,
-                    style: AppTextStyles.body.copyWith(color: muted),
+                    style: PondText.body.copyWith(color: palette.onWater),
                   ),
                 );
               }
               return RefreshIndicator(
-                color: AppColors.clay,
-                backgroundColor: cs.surfaceContainerHighest,
+                color: PondPalette.action,
+                backgroundColor: palette.paper,
                 onRefresh: () async =>
                     ref.invalidate(leaderboardProvider(period)),
                 child: ListView.separated(
@@ -623,44 +606,6 @@ class _LeaderboardTab extends ConsumerWidget {
   }
 }
 
-class _PeriodPill extends StatelessWidget {
-  const _PeriodPill({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final isDark = cs.brightness == Brightness.dark;
-    final muted = isDark ? AppColors.onDarkMuted : AppColors.muted;
-
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: BoxDecoration(
-          color: selected ? AppColors.teal : cs.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: selected ? AppColors.teal : cs.outline),
-        ),
-        child: Text(
-          label,
-          style: AppTextStyles.fig(
-            13,
-            selected ? FontWeight.w700 : FontWeight.w500,
-          ).copyWith(color: selected ? Colors.white : muted),
-        ),
-      ),
-    );
-  }
-}
-
 class _LeaderboardCard extends StatelessWidget {
   const _LeaderboardCard({required this.entry, required this.isMe});
   final LeaderboardEntry entry;
@@ -668,9 +613,6 @@ class _LeaderboardCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final isDark = cs.brightness == Brightness.dark;
-    final faint = isDark ? AppColors.onDarkFaint : AppColors.faint;
     final rank = entry.rank ?? 0;
     final Color rankColor;
     if (rank == 1) {
@@ -680,12 +622,11 @@ class _LeaderboardCard extends StatelessWidget {
     } else if (rank == 3) {
       rankColor = const Color(0xFFCD7F32);
     } else {
-      rankColor = faint;
+      rankColor = PondPalette.inkSecondary;
     }
 
-    return FrostedBox(
-      borderRadius: BorderRadius.circular(16),
-      borderOpacity: isMe ? 0.0 : 0.18,
+    return Container(
+      decoration: pondPaper(PondPalette.of(context).paper),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       child: Stack(
         children: [
@@ -694,7 +635,10 @@ class _LeaderboardCard extends StatelessWidget {
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.teal, width: 1.5),
+                  border: Border.all(
+                    color: PondPalette.knownOnPaper,
+                    width: 1.5,
+                  ),
                 ),
               ),
             ),
@@ -706,10 +650,7 @@ class _LeaderboardCard extends StatelessWidget {
                 child: Center(
                   child: Text(
                     rank > 0 ? '#$rank' : '—',
-                    style: AppTextStyles.mono(
-                      rank <= 3 ? 14 : 12,
-                      FontWeight.w700,
-                    ).copyWith(color: rankColor),
+                    style: PondText.label.copyWith(color: rankColor),
                   ),
                 ),
               ),
@@ -719,10 +660,7 @@ class _LeaderboardCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   entry.username,
-                  style: AppTextStyles.fig(
-                    14,
-                    isMe ? FontWeight.w700 : FontWeight.w500,
-                  ).copyWith(color: cs.onSurface),
+                  style: PondText.button.copyWith(color: PondPalette.ink),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
@@ -731,14 +669,15 @@ class _LeaderboardCard extends StatelessWidget {
                 children: [
                   Text(
                     '${entry.score}',
-                    style: AppTextStyles.grotesk(
-                      16,
-                      FontWeight.w700,
-                    ).copyWith(color: isMe ? AppColors.teal : cs.onSurface),
+                    style: PondText.title.copyWith(
+                      color: isMe ? PondPalette.knownOnPaper : PondPalette.ink,
+                    ),
                   ),
                   Text(
                     'social.leaderboard_score_unit'.tr(),
-                    style: AppTextStyles.caption.copyWith(color: faint),
+                    style: PondText.caption.copyWith(
+                      color: PondPalette.inkSecondary,
+                    ),
                   ),
                 ],
               ),
@@ -781,10 +720,6 @@ class _UserSearchDialogState extends ConsumerState<_UserSearchDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final isDark = cs.brightness == Brightness.dark;
-    final faint = isDark ? AppColors.onDarkFaint : AppColors.faint;
-
     return AlertDialog(
       // dialogTheme handles title/content colors.
       title: Text('social.search_dialog_title'.tr()),
@@ -806,11 +741,13 @@ class _UserSearchDialogState extends ConsumerState<_UserSearchDialog> {
             const SizedBox(height: 8),
             Expanded(
               child: _query.length >= 2
-                  ? _buildResults(context, cs, faint)
+                  ? _buildResults(context)
                   : Center(
                       child: Text(
                         'social.search_min_chars'.tr(),
-                        style: AppTextStyles.caption.copyWith(color: faint),
+                        style: PondText.caption.copyWith(
+                          color: PondPalette.inkSecondary,
+                        ),
                       ),
                     ),
             ),
@@ -826,18 +763,19 @@ class _UserSearchDialogState extends ConsumerState<_UserSearchDialog> {
     );
   }
 
-  Widget _buildResults(BuildContext context, ColorScheme cs, Color faint) {
-    final isDark = cs.brightness == Brightness.dark;
-    final muted = isDark ? AppColors.onDarkMuted : AppColors.muted;
+  Widget _buildResults(BuildContext context) {
     final async = ref.watch(userSearchProvider(_query));
     return async.when(
       loading: () => const Center(
-        child: CircularProgressIndicator(color: AppColors.clay, strokeWidth: 2),
+        child: CircularProgressIndicator(
+          color: PondPalette.action,
+          strokeWidth: 2,
+        ),
       ),
       error: (_, _) => Center(
         child: Text(
           'social.search_error'.tr(),
-          style: AppTextStyles.caption.copyWith(color: AppColors.rose),
+          style: PondText.caption.copyWith(color: PondPalette.link),
         ),
       ),
       data: (result) {
@@ -846,7 +784,7 @@ class _UserSearchDialogState extends ConsumerState<_UserSearchDialog> {
           return Center(
             child: Text(
               'social.search_no_results'.tr(),
-              style: AppTextStyles.caption.copyWith(color: faint),
+              style: PondText.caption.copyWith(color: PondPalette.inkSecondary),
             ),
           );
         }
@@ -867,14 +805,13 @@ class _UserSearchDialogState extends ConsumerState<_UserSearchDialog> {
                     children: [
                       Text(
                         name,
-                        style: AppTextStyles.fig(
-                          14,
-                          FontWeight.w600,
-                        ).copyWith(color: cs.onSurface),
+                        style: PondText.button.copyWith(color: PondPalette.ink),
                       ),
                       Text(
                         '@${user.username}',
-                        style: AppTextStyles.caption.copyWith(color: faint),
+                        style: PondText.caption.copyWith(
+                          color: PondPalette.inkSecondary,
+                        ),
                       ),
                     ],
                   ),
@@ -886,15 +823,14 @@ class _UserSearchDialogState extends ConsumerState<_UserSearchDialog> {
                       vertical: 5,
                     ),
                     decoration: BoxDecoration(
-                      color: cs.outline.withValues(alpha: 0.3),
+                      color: PondPalette.inkSecondary.withValues(alpha: 0.3),
                       borderRadius: BorderRadius.circular(999),
                     ),
                     child: Text(
                       'social.search_request_sent'.tr(),
-                      style: AppTextStyles.fig(
-                        11,
-                        FontWeight.w600,
-                      ).copyWith(color: muted),
+                      style: PondText.button.copyWith(
+                        color: PondPalette.inkSecondary,
+                      ),
                     ),
                   )
                 else
@@ -913,15 +849,12 @@ class _UserSearchDialogState extends ConsumerState<_UserSearchDialog> {
                         vertical: 6,
                       ),
                       decoration: BoxDecoration(
-                        color: AppColors.clay,
+                        color: PondPalette.action,
                         borderRadius: BorderRadius.circular(999),
                       ),
                       child: Text(
                         'social.search_add_button'.tr(),
-                        style: AppTextStyles.fig(
-                          12,
-                          FontWeight.w700,
-                        ).copyWith(color: Colors.white),
+                        style: PondText.button.copyWith(color: Colors.white),
                       ),
                     ),
                   ),
@@ -955,13 +888,10 @@ class _MiniAvatar extends StatelessWidget {
     }
     return CircleAvatar(
       radius: _r,
-      backgroundColor: AppColors.clay.withValues(alpha: 0.15),
+      backgroundColor: PondPalette.action.withValues(alpha: 0.15),
       child: Text(
         initial,
-        style: AppTextStyles.fig(
-          _r * 0.75,
-          FontWeight.w700,
-        ).copyWith(color: AppColors.clayDeep),
+        style: PondText.button.copyWith(color: PondPalette.action),
       ),
     );
   }

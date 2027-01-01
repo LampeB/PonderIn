@@ -26,10 +26,14 @@ import 'path_trail.dart';
 /// lesson of the language studied, grouped by level. The groups of Level 0 come
 /// first when that language has a writing course; they are optional.
 ///
-/// One card is open, beside its pad: the current lesson at first, then the pad
+/// One card is open, beside its pad: the current lesson at first (or the first
+/// letters, [fromAlphabet]), then the pad
 /// touched last. The card of a closed lesson names the lists that open it.
 class PathScreen extends ConsumerStatefulWidget {
-  const PathScreen({super.key});
+  const PathScreen({super.key, this.fromAlphabet = false});
+
+  /// Opens on the first group of letters: after the first launch.
+  final bool fromAlphabet;
 
   @override
   ConsumerState<PathScreen> createState() => _PathScreenState();
@@ -100,7 +104,12 @@ class _PathScreenState extends ConsumerState<PathScreen> {
             .where((s) => s.availability != RuleAvailability.mastered)
             .firstOrNull ??
         lessons.lastOrNull;
-    final open = _touched ?? current?.rule.id ?? groups.firstOrNull?.id;
+    final letters = groups.firstOrNull?.id;
+    final open =
+        _touched ??
+        (widget.fromAlphabet ? letters : null) ??
+        current?.rule.id ??
+        letters;
     if (_touched == null &&
         open != null &&
         open != _placedOn &&

@@ -8,6 +8,8 @@ import 'package:patrol/patrol.dart';
 import 'package:ponderin/core/widget_keys.dart';
 import 'package:ponderin/main.dart' as app;
 
+import '../helpers/first_launch.dart';
+
 /// Named here: run_offline.sh does not go through `patrol test`, which sets it.
 const offlineAppId = 'com.lampeb.ponderin.debug';
 
@@ -16,12 +18,12 @@ final homeScreen = find.byKey(const ValueKey(WidgetKeys.screenHome));
 bool get appIsOnScreen =>
     WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
 
-Future<void> openApp(PatrolIntegrationTester $) async {
+Future<bool> openApp(PatrolIntegrationTester $) async {
   // Without TEST_MODE, main() takes over the errors, which the test must see.
   final onError = FlutterError.onError;
   unawaited(app.main());
   FlutterError.onError = onError;
-  await $(homeScreen).waitUntilVisible(timeout: const Duration(minutes: 2));
+  return reachToday($);
 }
 
 /// The end of a test kills the app before Android has written what the app just

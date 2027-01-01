@@ -9,9 +9,8 @@ import '../../core/network/connectivity_status.dart';
 import '../providers/auth/auth_provider.dart';
 import '../providers/lists/vocabulary_provider.dart';
 import '../providers/quiz/study_day_sync_provider.dart';
-import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_text_styles.dart';
 import '../../core/theme/pond_palette.dart';
+import '../../core/theme/pond_text.dart';
 import '../../core/widget_keys.dart';
 
 const _kTestMode = bool.fromEnvironment('TEST_MODE');
@@ -160,13 +159,11 @@ class AppShell extends ConsumerWidget {
     int selected,
   ) {
     return Scaffold(
-      // Background comes from the theme (paper in light, paperDark in dark) —
-      // hardcoding AppColors.paper here forced a light shell in dark mode.
       body: Column(
         children: [
           if (offline && !inSession)
             Material(
-              color: Colors.orange,
+              color: PondPalette.action,
               child: SafeArea(
                 bottom: false,
                 child: SizedBox(
@@ -181,7 +178,7 @@ class AppShell extends ConsumerWidget {
                         const Icon(
                           Icons.wifi_off,
                           size: 16,
-                          color: AppColors.ink,
+                          color: PondPalette.onAction,
                         ),
                         const SizedBox(width: 8),
                         // Expanded: the banner message is wider than any
@@ -189,9 +186,8 @@ class AppShell extends ConsumerWidget {
                         Expanded(
                           child: Text(
                             'shell.offline_banner'.tr(),
-                            style: const TextStyle(
-                              color: AppColors.ink,
-                              fontSize: 12,
+                            style: PondText.caption.copyWith(
+                              color: PondPalette.onAction,
                             ),
                           ),
                         ),
@@ -219,9 +215,9 @@ class AppShell extends ConsumerWidget {
 const _kBarHeight = 72.0;
 const _kTilePadding = 2.0;
 
-// Tighter tracking than the eyebrow style so that the longest label
+// Smaller and tighter than the label style, so that the longest label
 // (« AUJOURD’HUI ») fits one line on a typical phone.
-final _labelStyle = AppTextStyles.eyebrowSm.copyWith(letterSpacing: 0.4);
+final _labelStyle = PondText.label.copyWith(fontSize: 10, letterSpacing: 0.4);
 
 // ── Nav widget ─────────────────────────────────────────────────────────────────
 

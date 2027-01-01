@@ -1,12 +1,15 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../core/languages.dart';
-import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_text_styles.dart';
+import '../../core/theme/pond_palette.dart';
+import '../../core/theme/pond_text.dart';
 import '../../domain/entities/vocabulary_list.dart';
 import '../../domain/entities/word_variant.dart';
 import '../providers/lists/vocabulary_provider.dart';
+import 'hangul_text.dart';
+import 'pond_dialog.dart';
 import 'scroll_affordance.dart';
 
 Future<void> showListPreviewSheet(BuildContext context, VocabularyList list) =>
@@ -14,7 +17,10 @@ Future<void> showListPreviewSheet(BuildContext context, VocabularyList list) =>
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (_) => _ListPreviewSheet(list: list),
+      builder: (context) => Theme(
+        data: pondPaperTheme(context),
+        child: _ListPreviewSheet(list: list),
+      ),
     );
 
 // ── List preview sheet ────────────────────────────────────────────────────────
@@ -46,16 +52,13 @@ class _ListPreviewSheet extends ConsumerWidget {
                     Expanded(
                       child: Semantics(
                         header: true,
-                        child: Text(
-                          list.name,
-                          style: AppTextStyles.grotesk(20, FontWeight.w700),
-                        ),
+                        child: HangulText(list.name, style: PondText.title),
                       ),
                     ),
                     const SizedBox(width: 12),
                     Text(
                       '${Languages.flagFor(list.langA)} → ${Languages.flagFor(list.langB)}',
-                      style: AppTextStyles.body,
+                      style: PondText.body.copyWith(color: PondPalette.ink),
                     ),
                   ],
                 ),
@@ -67,14 +70,18 @@ class _ListPreviewSheet extends ConsumerWidget {
                   child: Padding(
                     padding: EdgeInsets.all(24),
                     child: CircularProgressIndicator(
-                      color: AppColors.clay,
+                      color: PondPalette.action,
                       strokeWidth: 2,
                     ),
                   ),
                 ),
               ),
-              error: (_, _) =>
-                  SliverToBoxAdapter(child: Text('common.error'.tr())),
+              error: (_, _) => SliverToBoxAdapter(
+                child: Text(
+                  'common.error'.tr(),
+                  style: PondText.body.copyWith(color: PondPalette.ink),
+                ),
+              ),
               data: (words) {
                 if (words.isEmpty) {
                   return SliverToBoxAdapter(
@@ -82,7 +89,7 @@ class _ListPreviewSheet extends ConsumerWidget {
                       padding: const EdgeInsets.symmetric(vertical: 24),
                       child: Text(
                         'list_detail.empty_subtitle'.tr(),
-                        style: AppTextStyles.body,
+                        style: PondText.body.copyWith(color: PondPalette.ink),
                       ),
                     ),
                   );
@@ -91,7 +98,7 @@ class _ListPreviewSheet extends ConsumerWidget {
                   itemCount: words.length,
                   separatorBuilder: (_, _) => Divider(
                     height: 1,
-                    color: Theme.of(context).colorScheme.outline,
+                    color: PondPalette.inkSecondary.withValues(alpha: .3),
                   ),
                   itemBuilder: (_, i) => _PreviewRow(
                     words: words[i].variants,
@@ -127,24 +134,27 @@ class _PreviewRow extends StatelessWidget {
       return '—';
     }
 
-    TextStyle styleFor(String lang, {Color? color}) =>
-        Languages.usesHangul(lang)
-        ? AppTextStyles.koreanBody.copyWith(color: color)
-        : AppTextStyles.fig(15, FontWeight.w600).copyWith(color: color);
+    TextStyle styleFor(String lang, Color color) =>
+        (Languages.usesHangul(lang) ? PondText.koreanTitle : PondText.button)
+            .copyWith(color: color);
 
-    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 10),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(child: Text(wordFor(langA), style: styleFor(langA))),
+          Expanded(
+            child: Text(
+              wordFor(langA),
+              style: styleFor(langA, PondPalette.ink),
+            ),
+          ),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
               wordFor(langB),
               textAlign: TextAlign.end,
-              style: styleFor(langB, color: muted),
+              style: styleFor(langB, PondPalette.inkSecondary),
             ),
           ),
         ],

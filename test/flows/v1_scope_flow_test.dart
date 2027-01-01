@@ -10,17 +10,18 @@ import 'package:ponderin/core/widget_keys.dart';
 import '../helpers/flow_app.dart';
 
 void main() {
-  // OFF-02 (V1-04): a first launch opens on the home screen with no account
-  // to create and no sign-in screen. The local profile is created on the
+  // OFF-02 (V1-04): a first launch asks for the languages, with no account
+  // to create and no sign-in screen, then opens the app. The local profile is created on the
   // device and owns the starter lists (V1-03).
-  testWidgets('a first launch without an account opens on the home screen, '
-      'with a new local profile', (tester) async {
+  testWidgets('a first launch offers no account and no sign-in, and creates '
+      'a local profile', (tester) async {
     final app = await launchFlowApp(tester, profileId: null);
-    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenHome));
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenFirstLaunch));
     expect(byFlowKey(WidgetKeys.screenWelcome), findsNothing);
     expect(find.text('Commencer gratuitement'), findsNothing);
-    expect(find.text("J'ai déjà un compte"), findsNothing);
-    await settleFlow(tester);
+    expect(find.textContaining('compte'), findsNothing);
+    await startFirstLaunch(tester);
+    await pumpUntilFound(tester, byFlowKey(WidgetKeys.screenPath));
 
     final profile = (await app.db.localProfileDao.current())!;
     expect(profile.source, 'new');
@@ -34,6 +35,8 @@ void main() {
         .map((row) => row.read<String>('owner_id'))
         .get();
     expect(owners, [profile.id]);
+
+    await tapFlow(tester, byFlowKey(WidgetKeys.navTab('home')));
 
     // An old link to the sign-in screens lands on the home screen too.
     GoRouter.of(tester.element(byFlowKey(WidgetKeys.screenHome))).go('/auth');

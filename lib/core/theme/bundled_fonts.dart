@@ -14,12 +14,7 @@ const hangulFallbackFont = '$bundledFontsFolder/NotoSansKR-Medium.ttf';
 
 /// The `google_fonts` families of the interface that have no Hangul glyph.
 /// Each style falls back on its family's name, which takes the Korean font.
-const latinInterfaceFamilies = [
-  'Figtree',
-  'SpaceGrotesk',
-  'SpaceMono',
-  'DMSerifDisplay',
-];
+const latinInterfaceFamilies = ['SpaceGrotesk', 'SpaceMono', 'DMSerifDisplay'];
 
 /// Makes the interface fonts work with no network from the first launch:
 /// a font missing from the assets is never downloaded (an error, then the

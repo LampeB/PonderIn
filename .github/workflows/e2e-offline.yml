@@ -17,6 +17,7 @@ on:
       - 'packages/**'
       - 'patrol.toml'
       - 'patrol_test/offline/**'
+      - 'patrol_test/helpers/**'
       - 'tool/e2e/run_offline.sh'
       - '.github/workflows/e2e-offline.yml'
   schedule:
